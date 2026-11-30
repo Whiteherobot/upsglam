@@ -1,0 +1,17 @@
+# UPSGlam. Por ahora solo el servicio GPU; el backend WebFlux se suma aquí y lo llama
+# por nombre de servicio: http://servicio-gpu:8000 (no localhost).
+services:
+  servicio-gpu:
+    build: ./servicio_gpu
+    image: upsglam/servicio-gpu:0.1
+    env_file: .env
+    ports:
+      - "${PUERTO_GPU:-8000}:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
