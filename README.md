@@ -117,7 +117,7 @@ docker run --rm -i --network host -v "$PWD/pruebas/k6:/k6" grafana/k6:1.4.2 run 
 
 ## Equipo
 
-Michael Lata, Jordy Romero y Andrés Morocho.
+Michael Lata, Jordy Romero y Andrés Morocho. Quién hace qué: [REPARTO.md](REPARTO.md).
 
 ## Licencia
 
