@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPSGlam · servicio GPU</title>
+<style>
+  :root { --azul:#002F6C; --amarillo:#FDB913; --fondo:#f4f6fa; --texto:#13203a; --gris:#6b7690; --borde:#dde3ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fondo); color:var(--texto); }
+  header { background:var(--azul); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; } header h1 span { color:var(--amarillo); }
+  #salud { margin-left:auto; font-size:13px; opacity:.95; }
+  .punto { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:#999; }
+  main { max-width:1200px; margin:0 auto; padding:20px 16px; display:grid; grid-template-columns:320px 1fr; gap:20px; }
+  @media (max-width:860px){ main { grid-template-columns:1fr; } }
+  .panel { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--gris); margin:0 0 10px; }
+  .filtros { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .filtros button, .niveles button { border:1px solid var(--borde); background:#fff; border-radius:8px; padding:9px 6px; cursor:pointer; font:inherit; font-size:14px; }
+  .filtros button.activo, .niveles button.activo { background:var(--azul); color:#fff; border-color:var(--azul); }
+  .filtros small { display:block; font-size:11px; opacity:.7; }
+  .niveles { display:flex; gap:8px; margin-top:8px; } .niveles button { flex:1; }
+  .primario { width:100%; margin-top:14px; padding:12px; border:0; border-radius:8px; background:var(--amarillo); color:var(--azul); font-weight:700; font-size:15px; cursor:pointer; }
+  .primario:disabled { opacity:.5; cursor:wait; }
+  .secundario { width:100%; margin-top:8px; padding:9px; border:1px solid var(--azul); border-radius:8px; background:#fff; color:var(--azul); cursor:pointer; font:inherit; font-size:13px; }
+  .imagenes { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  figure { margin:0; } figcaption { font-size:12px; color:var(--gris); margin-bottom:4px; }
+  .marco { aspect-ratio:1; background:#e9edf4; border-radius:10px; display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--gris); font-size:13px; }
+  .marco img { width:100%; height:100%; object-fit:contain; }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  td { padding:5px 4px; border-bottom:1px solid var(--borde); } td:last-child { text-align:right; font-weight:600; }
+  .mensaje { margin-top:10px; font-size:13px; padding:8px 10px; border-radius:8px; display:none; }
+  .mensaje.error { display:block; background:#fdecec; color:#8a1c1c; }
+  .mensaje.ok { display:block; background:#eaf6ee; color:#1d5e33; }
+  #log { font-family:ui-monospace, monospace; font-size:12px; max-height:180px; overflow:auto; white-space:pre-wrap; }
+  input[type=file] { width:100%; font-size:13px; }
+  a.descargar { font-size:13px; color:var(--azul); }
+</style>
+</head>
+<body>
+<header>
+  <h1>UPS<span>Glam</span> · servicio GPU</h1>
+  <div id="salud"><span class="punto"></span>consultando GPU…</div>
+</header>
+<main>
+  <section class="panel">
+    <h2>Imagen</h2>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp">
+    <h2 style="margin-top:16px">Filtro</h2>
+    <div class="filtros" id="filtros"></div>
+    <div class="niveles" id="niveles"></div>
+    <button class="primario" id="aplicar" disabled>Aplicar</button>
+    <button class="secundario" id="rafaga" disabled>Ráfaga: 20 solicitudes a la vez</button>
+    <div class="mensaje" id="mensaje"></div>
+  </section>
+  <section style="display:grid; gap:20px; align-content:start">
+    <div class="panel">
+      <div class="imagenes">
+        <figure><figcaption>Original</figcaption><div class="marco" id="orig">Elegí una foto</div></figure>
+        <figure><figcaption>Resultado <a class="descargar" id="descargar" hidden>· descargar</a></figcaption><div class="marco" id="res">—</div></figure>
+      </div>
+    </div>
+    <div class="panel"><h2>Métricas de la solicitud</h2><table id="metricas"><tr><td>Sin procesar todavía</td><td></td></tr></table></div>
+    <div class="panel"><h2>Registro</h2><div id="log"></div></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let filtro = "ups", nivel = "medio", archivo = null;
+const log = (t) => { $("log").textContent = `${new Date().toLocaleTimeString()}  ${t}\n` + $("log").textContent; };
+const aviso = (t, tipo) => { const m = $("mensaje"); m.textContent = t; m.className = "mensaje " + tipo; };
+
+async function salud() {
+  const r = await fetch("/api/v1/salud"); const d = await r.json();
+  if (r.ok) $("salud").innerHTML = `<span class="punto" style="background:#3ccf6e"></span>${d.gpu.nombre} · CC ${d.gpu.capacidad_computo} · ${d.gpu.multiprocesadores} SM · cola ${d.cola.en_cola}/${d.cola.capacidad}`;
+  else $("salud").innerHTML = `<span class="punto" style="background:#e5484d"></span>Sin GPU: ${d.diagnostico}`;
+}
+
+async function cargarFiltros() {
+  const lista = await (await fetch("/api/v1/filtros")).json();
+  $("filtros").innerHTML = lista.map(f => `<button data-f="${f.clave}" title="${f.descripcion}">${f.nombre}<small>${f.clave}</small></button>`).join("");
+  $("niveles").innerHTML = ["bajo","medio","alto"].map(n => `<button data-n="${n}">${n}</button>`).join("");
+  const marcar = () => {
+    document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("activo", b.dataset.f === filtro));
+    document.querySelectorAll("[data-n]").forEach(b => b.classList.toggle("activo", b.dataset.n === nivel));
+  };
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; marcar(); });
+  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nivel = b.dataset.n; marcar(); });
+  marcar();
+}
+
+$("archivo").onchange = (e) => {
+  archivo = e.target.files[0]; if (!archivo) return;
+  $("orig").innerHTML = `<img src="${URL.createObjectURL(archivo)}">`;
+  $("aplicar").disabled = $("rafaga").disabled = false;
+};
+
+function formulario() { const f = new FormData(); f.append("imagen", archivo); f.append("filtro", filtro); f.append("nivel", nivel); return f; }
+
+function mostrarMetricas(d) {
+  const m = d.metricas_gpu, t = d.tiempos_ms;
+  const filas = [
+    ["ID", d.id.slice(0, 12) + "…"], ["Estado", d.estado], ["Filtro / nivel", `${d.filtro} / ${d.nivel}`],
+    ["Tamaño", `${d.ancho} × ${d.alto} px`],
+    ["Bloque", m.bloque.join(" × ")], ["Grid", m.grid.join(" × ")],
+    ["Hilos lanzados", m.hilos_totales.toLocaleString("es")], ["Píxeles", m.pixeles.toLocaleString("es")],
+    ["Kernel (eventos CUDA)", m.kernel_ms.toFixed(3) + " ms"], ["Copia CPU→GPU", m.h2d_ms.toFixed(3) + " ms"],
+    ["Copia GPU→CPU", m.d2h_ms.toFixed(3) + " ms"], ["Total GPU", m.gpu_total_ms.toFixed(3) + " ms"],
+    ["Espera en cola", t.espera_cola + " ms"], ["Total servicio", t.servicio + " ms"],
+  ];
+  $("metricas").innerHTML = filas.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+}
+
+$("aplicar").onclick = async () => {
+  $("aplicar").disabled = true; aviso("Procesando en la GPU…", "ok");
+  try {
+    const r = await fetch("/api/v1/solicitudes?esperar=true", { method: "POST", body: formulario() });
+    const d = await r.json();
+    if (!r.ok) { aviso(d.mensaje || "Error", "error"); log(`${r.status} ${d.error}: ${d.mensaje}`); return; }
+    $("res").innerHTML = `<img src="${d.url_resultado}">`;
+    $("descargar").href = d.url_resultado + "?descargar=true"; $("descargar").hidden = false;
+    mostrarMetricas(d); aviso(`Listo: kernel ${d.metricas_gpu.kernel_ms.toFixed(2)} ms`, "ok");
+    log(`200 ${d.id.slice(0,8)} ${d.filtro}/${d.nivel} kernel=${d.metricas_gpu.kernel_ms}ms servicio=${d.tiempos_ms.servicio}ms`);
+  } finally { $("aplicar").disabled = false; salud(); }
+};
+
+$("rafaga").onclick = async () => {
+  $("rafaga").disabled = true; log("Ráfaga de 20 solicitudes simultáneas…");
+  const res = await Promise.all(Array.from({ length: 20 }, () =>
+    fetch("/api/v1/solicitudes?esperar=true", { method: "POST", body: formulario() }).then(r => r.status)));
+  const cuenta = res.reduce((a, s) => (a[s] = (a[s] || 0) + 1, a), {});
+  log("Resultado ráfaga: " + Object.entries(cuenta).map(([s, n]) => `${n}× ${s}`).join(", ") + "  (503 = cola llena, rechazada a propósito)");
+  $("rafaga").disabled = false; salud();
+};
+
+salud(); cargarFiltros();
+</script>
+</body>
+</html>
