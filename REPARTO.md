@@ -84,7 +84,17 @@ del grupo. Commits chicos, por tema.
 4. **Mientras el backend no esté**, trabajar con datos falsos que sigan el contrato de abajo, así no
    se espera a nadie.
 5. **APK release** instalada en al menos 2 celulares para la demo de likes y comentarios en vivo.
-   (iPhone es un extra: se puede instalar desde la Mac con Xcode).
+6. **Android y iPhone con el mismo código.** La APK es lo que pide la rúbrica; iPhone se instala
+   desde la Mac con Xcode y un Apple ID gratis (dura 7 días, máximo 3 apps; TestFlight y App Store
+   cuestan 99 USD al año, no se usan). Para que funcione en los dos:
+   - La demo va por `http://<IP>:8080` (sin https). Permitirlo en iOS con `NSAppTransportSecurity`
+     en `Info.plist` y en Android con `android:usesCleartextTraffic="true"` en el manifiesto.
+   - iOS pide permiso para conectarse a la laptop por IP: agregar `NSLocalNetworkUsageDescription`.
+   - Permisos con mensaje para el usuario: cámara y galería en los dos; en iOS también
+     `NSPhotoLibraryAddUsageDescription` para guardar el resultado.
+   - Solo librerías que sirvan en los dos (`supabase_flutter`, `image_picker`, etc.).
+   - Probar la demo con un Android y un iPhone a la vez: like y comentario en uno y que aparezca en
+     el otro.
 
 ---
 
