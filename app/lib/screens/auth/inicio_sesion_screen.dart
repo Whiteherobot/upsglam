@@ -105,8 +105,10 @@ class _InicioSesionScreenState extends ConsumerState<InicioSesionScreen> {
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              // Wrap: con letra grande o pantalla angosta baja de línea en vez de desbordarse.
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(l.sinCuenta, style: const TextStyle(color: AppColores.textoSecundario)),
                   TextButton(

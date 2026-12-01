@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- La APK release no trae INTERNET por defecto (solo debug y profile). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- "Descargar" y "Guardar copia": solo Android 9 o menos pide permiso para escribir en la galería. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <application
         android:label="UPSGlam"
         android:usesCleartextTraffic="true"

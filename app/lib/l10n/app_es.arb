@@ -30,9 +30,21 @@
   "feedVacioTexto": "Cuando alguien de la comunidad publique, aparecerá aquí al instante. Puedes ser la primera persona.",
   "subirPrimeraFoto": "Subir mi primera foto",
   "meGusta": "{n, plural, =1{1 Me gusta} other{{n} Me gusta}}",
-  "@meGusta": {"placeholders": {"n": {"type": "int"}}},
+  "@meGusta": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "verComentarios": "{n, plural, =0{Sin comentarios} =1{Ver el comentario} other{Ver los {n} comentarios}}",
-  "@verComentarios": {"placeholders": {"n": {"type": "int"}}},
+  "@verComentarios": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "configuracion": "Configuración",
   "servidor": "SERVIDOR",
   "urlApi": "URL de la API",
@@ -41,7 +53,13 @@
   "guardar": "Guardar",
   "guardado": "Guardado",
   "conectado": "Conectado · responde en {ms} ms",
-  "@conectado": {"placeholders": {"ms": {"type": "int"}}},
+  "@conectado": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
   "gpuNoDisponibleServidor": "El backend responde, pero la GPU no está disponible",
   "sesion": "SESIÓN",
   "version": "Versión",
@@ -58,7 +76,13 @@
   "errTiempoTexto": "Pasaron 30 s sin respuesta. Puedes reintentar.",
   "errImagenGrandeTitulo": "La foto supera el tamaño permitido",
   "errImagenGrandeTexto": "El máximo es {lado} px por lado. Podemos reducirla y enviarla.",
-  "@errImagenGrandeTexto": {"placeholders": {"lado": {"type": "int"}}},
+  "@errImagenGrandeTexto": {
+    "placeholders": {
+      "lado": {
+        "type": "int"
+      }
+    }
+  },
   "errArchivoGrandeTitulo": "El archivo pesa demasiado",
   "errFormatoTitulo": "Este archivo no es una imagen",
   "errFormatoTexto": "Solo aceptamos JPG, PNG y WEBP.",
@@ -68,5 +92,242 @@
   "errSinGpuTitulo": "La GPU del servidor no está disponible",
   "errSinGpuTexto": "No procesamos en CPU para no darte un resultado distinto. Avisa a quien administra el servidor.",
   "errNoEncontradoTitulo": "No lo encontramos",
-  "errDesconocidoTitulo": "Algo salió mal"
+  "errDesconocidoTitulo": "Algo salió mal",
+  "cancelar": "Cancelar",
+  "siguiente": "Siguiente",
+  "listo": "Listo",
+  "entendido": "Entendido",
+  "navInicio": "Inicio",
+  "navNueva": "Nueva publicación",
+  "navPerfil": "Perfil",
+  "actividad": "Actividad",
+  "opciones": "Opciones",
+  "reportarPublicacion": "Reportar publicación",
+  "verPerfil": "Ver perfil",
+  "editarDescripcion": "Editar descripción",
+  "verDetallesEdicion": "Ver detalles de la edición",
+  "eliminarPublicacion": "Eliminar publicación",
+  "reporteEnviadoTitulo": "Gracias por avisarnos",
+  "reportePublicacionTexto": "Revisaremos esta publicación en menos de 24 horas. Tu reporte es anónimo.",
+  "reportePerfilTexto": "Revisaremos este perfil en menos de 24 horas. Tu reporte es anónimo.",
+  "meGustaAccion": "Me gusta",
+  "comentar": "Comentar",
+  "descargar": "Descargar",
+  "guardadaEnGaleria": "Guardada en tu galería",
+  "noSePudoGuardar": "No se pudo guardar la foto",
+  "eliminarPublicacionTitulo": "¿Eliminar la publicación?",
+  "eliminarPublicacionTexto": "Ya no aparecerá en el feed ni en tu perfil. La imagen sigue en tu historial de ediciones.",
+  "eliminarPublicacionAceptar": "Sí, eliminar",
+  "publicacionEliminada": "Publicación eliminada",
+  "publicacion": "Publicación",
+  "eligeFoto": "Elige una foto para empezar",
+  "galeria": "Galería",
+  "camara": "Cámara",
+  "limitesFoto": "JPG o PNG · hasta {mb} MB · hasta {lado} px por lado. Si es más grande, la reducimos antes de enviarla.",
+  "@limitesFoto": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "lado": {
+        "type": "int"
+      }
+    }
+  },
+  "original": "Original",
+  "nivelBajo": "Bajo",
+  "nivelMedio": "Medio",
+  "nivelAlto": "Alto",
+  "aplicar": "Aplicar",
+  "aplicando": "Aplicando…",
+  "cambiarFoto": "Cambiar foto",
+  "verOriginal": "Ver original",
+  "estadoOriginal": "Desliza o toca un filtro",
+  "estadoSinAplicar": "Toca Aplicar para procesarla en la GPU",
+  "estadoAplicando": "Aplicando filtro en la GPU…",
+  "estadoListo": "Listo",
+  "estadoListoMs": "Listo · kernel {ms}",
+  "@estadoListoMs": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "reducirYEnviar": "Reducir y enviar",
+  "elegirOtraFoto": "Elegir otra foto",
+  "volverAIniciarSesion": "Iniciar sesión",
+  "descripcionHint": "Escribe una descripción…",
+  "filtroAplicado": "Filtro aplicado",
+  "guardarCopia": "Guardar copia en el teléfono",
+  "metricasGpu": "Métricas de GPU",
+  "compartir": "Compartir",
+  "publicando": "Publicando…",
+  "publicado": "Publicado",
+  "comentarios": "Comentarios",
+  "enVivo": "En vivo",
+  "agregarComentario": "Agrega un comentario…",
+  "publicar": "Publicar",
+  "sinComentariosTitulo": "Aún no hay comentarios",
+  "sinComentariosTexto": "Sé la primera persona en comentar.",
+  "publicacionesCuenta": "{n, plural, =1{publicación} other{publicaciones}}",
+  "@publicacionesCuenta": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "edicionesCuenta": "{n, plural, =1{edición} other{ediciones}}",
+  "@edicionesCuenta": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "editarPerfil": "Editar perfil",
+  "sinPublicacionesTitulo": "Aún no hay publicaciones",
+  "sinPublicacionesMias": "Cuando compartas una foto, aparecerá aquí.",
+  "sinEdicionesTitulo": "Aún no hay ediciones",
+  "sinEdicionesTexto": "Cada foto que pasa por la GPU queda aquí, aunque no la publiques.",
+  "estadoPublicada": "Publicada",
+  "estadoSinPublicar": "Sin publicar",
+  "estadoFallida": "Fallida",
+  "estadoEnCurso": "En curso",
+  "reportarPerfil": "Reportar perfil",
+  "bloquearUsuario": "Bloquear a {usuario}",
+  "@bloquearUsuario": {
+    "placeholders": {
+      "usuario": {
+        "type": "String"
+      }
+    }
+  },
+  "desbloquear": "Desbloquear",
+  "bloqueadoTitulo": "Usuario bloqueado",
+  "bloqueadoTexto": "Ya no verás sus publicaciones y no podrá comentar las tuyas. Puedes desbloquearlo en Configuración.",
+  "perfilBloqueadoAviso": "Bloqueaste a esta cuenta",
+  "cambiarFotoPerfil": "Cambiar foto de perfil",
+  "nombre": "Nombre",
+  "usuario": "Usuario",
+  "biografia": "Biografía",
+  "correoNoEditable": "El correo no se puede cambiar. Tu nombre de usuario debe ser único.",
+  "perfilGuardado": "Perfil actualizado",
+  "detallesEdicion": "Detalles de la edición",
+  "antes": "Antes",
+  "despues": "Después",
+  "filtro": "Filtro",
+  "nivel": "Nivel",
+  "fecha": "Fecha",
+  "estado": "Estado",
+  "modoDesarrollador": "MODO DESARROLLADOR",
+  "imagen": "Imagen",
+  "bloque": "Bloque",
+  "grid": "Grid",
+  "hilosLanzados": "Hilos lanzados",
+  "tiempoKernel": "Tiempo kernel",
+  "transferencias": "Transferencias CPU↔GPU",
+  "tiempoGpu": "Tiempo GPU total",
+  "esperaCola": "Espera en cola",
+  "tiempoServicio": "Tiempo total del servicio",
+  "verPublicacion": "Ver publicación",
+  "solicitud": "Solicitud",
+  "noDisponible": "no disponible",
+  "hoy": "Hoy",
+  "estaSemana": "Esta semana",
+  "anteriores": "Anteriores",
+  "actLike": "le dio me gusta a tu publicación.",
+  "actComentario": "comentó: «{texto}»",
+  "@actComentario": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "actListo": "Tu foto con {filtro} ya está lista.",
+  "@actListo": {
+    "placeholders": {
+      "filtro": {
+        "type": "String"
+      }
+    }
+  },
+  "actFallido": "No pudimos editar tu foto.",
+  "sinActividadTitulo": "Aún no hay actividad",
+  "sinActividadTexto": "Aquí verás los me gusta, los comentarios y cuándo tus fotos salen de la GPU.",
+  "cuenta": "CUENTA",
+  "cambiarContrasena": "Cambiar contraseña",
+  "enlaceContrasenaEnviado": "Te enviamos un enlace a tu correo para cambiarla.",
+  "preferencias": "PREFERENCIAS",
+  "guardarCopiaPublicar": "Guardar copia al publicar",
+  "privacidad": "PRIVACIDAD Y SEGURIDAD",
+  "usuariosBloqueados": "Usuarios bloqueados",
+  "sinBloqueados": "No has bloqueado a nadie.",
+  "informacion": "INFORMACIÓN",
+  "eliminarCuenta": "Eliminar cuenta",
+  "eliminarCuentaTitulo": "¿Eliminar tu cuenta?",
+  "eliminarCuentaTexto": "Se borrarán tu perfil, tus fotos, publicaciones, comentarios y me gusta. No se puede deshacer.",
+  "eliminarDefinitivamente": "Eliminar definitivamente",
+  "opcionesDesarrollador": "OPCIONES DE DESARROLLADOR",
+  "mostrarMetricas": "Mostrar métricas de GPU",
+  "haceAhora": "Ahora",
+  "haceMin": "Hace {n} min",
+  "@haceMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "haceH": "Hace {n} h",
+  "@haceH": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "haceD": "Hace {n} d",
+  "@haceD": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cortoAhora": "ahora",
+  "cortoMin": "{n} min",
+  "@cortoMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cortoH": "{n} h",
+  "@cortoH": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cortoD": "{n} d",
+  "@cortoD": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cortoSem": "{n} sem",
+  "@cortoSem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -483,6 +483,822 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Algo salió mal'**
   String get errDesconocidoTitulo;
+
+  /// No description provided for @cancelar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get cancelar;
+
+  /// No description provided for @siguiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get siguiente;
+
+  /// No description provided for @listo.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get listo;
+
+  /// No description provided for @entendido.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get entendido;
+
+  /// No description provided for @navInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get navInicio;
+
+  /// No description provided for @navNueva.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva publicación'**
+  String get navNueva;
+
+  /// No description provided for @navPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil'**
+  String get navPerfil;
+
+  /// No description provided for @actividad.
+  ///
+  /// In es, this message translates to:
+  /// **'Actividad'**
+  String get actividad;
+
+  /// No description provided for @opciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Opciones'**
+  String get opciones;
+
+  /// No description provided for @reportarPublicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportar publicación'**
+  String get reportarPublicacion;
+
+  /// No description provided for @verPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver perfil'**
+  String get verPerfil;
+
+  /// No description provided for @editarDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar descripción'**
+  String get editarDescripcion;
+
+  /// No description provided for @verDetallesEdicion.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver detalles de la edición'**
+  String get verDetallesEdicion;
+
+  /// No description provided for @eliminarPublicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar publicación'**
+  String get eliminarPublicacion;
+
+  /// No description provided for @reporteEnviadoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Gracias por avisarnos'**
+  String get reporteEnviadoTitulo;
+
+  /// No description provided for @reportePublicacionTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisaremos esta publicación en menos de 24 horas. Tu reporte es anónimo.'**
+  String get reportePublicacionTexto;
+
+  /// No description provided for @reportePerfilTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisaremos este perfil en menos de 24 horas. Tu reporte es anónimo.'**
+  String get reportePerfilTexto;
+
+  /// No description provided for @meGustaAccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Me gusta'**
+  String get meGustaAccion;
+
+  /// No description provided for @comentar.
+  ///
+  /// In es, this message translates to:
+  /// **'Comentar'**
+  String get comentar;
+
+  /// No description provided for @descargar.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargar'**
+  String get descargar;
+
+  /// No description provided for @guardadaEnGaleria.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardada en tu galería'**
+  String get guardadaEnGaleria;
+
+  /// No description provided for @noSePudoGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la foto'**
+  String get noSePudoGuardar;
+
+  /// No description provided for @eliminarPublicacionTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar la publicación?'**
+  String get eliminarPublicacionTitulo;
+
+  /// No description provided for @eliminarPublicacionTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya no aparecerá en el feed ni en tu perfil. La imagen sigue en tu historial de ediciones.'**
+  String get eliminarPublicacionTexto;
+
+  /// No description provided for @eliminarPublicacionAceptar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí, eliminar'**
+  String get eliminarPublicacionAceptar;
+
+  /// No description provided for @publicacionEliminada.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicación eliminada'**
+  String get publicacionEliminada;
+
+  /// No description provided for @publicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicación'**
+  String get publicacion;
+
+  /// No description provided for @eligeFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige una foto para empezar'**
+  String get eligeFoto;
+
+  /// No description provided for @galeria.
+  ///
+  /// In es, this message translates to:
+  /// **'Galería'**
+  String get galeria;
+
+  /// No description provided for @camara.
+  ///
+  /// In es, this message translates to:
+  /// **'Cámara'**
+  String get camara;
+
+  /// No description provided for @limitesFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'JPG o PNG · hasta {mb} MB · hasta {lado} px por lado. Si es más grande, la reducimos antes de enviarla.'**
+  String limitesFoto(int mb, int lado);
+
+  /// No description provided for @original.
+  ///
+  /// In es, this message translates to:
+  /// **'Original'**
+  String get original;
+
+  /// No description provided for @nivelBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajo'**
+  String get nivelBajo;
+
+  /// No description provided for @nivelMedio.
+  ///
+  /// In es, this message translates to:
+  /// **'Medio'**
+  String get nivelMedio;
+
+  /// No description provided for @nivelAlto.
+  ///
+  /// In es, this message translates to:
+  /// **'Alto'**
+  String get nivelAlto;
+
+  /// No description provided for @aplicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicar'**
+  String get aplicar;
+
+  /// No description provided for @aplicando.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicando…'**
+  String get aplicando;
+
+  /// No description provided for @cambiarFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar foto'**
+  String get cambiarFoto;
+
+  /// No description provided for @verOriginal.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver original'**
+  String get verOriginal;
+
+  /// No description provided for @estadoOriginal.
+  ///
+  /// In es, this message translates to:
+  /// **'Desliza o toca un filtro'**
+  String get estadoOriginal;
+
+  /// No description provided for @estadoSinAplicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca Aplicar para procesarla en la GPU'**
+  String get estadoSinAplicar;
+
+  /// No description provided for @estadoAplicando.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicando filtro en la GPU…'**
+  String get estadoAplicando;
+
+  /// No description provided for @estadoListo.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get estadoListo;
+
+  /// No description provided for @estadoListoMs.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo · kernel {ms}'**
+  String estadoListoMs(String ms);
+
+  /// No description provided for @reducirYEnviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reducir y enviar'**
+  String get reducirYEnviar;
+
+  /// No description provided for @elegirOtraFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir otra foto'**
+  String get elegirOtraFoto;
+
+  /// No description provided for @volverAIniciarSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar sesión'**
+  String get volverAIniciarSesion;
+
+  /// No description provided for @descripcionHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe una descripción…'**
+  String get descripcionHint;
+
+  /// No description provided for @filtroAplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtro aplicado'**
+  String get filtroAplicado;
+
+  /// No description provided for @guardarCopia.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar copia en el teléfono'**
+  String get guardarCopia;
+
+  /// No description provided for @metricasGpu.
+  ///
+  /// In es, this message translates to:
+  /// **'Métricas de GPU'**
+  String get metricasGpu;
+
+  /// No description provided for @compartir.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir'**
+  String get compartir;
+
+  /// No description provided for @publicando.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicando…'**
+  String get publicando;
+
+  /// No description provided for @publicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicado'**
+  String get publicado;
+
+  /// No description provided for @comentarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Comentarios'**
+  String get comentarios;
+
+  /// No description provided for @enVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'En vivo'**
+  String get enVivo;
+
+  /// No description provided for @agregarComentario.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega un comentario…'**
+  String get agregarComentario;
+
+  /// No description provided for @publicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicar'**
+  String get publicar;
+
+  /// No description provided for @sinComentariosTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay comentarios'**
+  String get sinComentariosTitulo;
+
+  /// No description provided for @sinComentariosTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Sé la primera persona en comentar.'**
+  String get sinComentariosTexto;
+
+  /// No description provided for @publicacionesCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{publicación} other{publicaciones}}'**
+  String publicacionesCuenta(int n);
+
+  /// No description provided for @edicionesCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{edición} other{ediciones}}'**
+  String edicionesCuenta(int n);
+
+  /// No description provided for @editarPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar perfil'**
+  String get editarPerfil;
+
+  /// No description provided for @sinPublicacionesTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay publicaciones'**
+  String get sinPublicacionesTitulo;
+
+  /// No description provided for @sinPublicacionesMias.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuando compartas una foto, aparecerá aquí.'**
+  String get sinPublicacionesMias;
+
+  /// No description provided for @sinEdicionesTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay ediciones'**
+  String get sinEdicionesTitulo;
+
+  /// No description provided for @sinEdicionesTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada foto que pasa por la GPU queda aquí, aunque no la publiques.'**
+  String get sinEdicionesTexto;
+
+  /// No description provided for @estadoPublicada.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicada'**
+  String get estadoPublicada;
+
+  /// No description provided for @estadoSinPublicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin publicar'**
+  String get estadoSinPublicar;
+
+  /// No description provided for @estadoFallida.
+  ///
+  /// In es, this message translates to:
+  /// **'Fallida'**
+  String get estadoFallida;
+
+  /// No description provided for @estadoEnCurso.
+  ///
+  /// In es, this message translates to:
+  /// **'En curso'**
+  String get estadoEnCurso;
+
+  /// No description provided for @reportarPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportar perfil'**
+  String get reportarPerfil;
+
+  /// No description provided for @bloquearUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloquear a {usuario}'**
+  String bloquearUsuario(String usuario);
+
+  /// No description provided for @desbloquear.
+  ///
+  /// In es, this message translates to:
+  /// **'Desbloquear'**
+  String get desbloquear;
+
+  /// No description provided for @bloqueadoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario bloqueado'**
+  String get bloqueadoTitulo;
+
+  /// No description provided for @bloqueadoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya no verás sus publicaciones y no podrá comentar las tuyas. Puedes desbloquearlo en Configuración.'**
+  String get bloqueadoTexto;
+
+  /// No description provided for @perfilBloqueadoAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloqueaste a esta cuenta'**
+  String get perfilBloqueadoAviso;
+
+  /// No description provided for @cambiarFotoPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar foto de perfil'**
+  String get cambiarFotoPerfil;
+
+  /// No description provided for @nombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get nombre;
+
+  /// No description provided for @usuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario'**
+  String get usuario;
+
+  /// No description provided for @biografia.
+  ///
+  /// In es, this message translates to:
+  /// **'Biografía'**
+  String get biografia;
+
+  /// No description provided for @correoNoEditable.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo no se puede cambiar. Tu nombre de usuario debe ser único.'**
+  String get correoNoEditable;
+
+  /// No description provided for @perfilGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil actualizado'**
+  String get perfilGuardado;
+
+  /// No description provided for @detallesEdicion.
+  ///
+  /// In es, this message translates to:
+  /// **'Detalles de la edición'**
+  String get detallesEdicion;
+
+  /// No description provided for @antes.
+  ///
+  /// In es, this message translates to:
+  /// **'Antes'**
+  String get antes;
+
+  /// No description provided for @despues.
+  ///
+  /// In es, this message translates to:
+  /// **'Después'**
+  String get despues;
+
+  /// No description provided for @filtro.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtro'**
+  String get filtro;
+
+  /// No description provided for @nivel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel'**
+  String get nivel;
+
+  /// No description provided for @fecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get fecha;
+
+  /// No description provided for @estado.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get estado;
+
+  /// No description provided for @modoDesarrollador.
+  ///
+  /// In es, this message translates to:
+  /// **'MODO DESARROLLADOR'**
+  String get modoDesarrollador;
+
+  /// No description provided for @imagen.
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen'**
+  String get imagen;
+
+  /// No description provided for @bloque.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloque'**
+  String get bloque;
+
+  /// No description provided for @grid.
+  ///
+  /// In es, this message translates to:
+  /// **'Grid'**
+  String get grid;
+
+  /// No description provided for @hilosLanzados.
+  ///
+  /// In es, this message translates to:
+  /// **'Hilos lanzados'**
+  String get hilosLanzados;
+
+  /// No description provided for @tiempoKernel.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo kernel'**
+  String get tiempoKernel;
+
+  /// No description provided for @transferencias.
+  ///
+  /// In es, this message translates to:
+  /// **'Transferencias CPU↔GPU'**
+  String get transferencias;
+
+  /// No description provided for @tiempoGpu.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo GPU total'**
+  String get tiempoGpu;
+
+  /// No description provided for @esperaCola.
+  ///
+  /// In es, this message translates to:
+  /// **'Espera en cola'**
+  String get esperaCola;
+
+  /// No description provided for @tiempoServicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo total del servicio'**
+  String get tiempoServicio;
+
+  /// No description provided for @verPublicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver publicación'**
+  String get verPublicacion;
+
+  /// No description provided for @solicitud.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitud'**
+  String get solicitud;
+
+  /// No description provided for @noDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'no disponible'**
+  String get noDisponible;
+
+  /// No description provided for @hoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get hoy;
+
+  /// No description provided for @estaSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta semana'**
+  String get estaSemana;
+
+  /// No description provided for @anteriores.
+  ///
+  /// In es, this message translates to:
+  /// **'Anteriores'**
+  String get anteriores;
+
+  /// No description provided for @actLike.
+  ///
+  /// In es, this message translates to:
+  /// **'le dio me gusta a tu publicación.'**
+  String get actLike;
+
+  /// No description provided for @actComentario.
+  ///
+  /// In es, this message translates to:
+  /// **'comentó: «{texto}»'**
+  String actComentario(String texto);
+
+  /// No description provided for @actListo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu foto con {filtro} ya está lista.'**
+  String actListo(String filtro);
+
+  /// No description provided for @actFallido.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos editar tu foto.'**
+  String get actFallido;
+
+  /// No description provided for @sinActividadTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay actividad'**
+  String get sinActividadTitulo;
+
+  /// No description provided for @sinActividadTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Aquí verás los me gusta, los comentarios y cuándo tus fotos salen de la GPU.'**
+  String get sinActividadTexto;
+
+  /// No description provided for @cuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'CUENTA'**
+  String get cuenta;
+
+  /// No description provided for @cambiarContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar contraseña'**
+  String get cambiarContrasena;
+
+  /// No description provided for @enlaceContrasenaEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos un enlace a tu correo para cambiarla.'**
+  String get enlaceContrasenaEnviado;
+
+  /// No description provided for @preferencias.
+  ///
+  /// In es, this message translates to:
+  /// **'PREFERENCIAS'**
+  String get preferencias;
+
+  /// No description provided for @guardarCopiaPublicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar copia al publicar'**
+  String get guardarCopiaPublicar;
+
+  /// No description provided for @privacidad.
+  ///
+  /// In es, this message translates to:
+  /// **'PRIVACIDAD Y SEGURIDAD'**
+  String get privacidad;
+
+  /// No description provided for @usuariosBloqueados.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios bloqueados'**
+  String get usuariosBloqueados;
+
+  /// No description provided for @sinBloqueados.
+  ///
+  /// In es, this message translates to:
+  /// **'No has bloqueado a nadie.'**
+  String get sinBloqueados;
+
+  /// No description provided for @informacion.
+  ///
+  /// In es, this message translates to:
+  /// **'INFORMACIÓN'**
+  String get informacion;
+
+  /// No description provided for @eliminarCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar cuenta'**
+  String get eliminarCuenta;
+
+  /// No description provided for @eliminarCuentaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar tu cuenta?'**
+  String get eliminarCuentaTitulo;
+
+  /// No description provided for @eliminarCuentaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Se borrarán tu perfil, tus fotos, publicaciones, comentarios y me gusta. No se puede deshacer.'**
+  String get eliminarCuentaTexto;
+
+  /// No description provided for @eliminarDefinitivamente.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar definitivamente'**
+  String get eliminarDefinitivamente;
+
+  /// No description provided for @opcionesDesarrollador.
+  ///
+  /// In es, this message translates to:
+  /// **'OPCIONES DE DESARROLLADOR'**
+  String get opcionesDesarrollador;
+
+  /// No description provided for @mostrarMetricas.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar métricas de GPU'**
+  String get mostrarMetricas;
+
+  /// No description provided for @haceAhora.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora'**
+  String get haceAhora;
+
+  /// No description provided for @haceMin.
+  ///
+  /// In es, this message translates to:
+  /// **'Hace {n} min'**
+  String haceMin(int n);
+
+  /// No description provided for @haceH.
+  ///
+  /// In es, this message translates to:
+  /// **'Hace {n} h'**
+  String haceH(int n);
+
+  /// No description provided for @haceD.
+  ///
+  /// In es, this message translates to:
+  /// **'Hace {n} d'**
+  String haceD(int n);
+
+  /// No description provided for @cortoAhora.
+  ///
+  /// In es, this message translates to:
+  /// **'ahora'**
+  String get cortoAhora;
+
+  /// No description provided for @cortoMin.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} min'**
+  String cortoMin(int n);
+
+  /// No description provided for @cortoH.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} h'**
+  String cortoH(int n);
+
+  /// No description provided for @cortoD.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} d'**
+  String cortoD(int n);
+
+  /// No description provided for @cortoSem.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} sem'**
+  String cortoSem(int n);
 }
 
 class _AppLocalizationsDelegate

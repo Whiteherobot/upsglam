@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../config/app_config.dart';
+import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/estado_servidor.dart';
 import '../../providers/app_providers.dart';
+import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/textos_error.dart';
 
+/// Pantalla 10: cuenta, preferencias, privacidad, servidor y sesión.
 class ConfiguracionScreen extends ConsumerStatefulWidget {
   const ConfiguracionScreen({super.key});
 
@@ -40,12 +45,34 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
     if (mounted) setState(() => _prueba = r);
   }
 
+  /// Tocar 5 veces "Versión" activa el modo desarrollador (métricas GPU visibles).
   void _tocarVersion() {
-    if (++_toquesVersion < 5) return;
+    if (ref.read(modoDesarrolladorProvider) || ++_toquesVersion < 5) return;
     _toquesVersion = 0;
     ref.read(modoDesarrolladorProvider.notifier).alternar();
+    avisar(context, AppLocalizations.of(context).modoDesarrolladorActivo);
+  }
+
+  Future<void> _cambiarContrasena() async {
     final l = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.modoDesarrolladorActivo)));
+    final correo = ref.read(authProvider).actual?.correo;
+    if (correo == null) return;
+    await ref.read(authProvider).recuperarContrasena(correo);
+    if (mounted) avisar(context, l.enlaceContrasenaEnviado);
+  }
+
+  Future<void> _eliminarCuenta() async {
+    final l = AppLocalizations.of(context);
+    final ok = await confirmar(context,
+        titulo: l.eliminarCuentaTitulo,
+        texto: l.eliminarCuentaTexto,
+        aceptar: l.eliminarDefinitivamente);
+    if (!ok || !mounted) return;
+    try {
+      await ref.read(accionesProvider).eliminarCuenta();
+    } catch (e) {
+      if (mounted) avisar(context, textosError(l, e).$1);
+    }
   }
 
   Widget _estadoPrueba(AppLocalizations l) {
@@ -64,25 +91,69 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
     );
   }
 
+  Widget _titulo(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+        child: Text(t,
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
+                color: AppColores.textoSecundario)),
+      );
+
+  // Material (no Container) para que los ListTile pinten su efecto al tocar.
+  Widget _grupo(List<Widget> hijos) => Material(
+        color: Colors.white,
+        child: Column(children: [
+          for (var i = 0; i < hijos.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 16),
+            hijos[i],
+          ],
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final modoDev = ref.watch(modoDesarrolladorProvider);
-    Widget titulo(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-          child: Text(t,
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.7,
-                  color: AppColores.textoSecundario)),
-        );
+    final guardarCopia = ref.watch(guardarCopiaProvider);
+    const flecha = Icon(Icons.chevron_right, color: AppColores.textoSecundario);
     return Scaffold(
       backgroundColor: AppColores.fondoSuave,
       appBar: AppBar(title: Text(l.configuracion)),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          titulo(l.servidor),
+          _titulo(l.cuenta),
+          _grupo([
+            ListTile(
+                title: Text(l.editarPerfil),
+                trailing: flecha,
+                onTap: () => context.push(AppRoutes.editarPerfil)),
+            ListTile(title: Text(l.cambiarContrasena), trailing: flecha, onTap: _cambiarContrasena),
+          ]),
+          _titulo(l.preferencias),
+          _grupo([
+            SwitchListTile(
+              title: Text(l.guardarCopiaPublicar),
+              value: guardarCopia,
+              activeThumbColor: AppColores.azul,
+              onChanged: (v) => ref.read(guardarCopiaProvider.notifier).poner(v),
+            ),
+          ]),
+          _titulo(l.privacidad),
+          _grupo([
+            ListTile(
+                title: Text(l.usuariosBloqueados),
+                trailing: flecha,
+                onTap: () => context.push(AppRoutes.bloqueados)),
+            ListTile(
+              title: Text(l.eliminarCuenta,
+                  style: const TextStyle(color: AppColores.error, fontWeight: FontWeight.w600)),
+              onTap: _eliminarCuenta,
+            ),
+          ]),
+          _titulo(l.servidor),
           Container(
             color: Colors.white,
             padding: const EdgeInsets.all(16),
@@ -109,26 +180,30 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
               ],
             ),
           ),
-          titulo(l.sesion),
-          // Material (no Container) para que los ListTile pinten su efecto al tocar.
-          Material(
-            color: Colors.white,
-            child: Column(
-              children: [
-                ListTile(
-                  title: Text(l.version),
-                  trailing: Text('${AppConfig.version}${modoDev ? ' · dev' : ''}'),
-                  onTap: _tocarVersion,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(l.cerrarSesion,
-                      style: const TextStyle(color: AppColores.azul, fontWeight: FontWeight.w600)),
-                  onTap: () => ref.read(authProvider).cerrarSesion(),
-                ),
-              ],
+          if (modoDev) ...[
+            _titulo(l.opcionesDesarrollador),
+            _grupo([
+              SwitchListTile(
+                title: Text(l.mostrarMetricas),
+                value: true,
+                activeThumbColor: AppColores.azul,
+                onChanged: (_) => ref.read(modoDesarrolladorProvider.notifier).alternar(),
+              ),
+            ]),
+          ],
+          _titulo(l.informacion),
+          _grupo([
+            ListTile(
+              title: Text(l.version),
+              trailing: Text('${AppConfig.version}${modoDev ? ' · dev' : ''}'),
+              onTap: _tocarVersion,
             ),
-          ),
+            ListTile(
+              title: Text(l.cerrarSesion,
+                  style: const TextStyle(color: AppColores.azul, fontWeight: FontWeight.w600)),
+              onTap: () => ref.read(authProvider).cerrarSesion(),
+            ),
+          ]),
         ],
       ),
     );

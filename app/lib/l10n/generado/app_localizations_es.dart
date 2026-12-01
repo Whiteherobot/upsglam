@@ -233,4 +233,462 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errDesconocidoTitulo => 'Algo salió mal';
+
+  @override
+  String get cancelar => 'Cancelar';
+
+  @override
+  String get siguiente => 'Siguiente';
+
+  @override
+  String get listo => 'Listo';
+
+  @override
+  String get entendido => 'Entendido';
+
+  @override
+  String get navInicio => 'Inicio';
+
+  @override
+  String get navNueva => 'Nueva publicación';
+
+  @override
+  String get navPerfil => 'Perfil';
+
+  @override
+  String get actividad => 'Actividad';
+
+  @override
+  String get opciones => 'Opciones';
+
+  @override
+  String get reportarPublicacion => 'Reportar publicación';
+
+  @override
+  String get verPerfil => 'Ver perfil';
+
+  @override
+  String get editarDescripcion => 'Editar descripción';
+
+  @override
+  String get verDetallesEdicion => 'Ver detalles de la edición';
+
+  @override
+  String get eliminarPublicacion => 'Eliminar publicación';
+
+  @override
+  String get reporteEnviadoTitulo => 'Gracias por avisarnos';
+
+  @override
+  String get reportePublicacionTexto =>
+      'Revisaremos esta publicación en menos de 24 horas. Tu reporte es anónimo.';
+
+  @override
+  String get reportePerfilTexto =>
+      'Revisaremos este perfil en menos de 24 horas. Tu reporte es anónimo.';
+
+  @override
+  String get meGustaAccion => 'Me gusta';
+
+  @override
+  String get comentar => 'Comentar';
+
+  @override
+  String get descargar => 'Descargar';
+
+  @override
+  String get guardadaEnGaleria => 'Guardada en tu galería';
+
+  @override
+  String get noSePudoGuardar => 'No se pudo guardar la foto';
+
+  @override
+  String get eliminarPublicacionTitulo => '¿Eliminar la publicación?';
+
+  @override
+  String get eliminarPublicacionTexto =>
+      'Ya no aparecerá en el feed ni en tu perfil. La imagen sigue en tu historial de ediciones.';
+
+  @override
+  String get eliminarPublicacionAceptar => 'Sí, eliminar';
+
+  @override
+  String get publicacionEliminada => 'Publicación eliminada';
+
+  @override
+  String get publicacion => 'Publicación';
+
+  @override
+  String get eligeFoto => 'Elige una foto para empezar';
+
+  @override
+  String get galeria => 'Galería';
+
+  @override
+  String get camara => 'Cámara';
+
+  @override
+  String limitesFoto(int mb, int lado) {
+    return 'JPG o PNG · hasta $mb MB · hasta $lado px por lado. Si es más grande, la reducimos antes de enviarla.';
+  }
+
+  @override
+  String get original => 'Original';
+
+  @override
+  String get nivelBajo => 'Bajo';
+
+  @override
+  String get nivelMedio => 'Medio';
+
+  @override
+  String get nivelAlto => 'Alto';
+
+  @override
+  String get aplicar => 'Aplicar';
+
+  @override
+  String get aplicando => 'Aplicando…';
+
+  @override
+  String get cambiarFoto => 'Cambiar foto';
+
+  @override
+  String get verOriginal => 'Ver original';
+
+  @override
+  String get estadoOriginal => 'Desliza o toca un filtro';
+
+  @override
+  String get estadoSinAplicar => 'Toca Aplicar para procesarla en la GPU';
+
+  @override
+  String get estadoAplicando => 'Aplicando filtro en la GPU…';
+
+  @override
+  String get estadoListo => 'Listo';
+
+  @override
+  String estadoListoMs(String ms) {
+    return 'Listo · kernel $ms';
+  }
+
+  @override
+  String get reducirYEnviar => 'Reducir y enviar';
+
+  @override
+  String get elegirOtraFoto => 'Elegir otra foto';
+
+  @override
+  String get volverAIniciarSesion => 'Iniciar sesión';
+
+  @override
+  String get descripcionHint => 'Escribe una descripción…';
+
+  @override
+  String get filtroAplicado => 'Filtro aplicado';
+
+  @override
+  String get guardarCopia => 'Guardar copia en el teléfono';
+
+  @override
+  String get metricasGpu => 'Métricas de GPU';
+
+  @override
+  String get compartir => 'Compartir';
+
+  @override
+  String get publicando => 'Publicando…';
+
+  @override
+  String get publicado => 'Publicado';
+
+  @override
+  String get comentarios => 'Comentarios';
+
+  @override
+  String get enVivo => 'En vivo';
+
+  @override
+  String get agregarComentario => 'Agrega un comentario…';
+
+  @override
+  String get publicar => 'Publicar';
+
+  @override
+  String get sinComentariosTitulo => 'Aún no hay comentarios';
+
+  @override
+  String get sinComentariosTexto => 'Sé la primera persona en comentar.';
+
+  @override
+  String publicacionesCuenta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'publicaciones',
+      one: 'publicación',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String edicionesCuenta(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ediciones',
+      one: 'edición',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editarPerfil => 'Editar perfil';
+
+  @override
+  String get sinPublicacionesTitulo => 'Aún no hay publicaciones';
+
+  @override
+  String get sinPublicacionesMias =>
+      'Cuando compartas una foto, aparecerá aquí.';
+
+  @override
+  String get sinEdicionesTitulo => 'Aún no hay ediciones';
+
+  @override
+  String get sinEdicionesTexto =>
+      'Cada foto que pasa por la GPU queda aquí, aunque no la publiques.';
+
+  @override
+  String get estadoPublicada => 'Publicada';
+
+  @override
+  String get estadoSinPublicar => 'Sin publicar';
+
+  @override
+  String get estadoFallida => 'Fallida';
+
+  @override
+  String get estadoEnCurso => 'En curso';
+
+  @override
+  String get reportarPerfil => 'Reportar perfil';
+
+  @override
+  String bloquearUsuario(String usuario) {
+    return 'Bloquear a $usuario';
+  }
+
+  @override
+  String get desbloquear => 'Desbloquear';
+
+  @override
+  String get bloqueadoTitulo => 'Usuario bloqueado';
+
+  @override
+  String get bloqueadoTexto =>
+      'Ya no verás sus publicaciones y no podrá comentar las tuyas. Puedes desbloquearlo en Configuración.';
+
+  @override
+  String get perfilBloqueadoAviso => 'Bloqueaste a esta cuenta';
+
+  @override
+  String get cambiarFotoPerfil => 'Cambiar foto de perfil';
+
+  @override
+  String get nombre => 'Nombre';
+
+  @override
+  String get usuario => 'Usuario';
+
+  @override
+  String get biografia => 'Biografía';
+
+  @override
+  String get correoNoEditable =>
+      'El correo no se puede cambiar. Tu nombre de usuario debe ser único.';
+
+  @override
+  String get perfilGuardado => 'Perfil actualizado';
+
+  @override
+  String get detallesEdicion => 'Detalles de la edición';
+
+  @override
+  String get antes => 'Antes';
+
+  @override
+  String get despues => 'Después';
+
+  @override
+  String get filtro => 'Filtro';
+
+  @override
+  String get nivel => 'Nivel';
+
+  @override
+  String get fecha => 'Fecha';
+
+  @override
+  String get estado => 'Estado';
+
+  @override
+  String get modoDesarrollador => 'MODO DESARROLLADOR';
+
+  @override
+  String get imagen => 'Imagen';
+
+  @override
+  String get bloque => 'Bloque';
+
+  @override
+  String get grid => 'Grid';
+
+  @override
+  String get hilosLanzados => 'Hilos lanzados';
+
+  @override
+  String get tiempoKernel => 'Tiempo kernel';
+
+  @override
+  String get transferencias => 'Transferencias CPU↔GPU';
+
+  @override
+  String get tiempoGpu => 'Tiempo GPU total';
+
+  @override
+  String get esperaCola => 'Espera en cola';
+
+  @override
+  String get tiempoServicio => 'Tiempo total del servicio';
+
+  @override
+  String get verPublicacion => 'Ver publicación';
+
+  @override
+  String get solicitud => 'Solicitud';
+
+  @override
+  String get noDisponible => 'no disponible';
+
+  @override
+  String get hoy => 'Hoy';
+
+  @override
+  String get estaSemana => 'Esta semana';
+
+  @override
+  String get anteriores => 'Anteriores';
+
+  @override
+  String get actLike => 'le dio me gusta a tu publicación.';
+
+  @override
+  String actComentario(String texto) {
+    return 'comentó: «$texto»';
+  }
+
+  @override
+  String actListo(String filtro) {
+    return 'Tu foto con $filtro ya está lista.';
+  }
+
+  @override
+  String get actFallido => 'No pudimos editar tu foto.';
+
+  @override
+  String get sinActividadTitulo => 'Aún no hay actividad';
+
+  @override
+  String get sinActividadTexto =>
+      'Aquí verás los me gusta, los comentarios y cuándo tus fotos salen de la GPU.';
+
+  @override
+  String get cuenta => 'CUENTA';
+
+  @override
+  String get cambiarContrasena => 'Cambiar contraseña';
+
+  @override
+  String get enlaceContrasenaEnviado =>
+      'Te enviamos un enlace a tu correo para cambiarla.';
+
+  @override
+  String get preferencias => 'PREFERENCIAS';
+
+  @override
+  String get guardarCopiaPublicar => 'Guardar copia al publicar';
+
+  @override
+  String get privacidad => 'PRIVACIDAD Y SEGURIDAD';
+
+  @override
+  String get usuariosBloqueados => 'Usuarios bloqueados';
+
+  @override
+  String get sinBloqueados => 'No has bloqueado a nadie.';
+
+  @override
+  String get informacion => 'INFORMACIÓN';
+
+  @override
+  String get eliminarCuenta => 'Eliminar cuenta';
+
+  @override
+  String get eliminarCuentaTitulo => '¿Eliminar tu cuenta?';
+
+  @override
+  String get eliminarCuentaTexto =>
+      'Se borrarán tu perfil, tus fotos, publicaciones, comentarios y me gusta. No se puede deshacer.';
+
+  @override
+  String get eliminarDefinitivamente => 'Eliminar definitivamente';
+
+  @override
+  String get opcionesDesarrollador => 'OPCIONES DE DESARROLLADOR';
+
+  @override
+  String get mostrarMetricas => 'Mostrar métricas de GPU';
+
+  @override
+  String get haceAhora => 'Ahora';
+
+  @override
+  String haceMin(int n) {
+    return 'Hace $n min';
+  }
+
+  @override
+  String haceH(int n) {
+    return 'Hace $n h';
+  }
+
+  @override
+  String haceD(int n) {
+    return 'Hace $n d';
+  }
+
+  @override
+  String get cortoAhora => 'ahora';
+
+  @override
+  String cortoMin(int n) {
+    return '$n min';
+  }
+
+  @override
+  String cortoH(int n) {
+    return '$n h';
+  }
+
+  @override
+  String cortoD(int n) {
+    return '$n d';
+  }
+
+  @override
+  String cortoSem(int n) {
+    return '$n sem';
+  }
 }

@@ -92,8 +92,9 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
                 Text(l.registroNota,
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: AppColores.textoSecundario)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(l.conCuenta, style: const TextStyle(color: AppColores.textoSecundario)),
                     TextButton(onPressed: () => context.pop(), child: Text(l.iniciaSesion)),

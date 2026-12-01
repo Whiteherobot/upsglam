@@ -1,42 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:upsglam/app.dart';
 import 'package:upsglam/models/error_api.dart';
-import 'package:upsglam/providers/app_providers.dart';
-import 'package:upsglam/services/repositorio_falso.dart';
 
-Future<RepositorioFalso> _abrirApp(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({});
-  final prefs = await SharedPreferences.getInstance();
-  final repo = RepositorioFalso(latencia: Duration.zero);
-  // El feed falso trae fotos de internet; aquí se vacía para no depender de la red.
-  for (final p in await repo.feed()) {
-    await repo.eliminarPublicacion(p.id);
-  }
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      preferenciasProvider.overrideWithValue(prefs),
-      repositorioProvider.overrideWithValue(repo),
-    ],
-    child: const UpsglamApp(),
-  ));
-  await tester.pumpAndSettle();
-  return repo;
-}
-
-Future<void> _entrar(WidgetTester tester) async {
-  await tester.enterText(find.byType(TextFormField).at(0), 'andres@est.ups.edu.ec');
-  await tester.enterText(find.byType(TextFormField).at(1), 'contrasena123');
-  await tester.tap(find.text('Entrar'));
-  await tester.pump(const Duration(seconds: 1));
-  await tester.pumpAndSettle();
-}
+import 'ayudas.dart';
 
 void main() {
   testWidgets('sin sesión abre el login y valida los campos', (tester) async {
-    await _abrirApp(tester);
+    await abrirApp(tester);
     expect(find.text('Entrar'), findsOneWidget);
     await tester.tap(find.text('Entrar'));
     await tester.pump();
@@ -44,15 +14,16 @@ void main() {
   });
 
   testWidgets('login con datos falsos lleva al feed vacío', (tester) async {
-    await _abrirApp(tester);
-    await _entrar(tester);
+    await abrirApp(tester);
+    await entrar(tester);
     expect(find.text('Aún no hay fotos'), findsOneWidget);
+    expect(find.text('Subir mi primera foto'), findsOneWidget);
   });
 
   testWidgets('error del feed muestra reintentar y se recupera', (tester) async {
-    final repo = await _abrirApp(tester);
+    final (repo, _) = await abrirApp(tester);
     repo.fallarCon = TipoError.colaLlena;
-    await _entrar(tester);
+    await entrar(tester);
     expect(find.text('El servidor está ocupado'), findsOneWidget);
     repo.fallarCon = null;
     await tester.tap(find.text('Reintentar'));
@@ -61,10 +32,10 @@ void main() {
   });
 
   testWidgets('Configuración guarda la URL y la prueba', (tester) async {
-    await _abrirApp(tester);
-    await _entrar(tester);
-    await tester.tap(find.byTooltip('Configuración'));
-    await tester.pumpAndSettle();
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
     await tester.enterText(find.byType(TextField), 'http://10.0.0.7:8080/');
     await tester.tap(find.text('Guardar y probar'));
     await tester.pumpAndSettle();
@@ -73,13 +44,48 @@ void main() {
   });
 
   testWidgets('URL inválida no se guarda', (tester) async {
-    await _abrirApp(tester);
-    await _entrar(tester);
-    await tester.tap(find.byTooltip('Configuración'));
-    await tester.pumpAndSettle();
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
     await tester.enterText(find.byType(TextField), '192.168.1.50');
     await tester.tap(find.text('Guardar y probar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Escribe una URL'), findsOneWidget);
+  });
+
+  testWidgets('5 toques en Versión activan el modo desarrollador', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.text('Versión'));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('OPCIONES DE DESARROLLADOR'), findsOneWidget);
+  });
+
+  testWidgets('cerrar sesión vuelve al login', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entrar'), findsOneWidget);
+  });
+
+  testWidgets('mi perfil muestra pestañas y el botón Editar perfil', (tester) async {
+    await abrirApp(tester);
+    await entrar(tester);
+    await tester.tap(find.byTooltip('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('andres'), findsOneWidget);
+    expect(find.text('Editar perfil'), findsOneWidget);
+    expect(find.text('Aún no hay publicaciones'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('Aún no hay ediciones'), findsOneWidget);
   });
 }

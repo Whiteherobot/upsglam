@@ -8,6 +8,7 @@ import '../services/auth_servicio.dart';
 import '../services/repositorio.dart';
 import '../services/repositorio_api.dart';
 import '../services/repositorio_falso.dart';
+import '../services/tiempo_real.dart';
 
 /// Se sobreescribe en main() con la instancia ya cargada (lectura síncrona después).
 final preferenciasProvider = Provider<SharedPreferences>(
@@ -15,6 +16,7 @@ final preferenciasProvider = Provider<SharedPreferences>(
 
 const _claveUrlApi = 'url_api';
 const _claveModoDev = 'modo_desarrollador';
+const _claveGuardarCopia = 'guardar_copia';
 
 /// URL de WebFlux guardada en el teléfono; se cambia desde Configuración sin recompilar.
 class UrlApiNotifier extends Notifier<String> {
@@ -60,6 +62,19 @@ class ModoDesarrolladorNotifier extends Notifier<bool> {
 final modoDesarrolladorProvider =
     NotifierProvider<ModoDesarrolladorNotifier, bool>(ModoDesarrolladorNotifier.new);
 
+/// Preferencia "Guardar copia al publicar" (Configuración y Compartir).
+class GuardarCopiaNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(preferenciasProvider).getBool(_claveGuardarCopia) ?? true;
+
+  Future<void> poner(bool v) async {
+    state = v;
+    await ref.read(preferenciasProvider).setBool(_claveGuardarCopia, v);
+  }
+}
+
+final guardarCopiaProvider = NotifierProvider<GuardarCopiaNotifier, bool>(GuardarCopiaNotifier.new);
+
 final authProvider = Provider<AuthServicio>((ref) => AppConfig.usarDatosFalsos
     ? AuthFalso()
     : AuthSupabase(sb.Supabase.instance.client));
@@ -92,3 +107,30 @@ final dioProvider = Provider<Dio>((ref) => crearDio(ref.watch(urlApiProvider), r
 final repositorioProvider = Provider<Repositorio>((ref) => AppConfig.usarDatosFalsos
     ? RepositorioFalso()
     : RepositorioApi(ref.watch(dioProvider)));
+
+/// Con datos falsos los avisos salen del mismo repositorio; si no, de Supabase Realtime.
+final tiempoRealProvider = Provider<TiempoReal>((ref) {
+  final repo = ref.watch(repositorioProvider);
+  if (repo is RepositorioFalso) return TiempoRealFalso(repo);
+  if (AppConfig.usarDatosFalsos) return _SinTiempoReal();
+  return TiempoRealSupabase(sb.Supabase.instance.client);
+});
+
+class _SinTiempoReal implements TiempoReal {
+  @override
+  Stream<void> comentarios(String publicacionId) => const Stream.empty();
+  @override
+  Stream<void> likes() => const Stream.empty();
+}
+
+/// Id del usuario con sesión (para saber si una publicación o perfil es mío).
+final miIdProvider = Provider<String?>((ref) {
+  ref.watch(sesionProvider);
+  return ref.watch(authProvider).actual?.usuarioId;
+});
+
+/// Para resolver URL relativas que devuelva el backend (Storage suele dar absolutas).
+final resolverUrlProvider = Provider<String Function(String)>((ref) {
+  final base = ref.watch(urlApiProvider);
+  return (url) => url.startsWith('/') ? '$base$url' : url;
+});

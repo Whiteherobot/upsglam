@@ -36,7 +36,7 @@ el teléfono; "Guardar y probar" llama a `GET /api/salud`.
 
 ```bash
 flutter analyze          # sin avisos
-flutter test             # 18 pruebas: errores de la API, URL, datos falsos y flujo login → feed
+flutter test             # 30 pruebas: errores de la API, editor con Aplicar, publicar, comentarios en vivo, perfil
 flutter build apk --release
 ```
 
@@ -63,6 +63,14 @@ igual: `imagen_muy_grande` (413, con `max_lado`), `archivo_muy_grande` (413), `n
 (503 con `Retry-After`), `sin_gpu` (503), y además 401 (sesión vencida), sin red y tiempo agotado
 (30 s, igual que `ESPERA_MAX_S`).
 
+## Para Jordy: dónde conectar
+
+Todo pasa por `lib/services/repositorio_api.dart`: cada método tiene arriba la ruta que llama.
+Las marcadas **(propuesta)** no estaban en el contrato del REPARTO: `GET /publicaciones/{id}`,
+`GET /perfiles/{id}/publicaciones` y `GET /me/bloqueos`. Si las nombras distinto, solo cambia esa
+línea. Los avisos en vivo están en `lib/services/tiempo_real.dart` (Realtime en `comentarios` y
+`likes`).
+
 ## Para Jordy: campos que la app espera
 
 Propuesta para cerrar el contrato (snake_case):
@@ -72,3 +80,8 @@ Propuesta para cerrar el contrato (snake_case):
 - Procesamiento: lo mismo que el servicio GPU (`id, estado, filtro, nivel, ancho, alto,
   metricas_gpu, url_resultado`) más `creado`.
 - Comentario: `id, publicacion_id, autor{…}, texto, creado`.
+- Procesamiento además: `url_original` (Antes/Después) y `publicacion_id` si se publicó.
+- Perfil además: `bio, publicaciones, bloqueado`.
+- Actividad: `id, tipo (like | comentario | procesamiento_listo | procesamiento_fallido), fecha,
+  autor{…}?, texto?, publicacion_id?, procesamiento_id?, url_miniatura?`.
+- Vistas previas (Michael): `[{"filtro": "ups", "imagen_base64": "…"}]`.

@@ -21,11 +21,11 @@ void main() {
   });
 
   test('like no se duplica y comentar suma al contador', () async {
-    final id = (await repo.feed()).first.id;
-    final antes = (await repo.feed()).first.likes;
+    final id = (await repo.feed())[1].id; // sin comentarios de ejemplo
+    final antes = (await repo.feed())[1].likes;
     await repo.darLike(id);
     await repo.darLike(id);
-    expect((await repo.feed()).first.likes, antes + 1);
+    expect((await repo.feed())[1].likes, antes + 1);
     await repo.comentar(id, 'buena');
     expect((await repo.comentarios(id)).single.texto, 'buena');
   });

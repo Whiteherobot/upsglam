@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../controllers/editor_controller.dart';
 import '../../controllers/feed_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/aviso_datos_falsos.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/logo_upsglam.dart';
-import 'tarjeta_publicacion.dart';
+import '../../widgets/publicacion/tarjeta_publicacion.dart';
 
 class FeedScreen extends ConsumerWidget {
   const FeedScreen({super.key});
@@ -17,14 +18,21 @@ class FeedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final feed = ref.watch(feedControllerProvider);
+    void nueva() {
+      ref.read(editorProvider.notifier).reiniciar();
+      context.push(AppRoutes.nueva);
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const LogoUpsglam(),
         actions: [
           IconButton(
-            tooltip: l.configuracion,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push(AppRoutes.configuracion),
+              tooltip: l.navNueva, icon: const Icon(Icons.add_box_outlined), onPressed: nueva),
+          IconButton(
+            tooltip: l.actividad,
+            icon: const Icon(Icons.favorite_border),
+            onPressed: () => context.push(AppRoutes.actividad),
           ),
         ],
       ),
@@ -39,15 +47,33 @@ class FeedScreen extends ConsumerWidget {
                 error: e,
                 alReintentar: () => ref.invalidate(feedControllerProvider),
               ),
-              data: (pubs) => pubs.isEmpty
-                  ? EstadoVista.vacio(titulo: l.feedVacioTitulo, texto: l.feedVacioTexto)
-                  : RefreshIndicator(
-                      onRefresh: () => ref.read(feedControllerProvider.notifier).recargar(),
-                      child: ListView.builder(
+              data: (pubs) => RefreshIndicator(
+                onRefresh: () => ref.read(feedControllerProvider.notifier).recargar(),
+                child: pubs.isEmpty
+                    // ListView para que el gesto de refrescar funcione también vacío.
+                    ? ListView(children: [
+                        SizedBox(
+                          height: 480,
+                          child: EstadoVista.vacio(
+                            titulo: l.feedVacioTitulo,
+                            texto: l.feedVacioTexto,
+                            accion: FilledButton(
+                              style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
+                              onPressed: nueva,
+                              child: Text(l.subirPrimeraFoto),
+                            ),
+                          ),
+                        ),
+                      ])
+                    : ListView.builder(
                         itemCount: pubs.length,
-                        itemBuilder: (_, i) => TarjetaPublicacion(publicacion: pubs[i]),
+                        itemBuilder: (_, i) => TarjetaPublicacion(
+                          publicacion: pubs[i],
+                          alAlternarLike: (p) =>
+                              ref.read(feedControllerProvider.notifier).alternarLike(p),
+                        ),
                       ),
-                    ),
+              ),
             ),
           ),
         ],

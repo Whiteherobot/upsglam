@@ -1,24 +1,33 @@
-/// Todas las rutas de la app. Las que aún no tienen pantalla quedan anotadas para el orden del REPARTO.
+/// Todas las rutas de la app (pantallas de la maqueta del REPARTO).
 class AppRoutes {
   const AppRoutes._();
 
+  // Sin sesión (1 y 8)
   static const iniciarSesion = '/iniciar-sesion';
   static const registro = '/registro';
   static const recuperar = '/recuperar';
-  static const feed = '/';
-  static const configuracion = '/configuracion';
 
-  // Siguientes (pantallas 3 a 16 de la maqueta):
-  static const nueva = '/nueva';
-  static const filtros = '/nueva/filtros';
-  static const compartir = '/nueva/compartir';
-  static const comentarios = '/publicacion/:id/comentarios';
+  // Pestañas de la barra inferior (2 y 7)
+  static const feed = '/';
   static const perfil = '/perfil';
-  static const perfilOtro = '/perfil/:id';
-  static const editarPerfil = '/perfil/editar';
-  static const publicacion = '/publicacion/:id';
-  static const procesamiento = '/procesamiento/:id';
-  static const actividad = '/actividad';
+
+  // Encima de las pestañas
+  static const nueva = '/nueva'; // 3
+  static const filtros = '/nueva/filtros'; // 4
+  static const compartir = '/nueva/compartir'; // 5
+  static const comentarios = '/publicacion/:id/comentarios'; // 6
+  static const perfilOtro = '/usuario/:id'; // 9
+  static const configuracion = '/configuracion'; // 10
+  static const bloqueados = '/configuracion/bloqueados';
+  static const editarPerfil = '/editar-perfil'; // 11
+  static const publicacion = '/publicacion/:id'; // 12
+  static const procesamiento = '/procesamiento/:id'; // 13
+  static const actividad = '/actividad'; // 14
+
+  static String comentariosDe(String id) => '/publicacion/$id/comentarios';
+  static String perfilDe(String id) => '/usuario/$id';
+  static String publicacionDe(String id) => '/publicacion/$id';
+  static String procesamientoDe(String id) => '/procesamiento/$id';
 
   static const publicas = {iniciarSesion, registro, recuperar};
 }

@@ -5,10 +5,17 @@ import '../providers/app_providers.dart';
 
 class FeedController extends AsyncNotifier<List<Publicacion>> {
   @override
-  Future<List<Publicacion>> build() => ref.watch(repositorioProvider).feed();
+  Future<List<Publicacion>> build() {
+    // Likes en vivo: otro teléfono da like y aquí se actualiza el contador.
+    final sub = ref.watch(tiempoRealProvider).likes().listen((_) => recargar());
+    ref.onDispose(sub.cancel);
+    return ref.watch(repositorioProvider).feed();
+  }
 
   Future<void> recargar() async {
-    state = await AsyncValue.guard(() => ref.read(repositorioProvider).feed());
+    final r = await AsyncValue.guard(() => ref.read(repositorioProvider).feed());
+    // Si falla un refresco en segundo plano, se queda lo que ya se veía.
+    if (r.hasValue || !state.hasValue) state = r;
   }
 
   /// Like optimista: se pinta al instante y se revierte si el servidor falla.
