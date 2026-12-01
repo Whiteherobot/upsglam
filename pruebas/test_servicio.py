@@ -1,7 +1,9 @@
 """Pruebas del servicio GPU (necesitan una GPU NVIDIA). Correr desde la raíz:
     .venv/bin/pytest -q pruebas
 """
+import base64
 import io
+import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -9,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image
+from starlette.websockets import WebSocketDisconnect
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "servicio_gpu"))
 from fastapi.testclient import TestClient  # noqa: E402
@@ -409,6 +412,76 @@ def test_imagen_mas_grande_que_el_limite():
 def test_imagen_muy_chica():
     _, datos = imagen(8, 8)
     assert procesar(datos, "media").json()["error"] == "imagen_muy_chica"
+
+
+def test_vistas_previas_y_lado():
+    _, datos = imagen(333, 217, "JPEG")
+    r = cliente.post("/api/v1/vistas-previas", files={"imagen": ("f.jpg", datos)})
+    assert r.status_code == 200, r.text
+    respuesta = r.json()
+    assert max(respuesta["lado_real"]) == 256
+    assert len(respuesta["vistas"]) == 8
+    for vista in respuesta["vistas"]:
+        jpeg = base64.b64decode(vista["imagen"].split(",", 1)[1])
+        with Image.open(io.BytesIO(jpeg)) as miniatura:
+            assert miniatura.format == "JPEG"
+            assert max(miniatura.size) <= 256
+    metricas = respuesta["metricas_gpu"]
+    assert metricas["filtros"] == 8
+    assert metricas["lanzamientos_total"] > 0
+    assert metricas["kernel_ms_total"] >= 0
+    assert metricas["gpu_total_ms"] >= 0
+    assert len(metricas["por_filtro"]) == 8
+
+
+def test_vistas_previas_rechaza_lado_fuera_de_rango():
+    _, datos = imagen()
+    r = cliente.post("/api/v1/vistas-previas", files={"imagen": ("f.jpg", datos)},
+                     data={"lado": "1000"})
+    assert r.status_code == 422 and r.json()["error"] == "lado_no_permitido"
+
+
+def _jpeg_para_camara(ancho=333, alto=217):
+    m, _ = imagen(ancho, alto, "JPEG")
+    buf = io.BytesIO()
+    Image.fromarray(m).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+def test_camara_filtra_y_cambia_filtro():
+    with cliente.websocket_connect("/api/v1/camara?filtro=media&nivel=medio") as ws:
+        ws.send_bytes(_jpeg_para_camara())
+        salida = ws.receive_bytes()
+        with Image.open(io.BytesIO(salida)) as filtrada:
+            assert filtrada.format == "JPEG"
+            assert filtrada.size == (333, 217)
+        ws.send_text(json.dumps({"filtro": "glitch", "nivel": "alto"}))
+        ws.send_bytes(_jpeg_para_camara())
+        salida = ws.receive_bytes()
+        with Image.open(io.BytesIO(salida)) as filtrada:
+            assert filtrada.format == "JPEG"
+            assert filtrada.size == (333, 217)
+
+
+def test_camara_rechaza_filtro_invalido_en_url():
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with cliente.websocket_connect("/api/v1/camara?filtro=desconocido&nivel=medio") as ws:
+            ws.receive_bytes()  # el cierre 1008 llega al intentar leer
+    assert getattr(exc.value, "code", None) == 1008
+
+
+def test_limite_de_camaras():
+    from app.main import CAMARAS_MAX, admitir_camara, liberar_camara
+
+    admitidas = 0
+    try:
+        while admitir_camara():
+            admitidas += 1
+        assert admitidas == CAMARAS_MAX
+        assert not admitir_camara()
+    finally:
+        for _ in range(admitidas):
+            liberar_camara()
 
 
 def test_id_inexistente():
