@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../config/app_config.dart';
 import '../models/actividad.dart';
 import '../models/comentario.dart';
 import '../models/error_api.dart';
@@ -89,7 +90,10 @@ class RepositorioApi implements Repositorio {
           'filtro': filtro,
           'nivel': nivel,
         });
-        final r = await _dio.post<Map<String, dynamic>>('/procesamientos', data: form);
+        final r = await _dio.post<Map<String, dynamic>>('/procesamientos',
+            data: form,
+            options: Options(
+                sendTimeout: AppConfig.tiempoProcesar, receiveTimeout: AppConfig.tiempoProcesar));
         return Procesamiento.fromJson(r.data!);
       });
 

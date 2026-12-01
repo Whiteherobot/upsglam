@@ -26,7 +26,8 @@ class TablaMetricas extends StatelessWidget {
       (l.transferencias, ms(l, transfer)),
       (l.tiempoGpu, ms(l, m?.gpuTotalMs)),
       if (proc.tiemposMs['espera_cola'] != null) (l.esperaCola, ms(l, proc.tiemposMs['espera_cola'])),
-      if (proc.tiemposMs['servicio'] != null) (l.tiempoServicio, ms(l, proc.tiemposMs['servicio'])),
+      if ((proc.tiemposMs['servicio'] ?? m?.servicioMs) != null)
+        (l.tiempoServicio, ms(l, proc.tiemposMs['servicio'] ?? m?.servicioMs)),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

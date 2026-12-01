@@ -36,7 +36,7 @@ el teléfono; "Guardar y probar" llama a `GET /api/salud`.
 
 ```bash
 flutter analyze          # sin avisos
-flutter test             # 30 pruebas: errores de la API, editor con Aplicar, publicar, comentarios en vivo, perfil
+flutter test             # 43 pruebas: contrato con el backend, editor con Aplicar, publicar, comentarios en vivo, perfil
 flutter build apk --release
 ```
 
@@ -62,6 +62,31 @@ igual: `imagen_muy_grande` (413, con `max_lado`), `archivo_muy_grande` (413), `n
 `formato_no_soportado` (415), `filtro_no_permitido` / `nivel_no_permitido` (422), `cola_llena`
 (503 con `Retry-After`), `sin_gpu` (503), y además 401 (sesión vencida), sin red y tiempo agotado
 (30 s, igual que `ESPERA_MAX_S`).
+
+## Integración con el backend (rama integracion/backend-front-v1)
+
+La app ya sigue `backend/API.md`: mismos campos, mismos códigos de error (incluidos `tiempo_agotado`,
+`gpu_no_disponible`, `ya_publicada`, `no_permitido`), feed de 20 en 20 con `?antes=` y `servicio_ms` en
+las métricas. `test/contrato_backend_test.dart` comprueba todo eso con las respuestas de ese archivo.
+
+Para usar el backend real: copiar `config/dev.json.example` a `config/dev.json`, pegar la clave
+**publicable** de Supabase (no la secreta) y correr con `--dart-define-from-file=config/dev.json`.
+
+**Lo que la app usa y el backend todavía no tiene** (hasta entonces esas pantallas muestran error):
+
+| Ruta | Pantalla | Nota |
+|---|---|---|
+| `GET /publicaciones/{id}` | Publicación sola, cabecera de comentarios | `PublicacionRepositorio.porId` ya existe; falta la ruta |
+| `GET /perfiles/{id}/publicaciones` | Grilla del perfil | |
+| `PATCH /me/perfil` (multipart, `avatar` opcional) | Editar perfil | Estaba en el contrato del REPARTO |
+| `GET /me/actividad` | Actividad | Estaba en el contrato |
+| `POST /reportes` | Reportar publicación o perfil | La tabla `reportes` exige `publicacion_id`: reportar un perfil no cabe |
+| `POST` y `DELETE /bloqueos/{usuario}`, `GET /me/bloqueos` | Bloquear y lista de bloqueados | |
+| `DELETE /me` | Eliminar cuenta | |
+| `POST /vistas-previas` | Miniaturas reales del carrusel | De Michael; sin ella se usa una aproximación local |
+
+Campos que faltan en las respuestas: `publicacion_id` y `url_original` en Procesamiento (sin ellos el
+historial marca todo "Sin publicar" y "Antes" muestra el resultado), y `bloqueado` en Perfil.
 
 ## Para Jordy: dónde conectar
 

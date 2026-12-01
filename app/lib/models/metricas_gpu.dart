@@ -9,6 +9,7 @@ class MetricasGpu {
     this.kernelMs,
     this.d2hMs,
     this.gpuTotalMs,
+    this.servicioMs,
   });
 
   final List<int> bloque;
@@ -22,6 +23,9 @@ class MetricasGpu {
   /// null = "no disponible" (falló antes del kernel), como pide la guía.
   final double? gpuTotalMs;
 
+  /// Tiempo total del servicio GPU (WebFlux lo guarda junto a las métricas).
+  final double? servicioMs;
+
   factory MetricasGpu.fromJson(Map<String, dynamic> j) => MetricasGpu(
         bloque: (j['bloque'] as List).map((e) => (e as num).toInt()).toList(),
         grid: (j['grid'] as List).map((e) => (e as num).toInt()).toList(),
@@ -31,5 +35,6 @@ class MetricasGpu {
         kernelMs: (j['kernel_ms'] as num?)?.toDouble(),
         d2hMs: (j['d2h_ms'] as num?)?.toDouble(),
         gpuTotalMs: (j['gpu_total_ms'] as num?)?.toDouble(),
+        servicioMs: (j['servicio_ms'] as num?)?.toDouble(),
       );
 }

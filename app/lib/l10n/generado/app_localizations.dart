@@ -1299,6 +1299,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{n} sem'**
   String cortoSem(int n);
+
+  /// No description provided for @errNoPermitidoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes hacer eso'**
+  String get errNoPermitidoTitulo;
+
+  /// No description provided for @errConflictoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Esa foto ya está publicada'**
+  String get errConflictoTitulo;
+
+  /// No description provided for @usuarioNoValido.
+  ///
+  /// In es, this message translates to:
+  /// **'De 3 a 30 caracteres: minúsculas, números, _ y punto'**
+  String get usuarioNoValido;
 }
 
 class _AppLocalizationsDelegate

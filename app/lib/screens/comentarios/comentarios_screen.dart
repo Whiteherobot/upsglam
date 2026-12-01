@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../config/app_config.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/comentario.dart';
@@ -123,7 +124,7 @@ class _ComentariosScreenState extends ConsumerState<ComentariosScreen> {
                       controller: _texto,
                       minLines: 1,
                       maxLines: 4,
-                      maxLength: 500,
+                      maxLength: AppConfig.maxComentario,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _publicar(),
                       decoration: InputDecoration(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/app_config.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/publicacion.dart';
@@ -27,7 +28,7 @@ Future<void> editarDescripcion(BuildContext context, WidgetRef ref, Publicacion 
             autofocus: true,
             maxLines: 4,
             minLines: 1,
-            maxLength: 2200,
+            maxLength: AppConfig.maxDescripcion,
             decoration: InputDecoration(hintText: l.descripcionHint),
           ),
           FilledButton(onPressed: () => Navigator.pop(hoja, true), child: Text(l.guardar)),

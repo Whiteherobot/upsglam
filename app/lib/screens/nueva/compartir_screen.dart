@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../config/app_config.dart';
 import '../../controllers/editor_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
@@ -98,7 +99,7 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
                             controller: _descripcion,
                             maxLines: 5,
                             minLines: 3,
-                            maxLength: 2200,
+                            maxLength: AppConfig.maxDescripcion,
                             decoration: InputDecoration(
                               hintText: l.descripcionHint,
                               filled: false,

@@ -76,7 +76,7 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
                     style: const TextStyle(color: AppColores.textoSecundario)),
                 const SizedBox(height: 20),
                 campo(_nombre, l.nombreCompleto, (v) => validarObligatorio(l, v)),
-                campo(_usuario, l.nombreUsuario, (v) => validarObligatorio(l, v)),
+                campo(_usuario, l.nombreUsuario, (v) => validarUsuario(l, v)),
                 campo(_correo, l.correo, (v) => validarCorreo(l, v),
                     teclado: TextInputType.emailAddress),
                 campo(_contrasena, l.contrasena, (v) => validarContrasena(l, v), oculto: true),

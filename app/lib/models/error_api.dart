@@ -13,6 +13,8 @@ enum TipoError {
   colaLlena,
   sinGpu,
   noEncontrado,
+  noPermitido,
+  conflicto,
   desconocido,
 }
 
@@ -70,6 +72,15 @@ class ErrorApi implements Exception {
     'cola_llena': TipoError.colaLlena,
     'sin_gpu': TipoError.sinGpu,
     'no_encontrada': TipoError.noEncontrado,
+    // Códigos propios de WebFlux (backend/API.md)
+    'sesion_expirada': TipoError.sesionExpirada,
+    'datos_invalidos': TipoError.parametroNoPermitido,
+    'no_permitido': TipoError.noPermitido,
+    'ya_publicada': TipoError.conflicto,
+    'no_terminada': TipoError.conflicto,
+    'tiempo_agotado': TipoError.tiempoAgotado,
+    'gpu_no_disponible': TipoError.sinGpu,
+    // peticion_invalida no va aquí: Spring la usa también para rutas que no existen (404).
   };
 
   factory ErrorApi.desdeDio(DioException e) {
@@ -96,7 +107,10 @@ class ErrorApi implements Exception {
     TipoError tipo = _porCodigo[codigo] ??
         switch (status) {
           401 => TipoError.sesionExpirada,
+          403 => TipoError.noPermitido,
           404 => TipoError.noEncontrado,
+          409 => TipoError.conflicto,
+          504 => TipoError.tiempoAgotado,
           413 => TipoError.archivoMuyGrande,
           415 => TipoError.formatoNoSoportado,
           400 || 422 => TipoError.parametroNoPermitido,

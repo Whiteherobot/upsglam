@@ -28,7 +28,10 @@ class FeedScreen extends ConsumerWidget {
         title: const LogoUpsglam(),
         actions: [
           IconButton(
-              tooltip: l.navNueva, icon: const Icon(Icons.add_box_outlined), onPressed: nueva),
+            tooltip: l.navNueva,
+            icon: const Icon(Icons.add_box_outlined),
+            onPressed: nueva,
+          ),
           IconButton(
             tooltip: l.actividad,
             icon: const Icon(Icons.favorite_border),
@@ -48,30 +51,44 @@ class FeedScreen extends ConsumerWidget {
                 alReintentar: () => ref.invalidate(feedControllerProvider),
               ),
               data: (pubs) => RefreshIndicator(
-                onRefresh: () => ref.read(feedControllerProvider.notifier).recargar(),
+                onRefresh: () =>
+                    ref.read(feedControllerProvider.notifier).recargar(),
                 child: pubs.isEmpty
                     // ListView para que el gesto de refrescar funcione también vacío.
-                    ? ListView(children: [
-                        SizedBox(
-                          height: 480,
-                          child: EstadoVista.vacio(
-                            titulo: l.feedVacioTitulo,
-                            texto: l.feedVacioTexto,
-                            accion: FilledButton(
-                              style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
-                              onPressed: nueva,
-                              child: Text(l.subirPrimeraFoto),
+                    ? ListView(
+                        children: [
+                          SizedBox(
+                            height: 480,
+                            child: EstadoVista.vacio(
+                              titulo: l.feedVacioTitulo,
+                              texto: l.feedVacioTexto,
+                              accion: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(200, 48),
+                                ),
+                                onPressed: nueva,
+                                child: Text(l.subirPrimeraFoto),
+                              ),
                             ),
                           ),
-                        ),
-                      ])
+                        ],
+                      )
                     : ListView.builder(
                         itemCount: pubs.length,
-                        itemBuilder: (_, i) => TarjetaPublicacion(
-                          publicacion: pubs[i],
-                          alAlternarLike: (p) =>
-                              ref.read(feedControllerProvider.notifier).alternarLike(p),
-                        ),
+                        itemBuilder: (_, i) {
+                          // A 3 del final se piden las siguientes 20.
+                          if (i == pubs.length - 3 || i == pubs.length - 1) {
+                            ref
+                                .read(feedControllerProvider.notifier)
+                                .cargarMas();
+                          }
+                          return TarjetaPublicacion(
+                            publicacion: pubs[i],
+                            alAlternarLike: (p) => ref
+                                .read(feedControllerProvider.notifier)
+                                .alternarLike(p),
+                          );
+                        },
                       ),
               ),
             ),

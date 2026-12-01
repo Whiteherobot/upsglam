@@ -691,4 +691,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String cortoSem(int n) {
     return '$n sem';
   }
+
+  @override
+  String get errNoPermitidoTitulo => 'No puedes hacer eso';
+
+  @override
+  String get errConflictoTitulo => 'Esa foto ya está publicada';
+
+  @override
+  String get usuarioNoValido =>
+      'De 3 a 30 caracteres: minúsculas, números, _ y punto';
 }

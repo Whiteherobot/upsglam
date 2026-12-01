@@ -15,6 +15,8 @@ import '../../models/error_api.dart';
     TipoError.colaLlena => (l.errColaLlenaTitulo, l.errColaLlenaTexto),
     TipoError.sinGpu => (l.errSinGpuTitulo, l.errSinGpuTexto),
     TipoError.noEncontrado => (l.errNoEncontradoTitulo, error.mensaje),
+    TipoError.noPermitido => (l.errNoPermitidoTitulo, error.mensaje),
+    TipoError.conflicto => (l.errConflictoTitulo, error.mensaje),
     TipoError.desconocido => (l.errDesconocidoTitulo, error.mensaje),
   };
 }

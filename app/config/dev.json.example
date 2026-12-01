@@ -1,6 +1,6 @@
 {
   "ENV": "dev",
   "API_URL": "http://192.168.1.50:8080",
-  "SUPABASE_URL": "",
+  "SUPABASE_URL": "https://dbqovtaowaiojylavuim.supabase.co",
   "SUPABASE_ANON_KEY": ""
 }

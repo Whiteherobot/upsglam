@@ -129,7 +129,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
               controller: _usuario,
               decoration: InputDecoration(labelText: l.usuario),
               autocorrect: false,
-              validator: (v) => validarObligatorio(l, v),
+              validator: (v) => validarUsuario(l, v),
             ),
             const SizedBox(height: 12),
             TextFormField(

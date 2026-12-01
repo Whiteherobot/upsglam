@@ -3,18 +3,48 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/publicacion.dart';
 import '../providers/app_providers.dart';
 
+/// Publicaciones por página que entrega `GET /feed` (PublicacionRepositorio.TAMANO_PAGINA).
+const tamanoPaginaFeed = 20;
+
 class FeedController extends AsyncNotifier<List<Publicacion>> {
+  bool _hayMas = true;
+  bool _cargandoMas = false;
+
+  bool get hayMas => _hayMas;
+
   @override
   Future<List<Publicacion>> build() {
+    _hayMas = true;
     // Likes en vivo: otro teléfono da like y aquí se actualiza el contador.
     final sub = ref.watch(tiempoRealProvider).likes().listen((_) => recargar());
     ref.onDispose(sub.cancel);
-    return ref.watch(repositorioProvider).feed();
+    return ref.watch(repositorioProvider).feed().then((l) {
+      _hayMas = l.length >= tamanoPaginaFeed;
+      return l;
+    });
+  }
+
+  /// Scroll infinito: pide las anteriores a la última que ya se ve.
+  Future<void> cargarMas() async {
+    final actual = state.valueOrNull;
+    if (actual == null || actual.isEmpty || !_hayMas || _cargandoMas) return;
+    _cargandoMas = true;
+    try {
+      final mas = await ref.read(repositorioProvider).feed(antes: actual.last.creada);
+      _hayMas = mas.length >= tamanoPaginaFeed;
+      final ids = actual.map((p) => p.id).toSet();
+      state = AsyncData([...actual, ...mas.where((p) => !ids.contains(p.id))]);
+    } catch (_) {
+      // Si falla, se queda lo que ya se ve; el próximo scroll lo intenta de nuevo.
+    } finally {
+      _cargandoMas = false;
+    }
   }
 
   Future<void> recargar() async {
     final r = await AsyncValue.guard(() => ref.read(repositorioProvider).feed());
     // Si falla un refresco en segundo plano, se queda lo que ya se veía.
+    if (r.hasValue) _hayMas = r.value!.length >= tamanoPaginaFeed;
     if (r.hasValue || !state.hasValue) state = r;
   }
 
