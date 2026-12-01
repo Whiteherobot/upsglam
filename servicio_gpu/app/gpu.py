@@ -5,19 +5,15 @@ siempre desde el único hilo trabajador de la cola (ver cola.py).
 """
 import time
 from dataclasses import dataclass, asdict
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 from .filtros import FILTROS, mascara, MAX_K_PERMITIDO
 
 RUTA_KERNELS = Path(__file__).resolve().parent / "kernels" / "filtros.cu"
 BLOQUE = (16, 16, 1)  # 256 hilos por bloque
 MAX_RG = 24
-FUENTES = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-           "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf")
 
 
 def _pesos_gauss(s: float) -> tuple[np.ndarray, int]:
@@ -63,22 +59,6 @@ def diagnostico_sin_gpu(error: Exception) -> str:
     return f"No se pudo iniciar CUDA: {texto}"
 
 
-@lru_cache(maxsize=32)
-def mascara_letras(alto_texto: int) -> np.ndarray:
-    """Máscara alfa del texto 'UPS' (uint8). Se dibuja en CPU una vez por tamaño y se compone en GPU."""
-    fuente = None
-    for ruta in FUENTES:
-        if Path(ruta).exists():
-            fuente = ImageFont.truetype(ruta, alto_texto)
-            break
-    if fuente is None:
-        fuente = ImageFont.load_default(size=alto_texto)
-    caja = fuente.getbbox("UPS")
-    lienzo = Image.new("L", (caja[2] - caja[0] + 4, caja[3] - caja[1] + 4), 0)
-    ImageDraw.Draw(lienzo).text((2 - caja[0], 2 - caja[1]), "UPS", font=fuente, fill=255)
-    return np.ascontiguousarray(np.asarray(lienzo, dtype=np.uint8))
-
-
 class MotorGPU:
     def __init__(self) -> None:
         try:
@@ -105,9 +85,9 @@ class MotorGPU:
             raise SinGPU(diagnostico_sin_gpu(e)) from e
 
         self.kernels = {n: self.modulo.get_function(n) for n in (
-            "convolucion_rgb", "laplaciano_gris", "letras_sombra", "letras_ups", "oleo_kuwahara",
+            "convolucion_rgb", "laplaciano_gris", "acuarela_compone", "graduacion_ups",
             "desenfoque_h", "desenfoque_v", "pelicula_luces", "pelicula_compone",
-            "bilateral_rgb", "comic_compone", "neon_bordes", "neon_compone")}
+            "bilateral_rgb", "bilateral_compartida", "comic_compone", "neon_bordes", "neon_compone")}
         self.c_mascara, _ = self.modulo.get_global("c_mascara")
         self.c_gauss, _ = self.modulo.get_global("c_gauss")
 
@@ -137,11 +117,7 @@ class MotorGPU:
 
         d_entrada = cuda.mem_alloc(imagen.nbytes)
         d_salida = cuda.mem_alloc(salida.nbytes)
-        d_mascara_letras = None
         temporales = []
-        mascara_texto = None
-        d_sombra = None
-        d_temporal_letras = None
         pesos_gauss = None
         radio_gauss = 0
         if f.kernel == "pelicula":
@@ -164,19 +140,10 @@ class MotorGPU:
             d_temporal_a = cuda.mem_alloc(imagen.nbytes)
             d_temporal_b = cuda.mem_alloc(imagen.nbytes)
             temporales.extend((d_temporal_a, d_temporal_b))
-        elif f.kernel == "letras_ups":
-            alto_texto = int(parametro * min(ancho, alto))
-            mascara_texto = mascara_letras(alto_texto)
-            while mascara_texto.shape[1] > 0.9 * ancho and alto_texto > 1:
-                alto_texto = max(1, int(alto_texto * (0.9 * ancho / mascara_texto.shape[1])))
-                mascara_texto = mascara_letras(alto_texto)
-            d_mascara_letras = cuda.mem_alloc(mascara_texto.nbytes)
-            pixeles_float = ancho * alto * 3 * np.dtype(np.float32).itemsize
-            d_sombra = cuda.mem_alloc(pixeles_float)
-            d_temporal_letras = cuda.mem_alloc(pixeles_float)
-            temporales.extend((d_sombra, d_temporal_letras))
-            prof = max(3, int(0.16 * mascara_texto.shape[0]))
-            pesos_gauss, radio_gauss = _pesos_gauss(max(2.0, prof * 0.6))
+        elif f.kernel == "acuarela":
+            d_temporal_a = cuda.mem_alloc(imagen.nbytes)
+            d_temporal_b = cuda.mem_alloc(imagen.nbytes)
+            temporales.extend((d_temporal_a, d_temporal_b))
 
         ev = [cuda.Event() for _ in range(4)]
         lanzamientos = 0
@@ -189,22 +156,6 @@ class MotorGPU:
                 assert k <= MAX_K_PERMITIDO
                 cuda.memcpy_htod(self.c_mascara, m)  # memoria constante
                 extra = (np.int32(k), np.float32(sesgo))
-            elif f.kernel == "letras_ups":
-                lh, lw = mascara_texto.shape
-                margen = max(8, min(ancho, alto) // 40)
-                cuda.memcpy_htod(d_mascara_letras, mascara_texto)
-                if parametro < 0.3:
-                    lx, ly = ancho - lw - margen, alto - lh - margen
-                else:
-                    lx, ly = (ancho - lw) // 2, (alto - lh) // 2
-                prof = max(3, int(0.16 * lh))
-                paso = max(5, min(ancho, alto) // 70)
-                pesos_constantes = np.zeros(2 * MAX_RG + 1, dtype=np.float32)
-                pesos_constantes[MAX_RG - radio_gauss:MAX_RG + radio_gauss + 1] = pesos_gauss
-                cuda.memcpy_htod(self.c_gauss, pesos_constantes)
-                extra = (d_mascara_letras, np.int32(lw), np.int32(lh),
-                         np.int32(lx), np.int32(ly), np.int32(prof), np.int32(paso),
-                         np.int32(parametro < 0.3))
             elif pesos_gauss is not None:
                 pesos_constantes = np.zeros(2 * MAX_RG + 1, dtype=np.float32)
                 pesos_constantes[MAX_RG - radio_gauss:MAX_RG + radio_gauss + 1] = pesos_gauss
@@ -222,25 +173,20 @@ class MotorGPU:
                 self.kernels[f.kernel](d_entrada, d_salida, *dims, np.float32(parametro),
                                        block=BLOQUE, grid=grid)
                 lanzamientos = 1
-            elif f.kernel == "letras_ups":
-                mascara_gpu, lw, lh, lx, ly, prof, paso, sello = extra
-                desp_x, desp_y = int(prof * 1.6), int(prof * 1.4)
-                self.kernels["letras_sombra"](
-                    d_sombra, *dims, mascara_gpu, lw, lh, lx, ly,
-                    np.int32(desp_x), np.int32(desp_y), block=BLOQUE, grid=grid)
-                self.kernels["desenfoque_h"](
-                    d_sombra, d_temporal_letras, *dims, np.int32(radio_gauss),
-                    block=BLOQUE, grid=grid)
-                self.kernels["desenfoque_v"](
-                    d_temporal_letras, d_sombra, *dims, np.int32(radio_gauss),
-                    block=BLOQUE, grid=grid)
-                self.kernels["letras_ups"](
-                    d_entrada, d_sombra, d_salida, *dims, mascara_gpu, lw, lh, lx, ly, prof, paso, sello,
-                    block=BLOQUE, grid=grid)
-                lanzamientos = 4
-            elif f.kernel == "oleo_kuwahara":
-                self.kernels[f.kernel](d_entrada, d_salida, *dims, np.int32(parametro),
-                                       block=BLOQUE, grid=grid)
+            elif f.kernel == "acuarela":
+                entrada_iter = d_entrada
+                for i in range(int(parametro)):
+                    salida_iter = d_temporal_a if i % 2 == 0 else d_temporal_b
+                    self.kernels["bilateral_compartida"](
+                        entrada_iter, salida_iter, *dims, block=BLOQUE, grid=grid)
+                    entrada_iter = salida_iter
+                self.kernels["acuarela_compone"](
+                    entrada_iter, d_salida, *dims, np.uint32(77), block=BLOQUE, grid=grid)
+                lanzamientos = int(parametro) + 1
+            elif f.kernel == "graduacion_ups":
+                self.kernels["graduacion_ups"](
+                    d_entrada, d_salida, *dims, np.float32(parametro),
+                    np.int32(min(ancho, alto)), np.uint32(2026), block=BLOQUE, grid=grid)
                 lanzamientos = 1
             elif f.kernel == "pelicula":
                 self.kernels["pelicula_luces"](d_entrada, d_luces, *dims, block=BLOQUE, grid=grid)
@@ -279,8 +225,6 @@ class MotorGPU:
         finally:
             d_entrada.free()
             d_salida.free()
-            if d_mascara_letras is not None:
-                d_mascara_letras.free()
             for d_buffer in temporales:
                 d_buffer.free()
 

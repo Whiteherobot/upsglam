@@ -3,7 +3,6 @@
 // Los bordes se tratan con "clamp": un vecino fuera de la imagen toma el píxel más cercano.
 
 #define MAX_K 15
-#define MAX_R 7
 #define MAX_RG 24
 
 // Las máscaras y los pesos se suben una vez por solicitud a memoria constante.
@@ -77,54 +76,6 @@ __global__ void laplaciano_gris(const unsigned char *entrada, unsigned char *sal
     unsigned char v = a_byte(fabsf(l) * ganancia);
     unsigned char *q = salida + 3 * (y * ancho + x);
     q[0] = v; q[1] = v; q[2] = v;
-}
-
-// Cada bloque carga en paralelo su tile y halo; tras sincronizar, cada hilo calcula Kuwahara
-// leyendo solo de memoria compartida, para reutilizar los vecinos entre los 256 píxeles.
-__global__ void oleo_kuwahara(const unsigned char *entrada, unsigned char *salida,
-                              int ancho, int alto, int radio) {
-    __shared__ unsigned char tile[(16 + 2 * MAX_R) * (16 + 2 * MAX_R) * 3];
-    const int lado = 16 + 2 * MAX_R;
-    int base_x = blockIdx.x * 16, base_y = blockIdx.y * 16;
-    for (int i = threadIdx.y * 16 + threadIdx.x; i < lado * lado; i += 256) {
-        int tx = i % lado, ty = i / lado;
-        int gx = limitar(base_x + tx - MAX_R, 0, ancho - 1);
-        int gy = limitar(base_y + ty - MAX_R, 0, alto - 1);
-        const unsigned char *p = entrada + 3 * (gy * ancho + gx);
-        tile[3 * i] = p[0]; tile[3 * i + 1] = p[1]; tile[3 * i + 2] = p[2];
-    }
-    __syncthreads();
-
-    int x = base_x + threadIdx.x, y = base_y + threadIdx.y;
-    if (x >= ancho || y >= alto) return;
-
-    float medias[4][3] = {{0.0f}}, varianzas[4] = {0.0f};
-    for (int q = 0; q < 4; q++) {
-        float suma_l = 0.0f, suma_l2 = 0.0f;
-        int y0 = (q >= 2) ? 0 : -radio, y1 = (q >= 2) ? radio : 0;
-        int x0 = (q % 2) ? 0 : -radio, x1 = (q % 2) ? radio : 0;
-        int n = (radio + 1) * (radio + 1);
-        for (int dy = y0; dy <= y1; dy++) {
-            for (int dx = x0; dx <= x1; dx++) {
-                int ti = ((threadIdx.y + MAX_R + dy) * lado + threadIdx.x + MAX_R + dx) * 3;
-                float r = tile[ti], g = tile[ti + 1], b = tile[ti + 2];
-                float l = 0.299f * r + 0.587f * g + 0.114f * b;
-                medias[q][0] += r; medias[q][1] += g; medias[q][2] += b;
-                suma_l += l; suma_l2 += l * l;
-            }
-        }
-        medias[q][0] /= n; medias[q][1] /= n; medias[q][2] /= n;
-        float ml = suma_l / n;
-        varianzas[q] = suma_l2 / n - ml * ml;
-    }
-    int mejor = 0;
-    for (int q = 1; q < 4; q++) {
-        if (varianzas[q] < varianzas[mejor]) mejor = q;
-    }
-    unsigned char *o = salida + 3 * (y * ancho + x);
-    o[0] = a_byte(medias[mejor][0]);
-    o[1] = a_byte(medias[mejor][1]);
-    o[2] = a_byte(medias[mejor][2]);
 }
 
 // Un hilo calcula una posición de la convolución horizontal sobre RGB float intercalado.
@@ -228,6 +179,183 @@ __global__ void bilateral_rgb(const unsigned char *entrada, unsigned char *salid
     q[2] = a_byte(suma[2] / peso_total);
 }
 
+// Cada píxel se lee 81 veces con bilateral_rgb; el tile carga una vez por bloque
+// esos píxeles desde memoria global y reutiliza el halo desde memoria compartida.
+__global__ void bilateral_compartida(const unsigned char *entrada, unsigned char *salida,
+                                     int ancho, int alto) {
+    __shared__ unsigned char tile[24 * 24 * 3];
+    const int lado = 24;
+    int base_x = blockIdx.x * 16, base_y = blockIdx.y * 16;
+    for (int i = threadIdx.y * 16 + threadIdx.x; i < lado * lado; i += 256) {
+        int tx = i % lado, ty = i / lado;
+        int gx = limitar(base_x + tx - 4, 0, ancho - 1);
+        int gy = limitar(base_y + ty - 4, 0, alto - 1);
+        const unsigned char *p = entrada + 3 * (gy * ancho + gx);
+        tile[3 * i] = p[0]; tile[3 * i + 1] = p[1]; tile[3 * i + 2] = p[2];
+    }
+    __syncthreads();
+
+    int x = base_x + threadIdx.x, y = base_y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    int centro_i = ((threadIdx.y + 4) * lado + threadIdx.x + 4) * 3;
+    float suma[3] = {0.0f, 0.0f, 0.0f}, peso_total = 0.0f;
+    for (int dy = -4; dy <= 4; dy++) {
+        for (int dx = -4; dx <= 4; dx++) {
+            int i = ((threadIdx.y + 4 + dy) * lado + threadIdx.x + 4 + dx) * 3;
+            float dr = (float)tile[i] - tile[centro_i];
+            float dg = (float)tile[i + 1] - tile[centro_i + 1];
+            float db = (float)tile[i + 2] - tile[centro_i + 2];
+            float ds = (float)(dx * dx + dy * dy);
+            float rango = dr * dr + dg * dg + db * db;
+            float peso = expf(-ds / 18.0f - rango / 1800.0f);
+            peso_total += peso;
+            suma[0] += peso * tile[i]; suma[1] += peso * tile[i + 1];
+            suma[2] += peso * tile[i + 2];
+        }
+    }
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    q[0] = a_byte(suma[0] / peso_total);
+    q[1] = a_byte(suma[1] / peso_total);
+    q[2] = a_byte(suma[2] / peso_total);
+}
+
+__device__ __forceinline__ float hash01(int x, int y, unsigned int semilla) {
+    unsigned int hash = (unsigned int)x * 374761393u
+                      + (unsigned int)y * 668265263u
+                      + semilla * 2246822519u;
+    hash = (hash ^ (hash >> 13)) * 1274126177u;
+    hash ^= hash >> 16;
+    return (hash & 0xFFFFFFu) / 16777216.0f;
+}
+
+// Un hilo calcula un píxel; cada pasada bilateral redondea a uint8 como en bilateral_rgb.
+__global__ void acuarela_compone(const unsigned char *suave, unsigned char *salida,
+                                 int ancho, int alto, unsigned int semilla) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    float gx, gy;
+    gradiente_sobel(suave, x, y, ancho, alto, &gx, &gy);
+    float e = sqrtf(gx * gx + gy * gy) / 255.0f;
+    float fx = (float)x / 7.0f, fy = (float)y / 7.0f;
+    int cx = (int)floorf(fx), cy = (int)floorf(fy);
+    float tx = fx - cx, ty = fy - cy;
+    tx = tx * tx * (3.0f - 2.0f * tx);
+    ty = ty * ty * (3.0f - 2.0f * ty);
+    float n00 = hash01(cx, cy, semilla), n10 = hash01(cx + 1, cy, semilla);
+    float n01 = hash01(cx, cy + 1, semilla), n11 = hash01(cx + 1, cy + 1, semilla);
+    float ruido = (n00 * (1.0f - tx) + n10 * tx) * (1.0f - ty)
+                + (n01 * (1.0f - tx) + n11 * tx) * ty;
+    float factor_borde = 1.0f - 0.5f * fminf(1.0f, 2.0f * e);
+    float papel = 1.0f + 0.16f * (ruido - 0.5f);
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    const unsigned char *p = suave + 3 * (y * ancho + x);
+    for (int c = 0; c < 3; c++) {
+        float v = p[c] / 255.0f;
+        v *= factor_borde;
+        v = 1.0f - (1.0f - v) * 0.85f;
+        v *= papel;
+        q[c] = a_byte(v * 255.0f);
+    }
+}
+
+// Un hilo compone el tono cálido, confeti, bokeh y birretes del píxel.
+__global__ void graduacion_ups(const unsigned char *entrada, unsigned char *salida,
+                               int ancho, int alto, float densidad, int escala,
+                               unsigned int semilla) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    const float azul[3] = {0.0f, 32.0f, 91.0f};
+    const float dorado[3] = {242.0f, 169.0f, 0.0f};
+    const unsigned char *p = entrada + 3 * (y * ancho + x);
+    float t = luminancia(entrada, x, y, ancho) / 255.0f;
+    float res[3];
+    for (int c = 0; c < 3; c++)
+        res[c] = 0.8f * p[c] + 0.2f * (azul[c] * (1.0f - t) + dorado[c] * t);
+
+    const float pi = 3.14159265358979323846f;
+    for (int capa = 0; capa < 3; capa++) {
+        float tam = fmaxf(3.0f, (float)escala / (capa == 0 ? 40.0f : (capa == 1 ? 16.0f : 7.0f)));
+        float suav = capa == 0 ? 1.0f : (capa == 1 ? 2.0f : tam * 0.35f);
+        float prob = fminf(0.9f, (capa == 0 ? 0.40f : (capa == 1 ? 0.30f : 0.14f)) * densidad);
+        float celda = tam * 3.0f;
+        int cx = (int)floorf((float)x / celda), cy = (int)floorf((float)y / celda);
+        unsigned int s = semilla + 101u * (unsigned int)capa;
+        for (int oy = -1; oy <= 1; oy++) {
+            for (int ox = -1; ox <= 1; ox++) {
+                int i = cx + ox, j = cy + oy;
+                if (hash01(i, j, s) >= prob) continue;
+                float centro_x = (i + 0.2f + 0.6f * hash01(i, j, s + 1u)) * celda;
+                float centro_y = (j + 0.2f + 0.6f * hash01(i, j, s + 2u)) * celda;
+                float k = hash01(i, j, s + 4u);
+                bool birrete = capa < 2 && k >= 0.80f;
+                // Los birretes casi no giran (±25°) para que se reconozcan; el resto gira libre.
+                float h_ang = hash01(i, j, s + 3u);
+                float angulo = birrete ? (h_ang - 0.5f) * 0.8727f : h_ang * pi;
+                float dx = x - centro_x, dy = y - centro_y;
+                float u = dx * cosf(angulo) + dy * sinf(angulo);
+                float v = -dx * sinf(angulo) + dy * cosf(angulo);
+                float sdf;
+                float color[3];
+                bool borla = false;
+                if (capa == 2) {
+                    sdf = sqrtf(u * u + v * v) - tam * 0.45f;
+                } else if (k < 0.45f) {
+                    float qx = fabsf(u) - tam * 0.5f, qy = fabsf(v) - tam * 0.2f;
+                    sdf = sqrtf(fmaxf(qx, 0.0f) * fmaxf(qx, 0.0f)
+                              + fmaxf(qy, 0.0f) * fmaxf(qy, 0.0f))
+                         + fminf(fmaxf(qx, qy), 0.0f);
+                } else if (k < 0.80f) {
+                    sdf = sqrtf(u * u + v * v) - tam * 0.32f;
+                } else {
+                    // Birrete visto de frente: tapa en perspectiva (rombo aplanado) + copa debajo.
+                    float tb = tam * 1.8f;
+                    float tapa = (fabsf(u) + 2.0f * fabsf(v) - tb * 0.6f) * 0.4472136f;
+                    float qx = fabsf(u) - tb * 0.28f;
+                    float qy = fabsf(v - tb * 0.22f) - tb * 0.14f;
+                    float base = sqrtf(fmaxf(qx, 0.0f) * fmaxf(qx, 0.0f)
+                                     + fmaxf(qy, 0.0f) * fmaxf(qy, 0.0f))
+                                  + fminf(fmaxf(qx, qy), 0.0f);
+                    sdf = fminf(tapa, base);
+                    float bu = u - tb * 0.5f, bv = v - tb * 0.45f;
+                    borla = (fabsf(bu) <= tb * 0.04f && v >= 0.0f && v <= tb * 0.45f)
+                          || (bu * bu + bv * bv <= tb * tb * 0.0049f);
+                }
+                float a = fminf(1.0f, fmaxf(0.0f, 0.5f - sdf / suav));
+                if (capa == 2) a *= 0.45f;
+                if (birrete) {
+                    color[0] = azul[0] + 30.0f;
+                    color[1] = azul[1] + 30.0f;
+                    color[2] = azul[2] + 30.0f;
+                } else {
+                    float c = hash01(i, j, s + 5u);
+                    if (c < 0.55f) {
+                        color[0] = dorado[0] * 1.05f;
+                        color[1] = dorado[1] * 1.05f;
+                        color[2] = dorado[2] * 1.05f;
+                    } else if (c < 0.80f) {
+                        color[0] = azul[0] + 40.0f;
+                        color[1] = azul[1] + 40.0f;
+                        color[2] = azul[2] + 40.0f;
+                    } else {
+                        color[0] = 255.0f; color[1] = 255.0f; color[2] = 255.0f;
+                    }
+                    float brillo = 0.85f + 0.3f * hash01(i, j, s + 6u);
+                    for (int ccanal = 0; ccanal < 3; ccanal++) color[ccanal] *= brillo;
+                }
+                if (borla) {
+                    color[0] = dorado[0]; color[1] = dorado[1]; color[2] = dorado[2];
+                    a = fmaxf(a, 1.0f);
+                }
+                for (int c = 0; c < 3; c++) res[c] = res[c] * (1.0f - a) + color[c] * a;
+            }
+        }
+    }
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    q[0] = a_byte(res[0]); q[1] = a_byte(res[1]); q[2] = a_byte(res[2]);
+}
+
 // Un hilo umbraliza Sobel o posteriza los tres canales del píxel suavizado.
 __global__ void comic_compone(const unsigned char *suave, unsigned char *salida,
                               int ancho, int alto) {
@@ -282,86 +410,4 @@ __global__ void neon_compone(const float *col, const float *glow, unsigned char 
     const float *g = glow + 3 * (y * ancho + x);
     unsigned char *q = salida + 3 * (y * ancho + x);
     for (int i = 0; i < 3; i++) q[i] = a_byte(c[i] + 1.8f * g[i]);
-}
-
-// Alfa del píxel de la máscara; las coordenadas fuera del texto son transparentes.
-__device__ __forceinline__ float alfa_letras(const unsigned char *mascara,
-                                             int lw, int lh, int lx, int ly,
-                                             int x, int y) {
-    int mx = x - lx, my = y - ly;
-    if (mx < 0 || my < 0 || mx >= lw || my >= lh) return 0.0f;
-    return (float)mascara[my * lw + mx];
-}
-
-// Un hilo compone la máscara de letras desplazada en el buffer RGB float de sombra.
-__global__ void letras_sombra(float *sombra3, int ancho, int alto,
-                              const unsigned char *mascara, int lw, int lh,
-                              int lx, int ly, int desp_x, int desp_y) {
-    int x = blockIdx.x * blockDim.x + threadIdx.x;
-    int y = blockIdx.y * blockDim.y + threadIdx.y;
-    if (x >= ancho || y >= alto) return;
-    float a = alfa_letras(mascara, lw, lh, lx, ly, x - desp_x, y - desp_y);
-    float *q = sombra3 + 3 * (y * ancho + x);
-    q[0] = a; q[1] = a; q[2] = a;
-}
-
-// Un hilo crea el fondo (semitono azul, o la foto original en modo sello), la extrusión, la cara fotográfica y el borde dorado.
-__global__ void letras_ups(const unsigned char *entrada, const float *sombra,
-                           unsigned char *salida, int ancho, int alto,
-                           const unsigned char *mascara, int lw, int lh,
-                           int lx, int ly, int prof, int paso, int sello) {
-    int x = blockIdx.x * blockDim.x + threadIdx.x;
-    int y = blockIdx.y * blockDim.y + threadIdx.y;
-    if (x >= ancho || y >= alto) return;
-
-    const unsigned char *p = entrada + 3 * (y * ancho + x);
-    float lum = luminancia(entrada, x, y, ancho) / 255.0f;
-    const float azul[3] = {0.0f, 32.0f, 91.0f};
-    const float dorado[3] = {242.0f, 169.0f, 0.0f};
-    const float raiz_dos_inv = 0.7071067811865475f;
-    float u = (x + y) * raiz_dos_inv, v = (y - x) * raiz_dos_inv;
-    float cu = (u / paso - floorf(u / paso) - 0.5f) * 2.0f;
-    float cv = (v / paso - floorf(v / paso) - 0.5f) * 2.0f;
-    float d = sqrtf(cu * cu + cv * cv);
-    float punto = d < sqrtf(lum) * 1.1f ? 1.0f : 0.0f;
-    int indice = 3 * (y * ancho + x);
-    float resultado[3];
-    for (int c = 0; c < 3; c++) {
-        // En modo sello la foto queda a color y solo destacan las letras.
-        float tono = sello ? (float)p[c]
-                           : (punto > 0.0f ? azul[c] + (255.0f - azul[c]) * 0.55f : azul[c] * 0.8f);
-        resultado[c] = tono * (1.0f - 0.55f * sombra[indice + c] / 255.0f);
-    }
-
-    for (int k = 1; k <= prof; k++) {
-        int sx = __float2int_rn((float)x - 0.75f * k);
-        int sy = __float2int_rn((float)y - 0.66f * k);
-        if (alfa_letras(mascara, lw, lh, lx, ly, sx, sy) > 127.0f) {
-            float t = (float)k / prof;
-            float luz = 0.55f + 0.6f * lum;
-            for (int c = 0; c < 3; c++) {
-                float lateral = (dorado[c] * (1.0f - t) + azul[c] * t) * luz;
-                resultado[c] = lateral;
-            }
-            break;
-        }
-    }
-
-    float alfa_byte = alfa_letras(mascara, lw, lh, lx, ly, x, y);
-    float alfa = alfa_byte / 255.0f;
-    for (int c = 0; c < 3; c++)
-        resultado[c] = resultado[c] * (1.0f - alfa) + (p[c] * 1.05f + 12.0f) * alfa;
-
-    float max_alfa = 0.0f;
-    for (int dy = -2; dy <= 2; dy++) {
-        for (int dx = -2; dx <= 2; dx++) {
-            max_alfa = fmaxf(max_alfa, alfa_letras(mascara, lw, lh, lx, ly, x + dx, y + dy));
-        }
-    }
-    float borde = fmaxf(0.0f, max_alfa - alfa_byte) / 255.0f;
-    for (int c = 0; c < 3; c++)
-        resultado[c] = resultado[c] * (1.0f - borde) + dorado[c] * borde;
-
-    unsigned char *q = salida + 3 * (y * ancho + x);
-    q[0] = a_byte(resultado[0]); q[1] = a_byte(resultado[1]); q[2] = a_byte(resultado[2]);
 }
