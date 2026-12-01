@@ -1,0 +1,56 @@
+### Para probar sin la app (extensión REST Client de VS Code). Pegar el JWT en @token.
+@base = http://localhost:8080/api
+@token = PEGAR_AQUI_EL_ACCESS_TOKEN
+
+### Salud (sin sesión)
+GET {{base}}/salud
+
+### Filtros
+GET {{base}}/filtros
+Authorization: Bearer {{token}}
+
+### Procesar una foto
+POST {{base}}/procesamientos
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=limite
+
+--limite
+Content-Disposition: form-data; name="filtro"
+
+ups
+--limite
+Content-Disposition: form-data; name="nivel"
+
+alto
+--limite
+Content-Disposition: form-data; name="imagen"; filename="foto.jpg"
+Content-Type: image/jpeg
+
+< ../pruebas/k6/foto.jpg
+--limite--
+
+### Historial
+GET {{base}}/me/historial
+Authorization: Bearer {{token}}
+
+### Publicar (cambiar el id por el de un procesamiento tuyo)
+POST {{base}}/publicaciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"procesamiento_id": "00000000-0000-0000-0000-000000000000", "descripcion": "Mi foto"}
+
+### Feed
+GET {{base}}/feed
+Authorization: Bearer {{token}}
+
+### Like / comentario (cambiar el id de la publicación)
+POST {{base}}/publicaciones/00000000-0000-0000-0000-000000000000/like
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/publicaciones/00000000-0000-0000-0000-000000000000/comentarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"texto": "Qué buena foto"}
