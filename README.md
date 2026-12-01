@@ -35,14 +35,14 @@ otro filtro.
 | `acuarela` | Acuarela | `bilateral_compartida` + `acuarela_compone` | Bilateral compartido iterado, pigmento en los bordes y textura de papel | iteraciones = 2 / 3 / 5 |
 | `ups` | Graduación UPS | `graduacion_ups` | Confeti, bokeh y birretes en azul y dorado sobre la foto con tono cálido | densidad = 0.6 / 1.0 / 1.5 |
 | `pelicula` | Película | `pelicula` | Curva cálida, halación, viñeta y grano | intensidad = 0.5 / 0.8 / 1.0 |
-| `comic` | Cómic | `comic` | Bilateral iterado, posterizado y líneas Sobel | iteraciones = 1 / 2 / 3 |
+| `glitch` | Glitch VHS | `glitch_vhs` | Cinta VHS dañada: canales RGB corridos, franjas desplazadas, bloques corruptos, estática, color corrido y scanlines | intensidad = 0.5 / 1 / 1.6 |
 | `neon` | Neón | `neon` | Bordes Sobel coloreados por dirección y brillo difuso | ganancia = 1.5 / 2.5 / 4.0 |
 
 Las máscaras de `convolucion_rgb` van a **memoria constante** (`__constant__ float c_mascara[15*15]`):
 todos los hilos de un warp leen el mismo coeficiente a la vez. Kernels en
 [`servicio_gpu/app/kernels/filtros.cu`](servicio_gpu/app/kernels/filtros.cu).
 `bilateral_compartida`, usado por Acuarela, reutiliza el tile de cada bloque y su halo en
-**memoria compartida**. Acuarela, Película, Cómic y Neón son pipelines de varios kernels; sus
+**memoria compartida**. Acuarela, Película y Neón son pipelines de varios kernels; sus
 etapas se incluyen en el tiempo total de kernel.
 
 Colores oficiales del Manual de Identidad UPS: Pantone 281 y 130.

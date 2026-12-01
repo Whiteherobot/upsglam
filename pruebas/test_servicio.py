@@ -257,16 +257,61 @@ def _graduacion_ups_ref(m: np.ndarray, densidad: float) -> np.ndarray:
     return np.floor(np.clip(res, 0, 255) + 0.5).astype(np.uint8)
 
 
-def _comic_ref(m: np.ndarray, iteraciones: int) -> np.ndarray:
-    suave = m.copy()
-    for _ in range(iteraciones):
-        suave = _bilateral_ref(suave)
-    gx, gy = _sobel_ref(suave)
-    bordes = np.hypot(gx, gy) > 120.0
-    poster = (suave // 43) * 43 + 21
-    poster = np.minimum(poster, 255)
-    poster[bordes] = 20
-    return poster
+def _glitch_vhs_ref(m: np.ndarray, intensidad: float) -> np.ndarray:
+    """Referencia NumPy float64 del kernel glitch_vhs, con el mismo hash uint32."""
+    alto, ancho, _ = m.shape
+    escala = min(ancho, alto)
+    yy, xx = np.indices((alto, ancho), dtype=np.int64)
+    hb = max(4, escala // 40)
+    bandas = yy // hb
+    desplaza = _hash01_ref(bandas, 0, 1985) < 0.22 * intensidad
+    dx_banda = (_hash01_ref(bandas, 1, 1985) - 0.5) * 0.12 * ancho * intensidad
+    dx_banda = np.where(dx_banda >= 0, np.floor(dx_banda + 0.5), np.ceil(dx_banda - 0.5))
+    dx_banda = np.where(desplaza, dx_banda, 0)
+    e = escala / 512.0
+    xs = (xx + dx_banda
+          + np.sin(yy * 0.045 / e + _hash01_ref(0, 0, 1985) * 6.283)
+          * 2.5 * e * intensidad)
+
+    bl = max(8, escala // 24)
+    bx, by = xx // bl, yy // bl
+    bloque = _hash01_ref(bx, by, 1992) < 0.05 * intensidad
+    dx_bloque = np.trunc((_hash01_ref(bx, by, 1993) - 0.5) * 4.0 * bl)
+    dy_bloque = np.trunc((_hash01_ref(bx, by, 1994) - 0.5) * 2.0 * bl)
+    xs = xs + np.where(bloque, dx_bloque, 0)
+    ys = yy + np.where(bloque, dy_bloque, 0)
+
+    divisor = max(1, hb // 2)
+    off_f = (3.0 + 4.0 * _hash01_ref(yy // divisor, 2, 1985)) * e * intensidad
+    off = np.floor(off_f + 0.5).astype(np.int64)
+    sy = np.clip(ys, 0, alto - 1).astype(np.int64)
+
+    def canal(canal_idx: int, x_coord: np.ndarray) -> np.ndarray:
+        sx = np.clip(np.trunc(x_coord), 0, ancho - 1).astype(np.int64)
+        return m[sy, sx, canal_idx].astype(np.float64)
+
+    centro_r, centro_g, centro_b = canal(0, xs + off), canal(1, xs), canal(2, xs - off)
+    y_centro = 0.299 * centro_r + 0.587 * centro_g + 0.114 * centro_b
+    suma_u, suma_v = np.zeros((alto, ancho)), np.zeros((alto, ancho))
+    for dx in range(-4, 5):
+        r, g, b = canal(0, xs + dx + off), canal(1, xs + dx), canal(2, xs + dx - off)
+        lum = 0.299 * r + 0.587 * g + 0.114 * b
+        suma_u += b - lum
+        suma_v += r - lum
+    u, v = suma_u / 9.0, suma_v / 9.0
+    res = np.empty((alto, ancho, 3), dtype=np.float64)
+    res[..., 0] = y_centro + v
+    res[..., 2] = y_centro + u
+    res[..., 1] = (y_centro - 0.299 * res[..., 0] - 0.114 * res[..., 2]) / 0.587
+
+    ruido_fila = _hash01_ref(yy // 2, 3, 1985) < 0.015 * intensidad
+    blanco = 255.0 * _hash01_ref(xx, yy, 1989)
+    res = np.where(ruido_fila[..., None],
+                   0.5 * res + 0.5 * blanco[..., None], res)
+    periodo = max(2, escala // 256)
+    res[yy % periodo == 0] *= 0.72
+    res = np.where(bloque[..., None], np.trunc(res / 64.0) * 64.0 + 32.0, res)
+    return np.floor(np.clip(res, 0, 255) + 0.5).astype(np.uint8)
 
 
 def _neon_ref(m: np.ndarray, ganancia: float) -> np.ndarray:
@@ -308,10 +353,13 @@ def test_pelicula_equivalencia_con_numpy(motor):
     _assert_porcentaje_cercano(gpu, _pelicula_ref(m, 0.8), 2, 0.995)
 
 
-def test_comic_equivalencia_con_numpy(motor):
+@pytest.mark.parametrize("nivel,intensidad", [
+    ("bajo", 0.5), ("medio", 1.0), ("alto", 1.6),
+])
+def test_glitch_vhs_equivalencia_con_numpy(motor, nivel, intensidad):
     m, _ = imagen(53, 41)
-    gpu, _ = motor.procesar(m, "comic", "medio")
-    _assert_porcentaje_cercano(gpu, _comic_ref(m, 2), 2, 0.99)
+    gpu, _ = motor.procesar(m, "glitch", nivel)
+    _assert_porcentaje_cercano(gpu, _glitch_vhs_ref(m, intensidad), 2, 0.99)
 
 
 def test_neon_equivalencia_con_numpy(motor):
@@ -327,7 +375,7 @@ def test_graduacion_ups_equivalencia_con_numpy(motor):
 
 
 @pytest.mark.parametrize("filtro,lanzamientos", [
-    ("acuarela", 4), ("pelicula", 4), ("neon", 4), ("comic", 3), ("ups", 1),
+    ("acuarela", 4), ("pelicula", 4), ("neon", 4), ("glitch", 1), ("ups", 1),
 ])
 def test_metricas_cuentan_lanzamientos(filtro, lanzamientos):
     _, datos = imagen(33, 25)
