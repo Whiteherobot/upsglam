@@ -13,7 +13,7 @@ App Flutter ──> Backend WebFlux (Supabase: auth, Postgres, Storage) ──> 
 
 | Parte | Estado |
 |---|---|
-| 6 kernels PyCUDA (incluido el efecto UPS) | Listo |
+| 8 filtros PyCUDA (incluido el efecto UPS) | Listo |
 | Servicio REST: ID y estado por solicitud, validación, cola acotada, métricas con eventos CUDA, diagnóstico sin GPU | Listo |
 | Docker con GPU + Compose + `.env.example` | Listo |
 | Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (17) |
@@ -58,6 +58,8 @@ Base dentro de Compose: `http://servicio-gpu:8000` (por nombre de servicio, no `
 | `POST /api/v1/solicitudes` | `multipart/form-data`: `imagen` (JPEG/PNG/WEBP), `filtro`, `nivel` (por defecto `medio`). Responde **202** con `id` y `estado: en_cola`. Con `?esperar=true` responde **200** cuando termina |
 | `GET /api/v1/solicitudes/{id}` | Estado: `en_cola`, `procesando`, `completada` o `fallida`, con métricas |
 | `GET /api/v1/solicitudes/{id}/resultado` | JPEG del resultado (`?descargar=true` lo baja como archivo). **409** si no terminó |
+| `POST /api/v1/vistas-previas` | `multipart`: `imagen`, `lado` opcional (64–512, por defecto 256). Devuelve las 8 miniaturas JPEG en base64 y métricas GPU |
+| `WS /api/v1/camara?filtro=<clave>&nivel=<nivel>` | Recibe cuadros JPEG binarios y devuelve cuadros filtrados binarios; acepta cambios de filtro/nivel como JSON |
 
 Respuesta completada:
 
@@ -82,6 +84,22 @@ Errores: siempre `{"error": "<codigo>", "mensaje": "…"}` más datos útiles.
 **Política de concurrencia:** una cola FIFO acotada (`COLA_MAX`, 8 por defecto) atendida por un único
 hilo trabajador dueño del contexto CUDA. Si la cola está llena se rechaza al instante con 503 en vez
 de acumular esperas sin límite.
+
+## Filtros en vivo
+
+`POST /api/v1/vistas-previas` calcula los ocho filtros en nivel medio sobre una copia reducida de la
+foto (lado mayor de 256 px por defecto, sin ampliar). Devuelve miniaturas JPEG y métricas agregadas;
+el resultado final se sigue solicitando con `POST /api/v1/solicitudes` para conservar la resolución
+original.
+
+`WS /api/v1/camara?filtro=<clave>&nivel=<nivel>` recibe cuadros JPEG binarios de hasta 2 MB y 1280 px
+por lado, reduce los mayores de 640 px y responde con el JPEG filtrado. Se cambia el filtro sin
+reconectar enviando `{"filtro":"glitch","nivel":"alto"}` como texto JSON. La política es «último cuadro
+gana»: si ya hay un cuadro pendiente, uno nuevo lo sustituye y el anterior cuenta como descartado.
+Las vistas previas y cada cuadro pasan por la misma cola acotada y el mismo hilo dueño del contexto
+CUDA; así no se usa el contexto desde el servidor HTTP/WebSocket ni se crean esperas GPU ilimitadas.
+Los cuadros de cámara no se guardan en el historial y un rechazo por cola llena se informa como
+`{"tipo":"ocupado"}`.
 
 ## Cómo correrlo
 
