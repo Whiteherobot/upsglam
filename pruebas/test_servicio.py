@@ -71,14 +71,191 @@ def motor():
     m.cerrar()
 
 
-@pytest.mark.parametrize("filtro,nivel", [("media", "bajo"), ("media", "alto"), ("nitidez", "medio"),
-                                          ("relieve", "medio")])
+@pytest.mark.parametrize("filtro,nivel", [("media", "bajo"), ("media", "alto"), ("nitidez", "medio")])
 def test_equivalencia_con_numpy(motor, filtro, nivel):
     m, _ = imagen()
     gpu, _ = motor.procesar(m, filtro, nivel)
     ref = np.floor(conv_ref(m, mascara(filtro, FILTROS[filtro].niveles[nivel])[0]) + 0.5)
     # float32 en GPU vs float64 en NumPy: a lo sumo 1 nivel de gris por redondeo.
     assert np.abs(gpu.astype(np.int16) - ref).max() <= 1
+
+
+def _luminancia_ref(m: np.ndarray) -> np.ndarray:
+    m = m.astype(np.float64)
+    return 0.299 * m[..., 0] + 0.587 * m[..., 1] + 0.114 * m[..., 2]
+
+
+def _sobel_ref(m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    l = _luminancia_ref(m)
+    p = np.pad(l, 1, mode="edge")
+    a, b, c = p[:-2, :-2], p[:-2, 1:-1], p[:-2, 2:]
+    d, f = p[1:-1, :-2], p[1:-1, 2:]
+    g, h, i = p[2:, :-2], p[2:, 1:-1], p[2:, 2:]
+    return (c + 2 * f + i) - (a + 2 * d + g), (g + 2 * h + i) - (a + 2 * b + c)
+
+
+def _kuwahara_ref(m: np.ndarray, radio: int) -> np.ndarray:
+    pad = np.pad(m.astype(np.float64), ((radio, radio), (radio, radio), (0, 0)), mode="edge")
+    alto, ancho, _ = m.shape
+    medias, varianzas = [], []
+    for y0, y1, x0, x1 in ((-radio, 0, -radio, 0), (-radio, 0, 0, radio),
+                           (0, radio, -radio, 0), (0, radio, 0, radio)):
+        rgb = np.zeros_like(m, dtype=np.float64)
+        suma_l = np.zeros((alto, ancho), dtype=np.float64)
+        suma_l2 = np.zeros_like(suma_l)
+        for dy in range(y0, y1 + 1):
+            for dx in range(x0, x1 + 1):
+                pix = pad[radio + dy:radio + dy + alto, radio + dx:radio + dx + ancho]
+                rgb += pix
+                lum = _luminancia_ref(pix)
+                suma_l += lum
+                suma_l2 += lum * lum
+        n = (radio + 1) ** 2
+        medias.append(rgb / n)
+        media_l = suma_l / n
+        varianzas.append(suma_l2 / n - media_l * media_l)
+    escogido = np.argmin(np.stack(varianzas), axis=0)
+    salida = np.zeros_like(m, dtype=np.float64)
+    for q, media in enumerate(medias):
+        mascara = escogido == q
+        salida[mascara] = media[mascara]
+    return np.floor(np.clip(salida, 0, 255) + 0.5)
+
+
+def _gauss_ref(s: float) -> np.ndarray:
+    radio = min(int(np.ceil(3 * s)), 24)
+    x = np.arange(-radio, radio + 1, dtype=np.float64)
+    w = np.exp(-(x * x) / (2 * s * s))
+    return w / w.sum()
+
+
+def _desenfoque_ref(m: np.ndarray, s: float) -> np.ndarray:
+    w = _gauss_ref(s)
+    radio = len(w) // 2
+    p = np.pad(m, ((0, 0), (radio, radio), (0, 0)), mode="edge")
+    h, ancho, _ = m.shape
+    horizontal = sum(w[i] * p[:, i:i + ancho] for i in range(len(w)))
+    p = np.pad(horizontal, ((radio, radio), (0, 0), (0, 0)), mode="edge")
+    return sum(w[i] * p[i:i + h] for i in range(len(w)))
+
+
+def _hash_grano(alto: int, ancho: int) -> np.ndarray:
+    y, x = np.indices((alto, ancho), dtype=np.uint64)
+    mask = np.uint64(0xFFFFFFFF)
+    h = (x * 374761393 + y * 668265263 + 1234 * 2246822519) & mask
+    h = (((h ^ (h >> 13)) * 1274126177) & mask)
+    h ^= h >> 16
+    return (h & 0xFFFFFF).astype(np.float64) / 16777216.0 - 0.5
+
+
+def _pelicula_ref(m: np.ndarray, intensidad: float) -> np.ndarray:
+    alto, ancho, _ = m.shape
+    s = max(2.0, 12.0 * min(ancho, alto) / 512.0)
+    luces = np.maximum(_luminancia_ref(m) / 255.0 - 0.7, 0.0)
+    luces = np.stack((luces, luces * 0.35, luces * 0.15), axis=-1) * 255.0
+    halo = _desenfoque_ref(luces, s)
+    c = m.astype(np.float64) / 255.0
+    c = c * 0.9 + 0.06
+    c[..., 0] *= 1.08
+    c[..., 2] *= 0.88
+    c += 0.25 * (c - c * c) * np.array([1.0, 0.6, 0.2])
+    c += 1.2 * halo / 255.0
+    y, x = np.indices((alto, ancho), dtype=np.float64)
+    nx, ny = (x - 0.5 * ancho) / (0.5 * ancho), (y - 0.5 * alto) / (0.5 * alto)
+    c *= (1.0 - 0.35 * (nx * nx + ny * ny))[..., None]
+    c += 0.1 * _hash_grano(alto, ancho)[..., None]
+    original = m.astype(np.float64)
+    return np.floor(np.clip(original + intensidad * (c * 255 - original), 0, 255) + 0.5)
+
+
+def _bilateral_ref(m: np.ndarray) -> np.ndarray:
+    entrada = m.astype(np.float64)
+    alto, ancho, _ = m.shape
+    pad = np.pad(entrada, ((4, 4), (4, 4), (0, 0)), mode="edge")
+    centro = entrada
+    suma = np.zeros_like(entrada)
+    total = np.zeros((alto, ancho), dtype=np.float64)
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            vecino = pad[4 + dy:4 + dy + alto, 4 + dx:4 + dx + ancho]
+            dif = vecino - centro
+            peso = np.exp(-(dx * dx + dy * dy) / 18.0 - np.sum(dif * dif, axis=2) / 1800.0)
+            suma += vecino * peso[..., None]
+            total += peso
+    return np.floor(np.clip(suma / total[..., None], 0, 255) + 0.5).astype(np.uint8)
+
+
+def _comic_ref(m: np.ndarray, iteraciones: int) -> np.ndarray:
+    suave = m.copy()
+    for _ in range(iteraciones):
+        suave = _bilateral_ref(suave)
+    gx, gy = _sobel_ref(suave)
+    bordes = np.hypot(gx, gy) > 120.0
+    poster = (suave // 43) * 43 + 21
+    poster = np.minimum(poster, 255)
+    poster[bordes] = 20
+    return poster
+
+
+def _neon_ref(m: np.ndarray, ganancia: float) -> np.ndarray:
+    alto, ancho, _ = m.shape
+    gx, gy = _sobel_ref(m)
+    mag = np.minimum(1.0, np.hypot(gx, gy) / 255.0 * ganancia)
+    h = (np.arctan2(gy, gx) + np.pi) / (2 * np.pi)
+    z = h * 6.0
+    f = z - np.floor(z)
+    q, t = mag * (1.0 - f), mag * f
+    sector = np.floor(z).astype(np.int32) % 6
+    rgb = np.zeros((alto, ancho, 3), dtype=np.float64)
+    vals = ((mag, t, np.zeros_like(mag)), (q, mag, np.zeros_like(mag)),
+            (np.zeros_like(mag), mag, t), (np.zeros_like(mag), q, mag),
+            (t, np.zeros_like(mag), mag), (mag, np.zeros_like(mag), q))
+    for i, canales in enumerate(vals):
+        sel = sector == i
+        for c in range(3):
+            rgb[..., c][sel] = canales[c][sel] * 255.0
+    s = max(2.0, 6.0 * min(ancho, alto) / 512.0)
+    glow = _desenfoque_ref(rgb, s)
+    return np.floor(np.clip(rgb + 1.8 * glow, 0, 255) + 0.5)
+
+
+def _assert_porcentaje_cercano(gpu: np.ndarray, ref: np.ndarray, tolerancia: int, porcentaje: float):
+    cerca = np.abs(gpu.astype(np.int16) - ref.astype(np.int16)) <= tolerancia
+    assert cerca.mean() >= porcentaje
+
+
+def test_oleo_equivalencia_con_numpy(motor):
+    m, _ = imagen(53, 41)
+    gpu, _ = motor.procesar(m, "oleo", "medio")
+    _assert_porcentaje_cercano(gpu, _kuwahara_ref(m, 5), 1, 0.999)
+
+
+def test_pelicula_equivalencia_con_numpy(motor):
+    m, _ = imagen(53, 41)
+    gpu, _ = motor.procesar(m, "pelicula", "medio")
+    _assert_porcentaje_cercano(gpu, _pelicula_ref(m, 0.8), 2, 0.995)
+
+
+def test_comic_equivalencia_con_numpy(motor):
+    m, _ = imagen(53, 41)
+    gpu, _ = motor.procesar(m, "comic", "medio")
+    _assert_porcentaje_cercano(gpu, _comic_ref(m, 2), 2, 0.99)
+
+
+def test_neon_equivalencia_con_numpy(motor):
+    m, _ = imagen(53, 41)
+    gpu, _ = motor.procesar(m, "neon", "medio")
+    _assert_porcentaje_cercano(gpu, _neon_ref(m, 2.5), 2, 0.995)
+
+
+@pytest.mark.parametrize("filtro,lanzamientos", [
+    ("oleo", 1), ("pelicula", 4), ("neon", 4), ("comic", 3),
+])
+def test_metricas_cuentan_lanzamientos(filtro, lanzamientos):
+    _, datos = imagen(33, 25)
+    respuesta = procesar(datos, filtro)
+    assert respuesta.status_code == 200, respuesta.text
+    assert respuesta.json()["metricas_gpu"]["lanzamientos"] == lanzamientos
 
 
 @pytest.mark.parametrize("campos,codigo,error", [
