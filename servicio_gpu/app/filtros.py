@@ -27,13 +27,21 @@ FILTROS: dict[str, Filtro] = {f.clave: f for f in (
            "Refuerza el píxel central frente a sus 4 vecinos.", {"bajo": 0.5, "medio": 1.0, "alto": 2.0}),
     Filtro("laplaciano", "Contornos", "laplaciano_gris",
            "Laplaciano 3x3 de la luminancia, en valor absoluto.", {"bajo": 1.0, "medio": 2.0, "alto": 4.0}),
-    Filtro("sobel", "Bordes", "sobel",
-           "Magnitud del gradiente de Sobel 3x3.", {"bajo": 0.5, "medio": 1.0, "alto": 2.0}),
-    Filtro("relieve", "Relieve", "convolucion_rgb",
-           "Emboss 3x3 en diagonal sobre el color.", {"bajo": 0.5, "medio": 1.0, "alto": 2.0}),
     Filtro("ups", "Efecto UPS", "efecto_ups",
-           "Duotono azul/amarillo UPS, viñeta y sello UPS compuestos en la GPU.",
+           "Duotono azul/amarillo UPS, viñeta y sello UPS compuesto en la GPU.",
            {"bajo": 0.5, "medio": 0.8, "alto": 1.0}),
+    Filtro("oleo", "Óleo", "oleo_kuwahara",
+           "Kuwahara: en cada píxel elige la media del cuadrante con menor varianza; parece pintado.",
+           {"bajo": 3, "medio": 5, "alto": 7}),
+    Filtro("pelicula", "Película", "pelicula",
+           "Película analógica: curva cálida, halación en las luces, viñeta y grano.",
+           {"bajo": 0.5, "medio": 0.8, "alto": 1.0}),
+    Filtro("comic", "Cómic", "comic",
+           "Bilateral iterado + posterizado + líneas negras de Sobel.",
+           {"bajo": 1, "medio": 2, "alto": 3}),
+    Filtro("neon", "Neón", "neon",
+           "Bordes de Sobel coloreados por su dirección con brillo difuso sobre negro.",
+           {"bajo": 1.5, "medio": 2.5, "alto": 4.0}),
 )}
 
 
@@ -45,8 +53,4 @@ def mascara(filtro: str, parametro: float) -> tuple[np.ndarray, float]:
     if filtro == "nitidez":
         a = float(parametro)
         return np.array([[0, -a, 0], [-a, 1 + 4 * a, -a], [0, -a, 0]], dtype=np.float32), 0.0
-    if filtro == "relieve":
-        s = float(parametro)
-        # Centro 1 y el resto suma 0: conserva el color y marca el relieve en diagonal.
-        return np.array([[-s, -s, 0], [-s, 1, s], [0, s, s]], dtype=np.float32), 0.0
     raise ValueError(f"{filtro} no usa máscara")

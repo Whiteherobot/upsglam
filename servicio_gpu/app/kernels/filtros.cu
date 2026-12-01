@@ -3,10 +3,12 @@
 // Los bordes se tratan con "clamp": un vecino fuera de la imagen toma el píxel más cercano.
 
 #define MAX_K 15
+#define MAX_R 7
+#define MAX_RG 24
 
-// La máscara se sube una vez por solicitud a memoria constante: todos los hilos de un warp
-// leen el mismo coeficiente a la vez y la caché constante lo sirve con un solo acceso.
+// Las máscaras y los pesos se suben una vez por solicitud a memoria constante.
 __constant__ float c_mascara[MAX_K * MAX_K];
+__constant__ float c_gauss[2 * MAX_RG + 1];
 
 __device__ __forceinline__ int limitar(int v, int lo, int hi) {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -22,13 +24,24 @@ __device__ __forceinline__ float luminancia(const unsigned char *img, int x, int
     return 0.299f * p[0] + 0.587f * p[1] + 0.114f * p[2];
 }
 
-// Media, nitidez y relieve: convolución k x k por canal con la máscara de memoria constante.
-// sesgo se suma al final (el relieve usa 128 para centrar en gris).
+__device__ __forceinline__ void gradiente_sobel(const unsigned char *img, int x, int y,
+                                                int ancho, int alto, float *gx, float *gy) {
+    int xi = limitar(x - 1, 0, ancho - 1), xd = limitar(x + 1, 0, ancho - 1);
+    int ya = limitar(y - 1, 0, alto - 1), yb = limitar(y + 1, 0, alto - 1);
+    float a = luminancia(img, xi, ya, ancho), b = luminancia(img, x, ya, ancho),
+          c = luminancia(img, xd, ya, ancho), d = luminancia(img, xi, y, ancho),
+          f = luminancia(img, xd, y, ancho),  g = luminancia(img, xi, yb, ancho),
+          h = luminancia(img, x, yb, ancho),  i = luminancia(img, xd, yb, ancho);
+    *gx = (c + 2.0f * f + i) - (a + 2.0f * d + g);
+    *gy = (g + 2.0f * h + i) - (a + 2.0f * b + c);
+}
+
+// Un hilo suma la máscara de su píxel; todos reutilizan los coeficientes constantes.
 __global__ void convolucion_rgb(const unsigned char *entrada, unsigned char *salida,
                                 int ancho, int alto, int k, float sesgo) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
-    if (x >= ancho || y >= alto) return;  // hilos sobrantes del último bloque
+    if (x >= ancho || y >= alto) return;
 
     int radio = k / 2;
     float r = 0.0f, g = 0.0f, b = 0.0f;
@@ -49,7 +62,7 @@ __global__ void convolucion_rgb(const unsigned char *entrada, unsigned char *sal
     q[2] = a_byte(b + sesgo);
 }
 
-// Laplaciano sobre la luminancia: |L| * ganancia, bordes blancos sobre negro.
+// Cada hilo calcula un píxel y accede a sus vecinos con clamp.
 __global__ void laplaciano_gris(const unsigned char *entrada, unsigned char *salida,
                                 int ancho, int alto, float ganancia) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -66,29 +79,212 @@ __global__ void laplaciano_gris(const unsigned char *entrada, unsigned char *sal
     q[0] = v; q[1] = v; q[2] = v;
 }
 
-// Sobel: magnitud del gradiente de la luminancia, sqrt(Gx^2 + Gy^2) * ganancia.
-__global__ void sobel(const unsigned char *entrada, unsigned char *salida,
-                      int ancho, int alto, float ganancia) {
+// Cada bloque carga en paralelo su tile y halo; tras sincronizar, cada hilo calcula Kuwahara
+// leyendo solo de memoria compartida, para reutilizar los vecinos entre los 256 píxeles.
+__global__ void oleo_kuwahara(const unsigned char *entrada, unsigned char *salida,
+                              int ancho, int alto, int radio) {
+    __shared__ unsigned char tile[(16 + 2 * MAX_R) * (16 + 2 * MAX_R) * 3];
+    const int lado = 16 + 2 * MAX_R;
+    int base_x = blockIdx.x * 16, base_y = blockIdx.y * 16;
+    for (int i = threadIdx.y * 16 + threadIdx.x; i < lado * lado; i += 256) {
+        int tx = i % lado, ty = i / lado;
+        int gx = limitar(base_x + tx - MAX_R, 0, ancho - 1);
+        int gy = limitar(base_y + ty - MAX_R, 0, alto - 1);
+        const unsigned char *p = entrada + 3 * (gy * ancho + gx);
+        tile[3 * i] = p[0]; tile[3 * i + 1] = p[1]; tile[3 * i + 2] = p[2];
+    }
+    __syncthreads();
+
+    int x = base_x + threadIdx.x, y = base_y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+
+    float medias[4][3] = {{0.0f}}, varianzas[4] = {0.0f};
+    for (int q = 0; q < 4; q++) {
+        float suma_l = 0.0f, suma_l2 = 0.0f;
+        int y0 = (q >= 2) ? 0 : -radio, y1 = (q >= 2) ? radio : 0;
+        int x0 = (q % 2) ? 0 : -radio, x1 = (q % 2) ? radio : 0;
+        int n = (radio + 1) * (radio + 1);
+        for (int dy = y0; dy <= y1; dy++) {
+            for (int dx = x0; dx <= x1; dx++) {
+                int ti = ((threadIdx.y + MAX_R + dy) * lado + threadIdx.x + MAX_R + dx) * 3;
+                float r = tile[ti], g = tile[ti + 1], b = tile[ti + 2];
+                float l = 0.299f * r + 0.587f * g + 0.114f * b;
+                medias[q][0] += r; medias[q][1] += g; medias[q][2] += b;
+                suma_l += l; suma_l2 += l * l;
+            }
+        }
+        medias[q][0] /= n; medias[q][1] /= n; medias[q][2] /= n;
+        float ml = suma_l / n;
+        varianzas[q] = suma_l2 / n - ml * ml;
+    }
+    int mejor = 0;
+    for (int q = 1; q < 4; q++) {
+        if (varianzas[q] < varianzas[mejor]) mejor = q;
+    }
+    unsigned char *o = salida + 3 * (y * ancho + x);
+    o[0] = a_byte(medias[mejor][0]);
+    o[1] = a_byte(medias[mejor][1]);
+    o[2] = a_byte(medias[mejor][2]);
+}
+
+// Un hilo calcula una posición de la convolución horizontal sobre RGB float intercalado.
+__global__ void desenfoque_h(const float *entrada, float *salida, int ancho, int alto, int radio) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
     if (x >= ancho || y >= alto) return;
-
-    int xi = limitar(x - 1, 0, ancho - 1), xd = limitar(x + 1, 0, ancho - 1);
-    int ya = limitar(y - 1, 0, alto - 1), yb = limitar(y + 1, 0, alto - 1);
-    float a = luminancia(entrada, xi, ya, ancho), b = luminancia(entrada, x, ya, ancho),
-          c = luminancia(entrada, xd, ya, ancho), d = luminancia(entrada, xi, y, ancho),
-          f = luminancia(entrada, xd, y, ancho),  g = luminancia(entrada, xi, yb, ancho),
-          h = luminancia(entrada, x, yb, ancho),  i = luminancia(entrada, xd, yb, ancho);
-    float gx = (c + 2.0f * f + i) - (a + 2.0f * d + g);
-    float gy = (g + 2.0f * h + i) - (a + 2.0f * b + c);
-    unsigned char v = a_byte(sqrtf(gx * gx + gy * gy) * ganancia);
-    unsigned char *q = salida + 3 * (y * ancho + x);
-    q[0] = v; q[1] = v; q[2] = v;
+    float suma[3] = {0.0f, 0.0f, 0.0f};
+    for (int i = -radio; i <= radio; i++) {
+        int xx = limitar(x + i, 0, ancho - 1);
+        const float *p = entrada + 3 * (y * ancho + xx);
+        float w = c_gauss[i + MAX_RG];
+        suma[0] += w * p[0]; suma[1] += w * p[1]; suma[2] += w * p[2];
+    }
+    float *q = salida + 3 * (y * ancho + x);
+    q[0] = suma[0]; q[1] = suma[1]; q[2] = suma[2];
 }
 
-// Efecto UPS: duotono azul UPS (sombras) -> amarillo UPS (luces), viñeta y el sello "UPS"
-// compuesto en la GPU. logo es una máscara alfa (0-255) de logo_ancho x logo_alto que se pega
-// con su esquina superior izquierda en (logo_x, logo_y).
+// Un hilo calcula una posición de la convolución vertical sobre RGB float intercalado.
+__global__ void desenfoque_v(const float *entrada, float *salida, int ancho, int alto, int radio) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    float suma[3] = {0.0f, 0.0f, 0.0f};
+    for (int i = -radio; i <= radio; i++) {
+        int yy = limitar(y + i, 0, alto - 1);
+        const float *p = entrada + 3 * (yy * ancho + x);
+        float w = c_gauss[i + MAX_RG];
+        suma[0] += w * p[0]; suma[1] += w * p[1]; suma[2] += w * p[2];
+    }
+    float *q = salida + 3 * (y * ancho + x);
+    q[0] = suma[0]; q[1] = suma[1]; q[2] = suma[2];
+}
+
+// Un hilo extrae la halación de un píxel brillante en un buffer RGB float.
+__global__ void pelicula_luces(const unsigned char *entrada, float *luces, int ancho, int alto) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    float h = fmaxf(luminancia(entrada, x, y, ancho) / 255.0f - 0.7f, 0.0f);
+    float *q = luces + 3 * (y * ancho + x);
+    q[0] = h * 255.0f; q[1] = h * 0.35f * 255.0f; q[2] = h * 0.15f * 255.0f;
+}
+
+// Cada hilo aplica curva, halo, viñeta y grano determinista al píxel correspondiente.
+__global__ void pelicula_compone(const unsigned char *entrada, const float *halo,
+                                 unsigned char *salida, int ancho, int alto,
+                                 float intensidad, unsigned int semilla) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    const unsigned char *p = entrada + 3 * (y * ancho + x);
+    const float *h = halo + 3 * (y * ancho + x);
+    unsigned int hash = x * 374761393u + y * 668265263u + semilla * 2246822519u;
+    hash = (hash ^ (hash >> 13)) * 1274126177u;
+    hash ^= hash >> 16;
+    float grano = (hash & 0xFFFFFF) / 16777216.0f - 0.5f;
+    float nx = (x - 0.5f * ancho) / (0.5f * ancho);
+    float ny = (y - 0.5f * alto) / (0.5f * alto);
+    float vi = 1.0f - 0.35f * (nx * nx + ny * ny);
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    for (int c = 0; c < 3; c++) {
+        float original = p[c], v = original / 255.0f;
+        v = v * 0.9f + 0.06f;
+        if (c == 0) v *= 1.08f;
+        if (c == 2) v *= 0.88f;
+        float calidez = c == 0 ? 1.0f : (c == 1 ? 0.6f : 0.2f);
+        v += 0.25f * (v - v * v) * calidez;
+        v += 1.2f * h[c] / 255.0f;
+        v *= vi;
+        v += 0.1f * grano;
+        q[c] = a_byte(original + intensidad * (v * 255.0f - original));
+    }
+}
+
+// Cada hilo realiza el filtro bilateral de radio 4 (9x9), normalizando los pesos de RGB.
+__global__ void bilateral_rgb(const unsigned char *entrada, unsigned char *salida,
+                              int ancho, int alto) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    const unsigned char *centro = entrada + 3 * (y * ancho + x);
+    float suma[3] = {0.0f, 0.0f, 0.0f}, peso_total = 0.0f;
+    for (int dy = -4; dy <= 4; dy++) {
+        int yy = limitar(y + dy, 0, alto - 1);
+        for (int dx = -4; dx <= 4; dx++) {
+            int xx = limitar(x + dx, 0, ancho - 1);
+            const unsigned char *p = entrada + 3 * (yy * ancho + xx);
+            float dr = (float)p[0] - centro[0], dg = (float)p[1] - centro[1];
+            float db = (float)p[2] - centro[2];
+            float ds = (float)(dx * dx + dy * dy);
+            float rango = dr * dr + dg * dg + db * db;
+            float peso = expf(-ds / 18.0f - rango / 1800.0f);
+            peso_total += peso;
+            suma[0] += peso * p[0]; suma[1] += peso * p[1]; suma[2] += peso * p[2];
+        }
+    }
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    q[0] = a_byte(suma[0] / peso_total);
+    q[1] = a_byte(suma[1] / peso_total);
+    q[2] = a_byte(suma[2] / peso_total);
+}
+
+// Un hilo umbraliza Sobel o posteriza los tres canales del píxel suavizado.
+__global__ void comic_compone(const unsigned char *suave, unsigned char *salida,
+                              int ancho, int alto) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    float gx, gy;
+    gradiente_sobel(suave, x, y, ancho, alto, &gx, &gy);
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    if (sqrtf(gx * gx + gy * gy) > 120.0f) {
+        q[0] = 20; q[1] = 20; q[2] = 20;
+    } else {
+        const unsigned char *p = suave + 3 * (y * ancho + x);
+        for (int c = 0; c < 3; c++) {
+            int v = (p[c] / 43) * 43 + 21;
+            q[c] = (unsigned char)(v > 255 ? 255 : v);
+        }
+    }
+}
+
+// Cada hilo transforma el gradiente de su píxel a un color HSV según su dirección.
+__global__ void neon_bordes(const unsigned char *entrada, float *col, int ancho, int alto,
+                            float ganancia) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    float gx, gy;
+    gradiente_sobel(entrada, x, y, ancho, alto, &gx, &gy);
+    float mag = fminf(1.0f, sqrtf(gx * gx + gy * gy) / 255.0f * ganancia);
+    float h = (atan2f(gy, gx) + 3.14159265358979323846f) / 6.28318530717958647692f;
+    float z = h * 6.0f, f = z - floorf(z);
+    float p = 0.0f, q = mag * (1.0f - f), t = mag * f;
+    float r, g, b;
+    int sector = ((int)floorf(z)) % 6;
+    if (sector == 0) { r = mag; g = t; b = p; }
+    else if (sector == 1) { r = q; g = mag; b = p; }
+    else if (sector == 2) { r = p; g = mag; b = t; }
+    else if (sector == 3) { r = p; g = q; b = mag; }
+    else if (sector == 4) { r = t; g = p; b = mag; }
+    else { r = mag; g = p; b = q; }
+    float *o = col + 3 * (y * ancho + x);
+    o[0] = r * 255.0f; o[1] = g * 255.0f; o[2] = b * 255.0f;
+}
+
+// Cada hilo suma color original y halo difuso en su píxel de salida.
+__global__ void neon_compone(const float *col, const float *glow, unsigned char *salida,
+                             int ancho, int alto) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    const float *c = col + 3 * (y * ancho + x);
+    const float *g = glow + 3 * (y * ancho + x);
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    for (int i = 0; i < 3; i++) q[i] = a_byte(c[i] + 1.8f * g[i]);
+}
+
+// Un hilo aplica el duotono UPS, viñeta y sello en su píxel de salida.
 __global__ void efecto_ups(const unsigned char *entrada, unsigned char *salida,
                            int ancho, int alto, float intensidad,
                            const unsigned char *logo, int logo_ancho, int logo_alto,
@@ -99,26 +295,19 @@ __global__ void efecto_ups(const unsigned char *entrada, unsigned char *salida,
 
     const unsigned char *p = entrada + 3 * (y * ancho + x);
     float t = luminancia(entrada, x, y, ancho) / 255.0f;
-    t = t * t * (3.0f - 2.0f * t);  // curva S: más contraste
-
-    // Azul UPS #002F6C y amarillo UPS #FDB913.
+    t = t * t * (3.0f - 2.0f * t);
     float dr = 0.0f + t * 253.0f, dg = 47.0f + t * (185.0f - 47.0f), db = 108.0f + t * (19.0f - 108.0f);
     float r = p[0] + intensidad * (dr - p[0]);
     float g = p[1] + intensidad * (dg - p[1]);
     float b = p[2] + intensidad * (db - p[2]);
-
-    // Viñeta: oscurece hacia las esquinas según la distancia normalizada al centro.
     float nx = (x - 0.5f * ancho) / (0.5f * ancho), ny = (y - 0.5f * alto) / (0.5f * alto);
     float v = 1.0f - 0.35f * intensidad * fminf(1.0f, 0.5f * (nx * nx + ny * ny));
     r *= v; g *= v; b *= v;
-
-    // Sello: blanco con la transparencia de la máscara.
     int lx = x - logo_x, ly = y - logo_y;
     if (lx >= 0 && ly >= 0 && lx < logo_ancho && ly < logo_alto) {
         float a = 0.9f * logo[ly * logo_ancho + lx] / 255.0f;
         r += a * (255.0f - r); g += a * (255.0f - g); b += a * (255.0f - b);
     }
-
     unsigned char *q = salida + 3 * (y * ancho + x);
     q[0] = a_byte(r); q[1] = a_byte(g); q[2] = a_byte(b);
 }
