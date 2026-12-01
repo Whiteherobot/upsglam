@@ -62,7 +62,7 @@ del grupo. Commits chicos, por tema.
 
 ## Andrés: app Flutter + APK
 
-1. **Proyecto Flutter** en `app/`, paleta UPS (azul `#0B2D5B` / `#002F6C`, amarillo `#FDB913`).
+1. **Proyecto Flutter** en `app/` con la paleta de la maqueta: azul `#0B2D5B`, oro `#F2B705` y `#8A6100` para texto dorado (contraste). El duotono del filtro `ups` sigue con `#002F6C` / `#FDB913` en el kernel.
 2. **Pantallas de la maqueta**, en este orden:
    1. Inicio de sesión, registro y recuperar contraseña (con `supabase_flutter`).
    2. Feed: fotos cuadradas, like con doble toque, comentarios.
