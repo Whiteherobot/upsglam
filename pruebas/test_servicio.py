@@ -13,7 +13,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "servicio_gpu"))
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.filtros import FILTROS, mascara  # noqa: E402
+from app.filtros import AZUL_UPS, DORADO_UPS, FILTROS, mascara  # noqa: E402
+from app.gpu import mascara_letras  # noqa: E402
 from app.main import app, gestor  # noqa: E402
 
 cliente = TestClient(app)
@@ -139,6 +140,71 @@ def _desenfoque_ref(m: np.ndarray, s: float) -> np.ndarray:
     return sum(w[i] * p[i:i + h] for i in range(len(w)))
 
 
+def _letras_ups_ref(m: np.ndarray, parametro: float) -> np.ndarray:
+    """Referencia float64 por píxel del pipeline letras_sombra + desenfoques + composición."""
+    alto, ancho, _ = m.shape
+    alto_texto = int(parametro * min(ancho, alto))
+    letras = mascara_letras(alto_texto)
+    while letras.shape[1] > 0.9 * ancho and alto_texto > 1:
+        alto_texto = max(1, int(alto_texto * (0.9 * ancho / letras.shape[1])))
+        letras = mascara_letras(alto_texto)
+    lh, lw = letras.shape
+    margen = max(8, min(ancho, alto) // 40)
+    if parametro < 0.3:
+        lx, ly = ancho - lw - margen, alto - lh - margen
+    else:
+        lx, ly = (ancho - lw) // 2, (alto - lh) // 2
+    prof = max(3, int(0.16 * lh))
+    paso = max(5, min(ancho, alto) // 70)
+    yy, xx = np.indices((alto, ancho), dtype=np.int32)
+
+    def alfa_en(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        mx, my = x - lx, y - ly
+        valido = (mx >= 0) & (my >= 0) & (mx < lw) & (my < lh)
+        alfa = np.zeros((alto, ancho), dtype=np.float64)
+        alfa[valido] = letras[my[valido], mx[valido]]
+        return alfa
+
+    desp_x, desp_y = int(prof * 1.6), int(prof * 1.4)
+    sombra = np.repeat(alfa_en(xx - desp_x, yy - desp_y)[..., None], 3, axis=2)
+    sombra = _desenfoque_ref(sombra, max(2.0, prof * 0.6))
+
+    lum = _luminancia_ref(m) / 255.0
+    u, v = (xx + yy) / np.sqrt(2.0), (yy - xx) / np.sqrt(2.0)
+    du = 2.0 * (u / paso - np.floor(u / paso) - 0.5)
+    dv = 2.0 * (v / paso - np.floor(v / paso) - 0.5)
+    puntos = np.hypot(du, dv) < np.sqrt(lum) * 1.1
+    azul = np.array(AZUL_UPS, dtype=np.float64)
+    dorado = np.array(DORADO_UPS, dtype=np.float64)
+    fondo = np.where(puntos[..., None], azul + (255.0 - azul) * 0.55, azul * 0.8)
+    if parametro < 0.3:  # modo sello: la foto original de fondo
+        fondo = m.astype(np.float64)
+    fondo *= 1.0 - 0.55 * sombra / 255.0
+
+    extrusion = np.zeros((alto, ancho, 3), dtype=np.float64)
+    cubierto = np.zeros((alto, ancho), dtype=bool)
+    for k in range(1, prof + 1):
+        sx = np.rint(xx - 0.75 * k).astype(np.int32)
+        sy = np.rint(yy - 0.66 * k).astype(np.int32)
+        alfa_lateral = alfa_en(sx, sy)
+        nuevo = (alfa_lateral > 127) & ~cubierto
+        lateral = (dorado * (1.0 - k / prof) + azul * (k / prof)) * (0.55 + 0.6 * lum[..., None])
+        extrusion[nuevo] = lateral[nuevo]
+        cubierto |= nuevo
+    resultado = np.where(cubierto[..., None], extrusion, fondo)
+
+    alfa_propio_byte = alfa_en(xx, yy)
+    alfa_propio = alfa_propio_byte / 255.0
+    resultado = resultado * (1.0 - alfa_propio[..., None]) + (m * 1.05 + 12.0) * alfa_propio[..., None]
+    max_alfa = np.zeros((alto, ancho), dtype=np.float64)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            max_alfa = np.maximum(max_alfa, alfa_en(xx + dx, yy + dy))
+    borde = np.maximum(0.0, max_alfa - alfa_propio_byte) / 255.0
+    resultado = resultado * (1.0 - borde[..., None]) + dorado * borde[..., None]
+    return np.floor(np.clip(resultado, 0.0, 255.0) + 0.5).astype(np.uint8)
+
+
 def _hash_grano(alto: int, ancho: int) -> np.ndarray:
     y, x = np.indices((alto, ancho), dtype=np.uint64)
     mask = np.uint64(0xFFFFFFFF)
@@ -248,8 +314,16 @@ def test_neon_equivalencia_con_numpy(motor):
     _assert_porcentaje_cercano(gpu, _neon_ref(m, 2.5), 2, 0.995)
 
 
+@pytest.mark.parametrize("nivel", ("bajo", "medio", "alto"))
+def test_letras_ups_equivalencia_con_numpy(motor, nivel):
+    m, _ = imagen()
+    gpu, _ = motor.procesar(m, "ups", nivel)
+    parametro = FILTROS["ups"].niveles[nivel]
+    _assert_porcentaje_cercano(gpu, _letras_ups_ref(m, parametro), 2, 0.99)
+
+
 @pytest.mark.parametrize("filtro,lanzamientos", [
-    ("oleo", 1), ("pelicula", 4), ("neon", 4), ("comic", 3),
+    ("oleo", 1), ("pelicula", 4), ("neon", 4), ("comic", 3), ("ups", 4),
 ])
 def test_metricas_cuentan_lanzamientos(filtro, lanzamientos):
     _, datos = imagen(33, 25)

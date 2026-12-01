@@ -32,7 +32,7 @@ otro filtro.
 | `media` | Suave | `convolucion_rgb` | Promedio k×k por canal | k = 3 / 7 / 15 |
 | `nitidez` | Nítido | `convolucion_rgb` | Centro 1+4a, vecinos −a | a = 0.5 / 1 / 2 |
 | `laplaciano` | Contornos | `laplaciano_gris` | \|Laplaciano 3×3\| de la luminancia | ganancia 1 / 2 / 4 |
-| `ups` | Efecto UPS | `efecto_ups` | Duotono azul/amarillo UPS, viñeta y sello "UPS" compuesto en la GPU | intensidad 0.5 / 0.8 / 1 |
+| `ups` | Letras UPS | `letras_ups` | Letras 3D con la foto en la cara, extrusión iluminada, semitono azul y sombra | altura = 0.22 / 0.32 / 0.62 × lado menor; bajo = sello abajo a la derecha sobre la foto a color, medio/alto centradas sobre semitono azul |
 | `oleo` | Óleo | `oleo_kuwahara` | Media del cuadrante con menor varianza (Kuwahara) | radio = 3 / 5 / 7 |
 | `pelicula` | Película | `pelicula` | Curva cálida, halación, viñeta y grano | intensidad = 0.5 / 0.8 / 1.0 |
 | `comic` | Cómic | `comic` | Bilateral iterado, posterizado y líneas Sobel | iteraciones = 1 / 2 / 3 |
@@ -43,6 +43,8 @@ todos los hilos de un warp leen el mismo coeficiente a la vez. Kernels en
 [`servicio_gpu/app/kernels/filtros.cu`](servicio_gpu/app/kernels/filtros.cu).
 Óleo reutiliza la región de cada bloque y su halo en **memoria compartida**. Película, Cómic y Neón
 son pipelines de varios kernels; sus etapas se incluyen en el tiempo total de kernel.
+
+Respeta el Manual de Identidad UPS: el acrónimo solo se usa como letras 3D; colores Pantone 281 y 130.
 
 ## Contrato de la API (para WebFlux)
 
