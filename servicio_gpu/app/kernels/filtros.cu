@@ -284,30 +284,84 @@ __global__ void neon_compone(const float *col, const float *glow, unsigned char 
     for (int i = 0; i < 3; i++) q[i] = a_byte(c[i] + 1.8f * g[i]);
 }
 
-// Un hilo aplica el duotono UPS, viñeta y sello en su píxel de salida.
-__global__ void efecto_ups(const unsigned char *entrada, unsigned char *salida,
-                           int ancho, int alto, float intensidad,
-                           const unsigned char *logo, int logo_ancho, int logo_alto,
-                           int logo_x, int logo_y) {
+// Alfa del píxel de la máscara; las coordenadas fuera del texto son transparentes.
+__device__ __forceinline__ float alfa_letras(const unsigned char *mascara,
+                                             int lw, int lh, int lx, int ly,
+                                             int x, int y) {
+    int mx = x - lx, my = y - ly;
+    if (mx < 0 || my < 0 || mx >= lw || my >= lh) return 0.0f;
+    return (float)mascara[my * lw + mx];
+}
+
+// Un hilo compone la máscara de letras desplazada en el buffer RGB float de sombra.
+__global__ void letras_sombra(float *sombra3, int ancho, int alto,
+                              const unsigned char *mascara, int lw, int lh,
+                              int lx, int ly, int desp_x, int desp_y) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+    float a = alfa_letras(mascara, lw, lh, lx, ly, x - desp_x, y - desp_y);
+    float *q = sombra3 + 3 * (y * ancho + x);
+    q[0] = a; q[1] = a; q[2] = a;
+}
+
+// Un hilo crea el fondo (semitono azul, o la foto original en modo sello), la extrusión, la cara fotográfica y el borde dorado.
+__global__ void letras_ups(const unsigned char *entrada, const float *sombra,
+                           unsigned char *salida, int ancho, int alto,
+                           const unsigned char *mascara, int lw, int lh,
+                           int lx, int ly, int prof, int paso, int sello) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
     if (x >= ancho || y >= alto) return;
 
     const unsigned char *p = entrada + 3 * (y * ancho + x);
-    float t = luminancia(entrada, x, y, ancho) / 255.0f;
-    t = t * t * (3.0f - 2.0f * t);
-    float dr = 0.0f + t * 253.0f, dg = 47.0f + t * (185.0f - 47.0f), db = 108.0f + t * (19.0f - 108.0f);
-    float r = p[0] + intensidad * (dr - p[0]);
-    float g = p[1] + intensidad * (dg - p[1]);
-    float b = p[2] + intensidad * (db - p[2]);
-    float nx = (x - 0.5f * ancho) / (0.5f * ancho), ny = (y - 0.5f * alto) / (0.5f * alto);
-    float v = 1.0f - 0.35f * intensidad * fminf(1.0f, 0.5f * (nx * nx + ny * ny));
-    r *= v; g *= v; b *= v;
-    int lx = x - logo_x, ly = y - logo_y;
-    if (lx >= 0 && ly >= 0 && lx < logo_ancho && ly < logo_alto) {
-        float a = 0.9f * logo[ly * logo_ancho + lx] / 255.0f;
-        r += a * (255.0f - r); g += a * (255.0f - g); b += a * (255.0f - b);
+    float lum = luminancia(entrada, x, y, ancho) / 255.0f;
+    const float azul[3] = {0.0f, 32.0f, 91.0f};
+    const float dorado[3] = {242.0f, 169.0f, 0.0f};
+    const float raiz_dos_inv = 0.7071067811865475f;
+    float u = (x + y) * raiz_dos_inv, v = (y - x) * raiz_dos_inv;
+    float cu = (u / paso - floorf(u / paso) - 0.5f) * 2.0f;
+    float cv = (v / paso - floorf(v / paso) - 0.5f) * 2.0f;
+    float d = sqrtf(cu * cu + cv * cv);
+    float punto = d < sqrtf(lum) * 1.1f ? 1.0f : 0.0f;
+    int indice = 3 * (y * ancho + x);
+    float resultado[3];
+    for (int c = 0; c < 3; c++) {
+        // En modo sello la foto queda a color y solo destacan las letras.
+        float tono = sello ? (float)p[c]
+                           : (punto > 0.0f ? azul[c] + (255.0f - azul[c]) * 0.55f : azul[c] * 0.8f);
+        resultado[c] = tono * (1.0f - 0.55f * sombra[indice + c] / 255.0f);
     }
+
+    for (int k = 1; k <= prof; k++) {
+        int sx = __float2int_rn((float)x - 0.75f * k);
+        int sy = __float2int_rn((float)y - 0.66f * k);
+        if (alfa_letras(mascara, lw, lh, lx, ly, sx, sy) > 127.0f) {
+            float t = (float)k / prof;
+            float luz = 0.55f + 0.6f * lum;
+            for (int c = 0; c < 3; c++) {
+                float lateral = (dorado[c] * (1.0f - t) + azul[c] * t) * luz;
+                resultado[c] = lateral;
+            }
+            break;
+        }
+    }
+
+    float alfa_byte = alfa_letras(mascara, lw, lh, lx, ly, x, y);
+    float alfa = alfa_byte / 255.0f;
+    for (int c = 0; c < 3; c++)
+        resultado[c] = resultado[c] * (1.0f - alfa) + (p[c] * 1.05f + 12.0f) * alfa;
+
+    float max_alfa = 0.0f;
+    for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            max_alfa = fmaxf(max_alfa, alfa_letras(mascara, lw, lh, lx, ly, x + dx, y + dy));
+        }
+    }
+    float borde = fmaxf(0.0f, max_alfa - alfa_byte) / 255.0f;
+    for (int c = 0; c < 3; c++)
+        resultado[c] = resultado[c] * (1.0f - borde) + dorado[c] * borde;
+
     unsigned char *q = salida + 3 * (y * ancho + x);
-    q[0] = a_byte(r); q[1] = a_byte(g); q[2] = a_byte(b);
+    q[0] = a_byte(resultado[0]); q[1] = a_byte(resultado[1]); q[2] = a_byte(resultado[2]);
 }

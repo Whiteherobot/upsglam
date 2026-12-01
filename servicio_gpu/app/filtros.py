@@ -9,6 +9,8 @@ import numpy as np
 
 NIVELES = ("bajo", "medio", "alto")
 MAX_K_PERMITIDO = 15  # igual que MAX_K en kernels/filtros.cu (memoria constante)
+AZUL_UPS = (0, 32, 91)  # Pantone 281
+DORADO_UPS = (242, 169, 0)  # Pantone 130
 
 
 @dataclass(frozen=True)
@@ -27,9 +29,10 @@ FILTROS: dict[str, Filtro] = {f.clave: f for f in (
            "Refuerza el píxel central frente a sus 4 vecinos.", {"bajo": 0.5, "medio": 1.0, "alto": 2.0}),
     Filtro("laplaciano", "Contornos", "laplaciano_gris",
            "Laplaciano 3x3 de la luminancia, en valor absoluto.", {"bajo": 1.0, "medio": 2.0, "alto": 4.0}),
-    Filtro("ups", "Efecto UPS", "efecto_ups",
-           "Duotono azul/amarillo UPS, viñeta y sello UPS compuesto en la GPU.",
-           {"bajo": 0.5, "medio": 0.8, "alto": 1.0}),
+    Filtro("ups", "Letras UPS", "letras_ups",
+           "Letras UPS 3D (manual de marca: acrónimo solo en letras 3D) con la foto adentro, "
+           "extrusión iluminada por la foto, fondo en semitono azul y sombra. En bajo es un sello en la esquina sobre la foto a color.",
+           {"bajo": 0.22, "medio": 0.32, "alto": 0.62}),
     Filtro("oleo", "Óleo", "oleo_kuwahara",
            "Kuwahara: en cada píxel elige la media del cuadrante con menor varianza; parece pintado.",
            {"bajo": 3, "medio": 5, "alto": 7}),
