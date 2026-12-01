@@ -25,6 +25,14 @@
   .primario:disabled { opacity:.5; cursor:wait; }
   .secundario { width:100%; margin-top:8px; padding:9px; border:1px solid var(--azul); border-radius:8px; background:#fff; color:var(--azul); cursor:pointer; font:inherit; font-size:13px; }
   .imagenes { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .carrusel { display:flex; gap:10px; overflow-x:auto; padding:4px 1px 10px; }
+  .miniatura { flex:0 0 112px; border:2px solid transparent; background:#fff; border-radius:9px; padding:5px; cursor:pointer; color:var(--texto); font:inherit; font-size:12px; }
+  .miniatura.activo { border-color:var(--amarillo); }
+  .miniatura img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:5px; }
+  .miniatura span { display:block; margin-top:4px; }
+  .camara { display:none; }
+  .camara video, .camara img { width:100%; height:100%; object-fit:contain; }
+  .estado-camara { font-size:13px; margin-top:8px; color:var(--gris); }
   figure { margin:0; } figcaption { font-size:12px; color:var(--gris); margin-bottom:4px; }
   .marco { aspect-ratio:1; background:#e9edf4; border-radius:10px; display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--gris); font-size:13px; }
   .marco img { width:100%; height:100%; object-fit:contain; }
@@ -52,6 +60,8 @@
     <div class="niveles" id="niveles"></div>
     <button class="primario" id="aplicar" disabled>Aplicar</button>
     <button class="secundario" id="rafaga" disabled>Ráfaga: 20 solicitudes a la vez</button>
+    <button class="secundario" id="iniciarCamara">Cámara en vivo</button>
+    <button class="secundario" id="detenerCamara" hidden>Detener cámara</button>
     <div class="mensaje" id="mensaje"></div>
   </section>
   <section style="display:grid; gap:20px; align-content:start">
@@ -61,13 +71,27 @@
         <figure><figcaption>Resultado <a class="descargar" id="descargar" hidden>· descargar</a></figcaption><div class="marco" id="res">—</div></figure>
       </div>
     </div>
+    <div class="panel">
+      <h2>Vistas previas · <span id="tiempoPrevias">—</span></h2>
+      <div class="carrusel" id="carrusel">Elegí una foto para generar las 8 vistas.</div>
+    </div>
+    <div class="panel camara" id="panelCamara">
+      <h2>Cámara filtrada en vivo</h2>
+      <div class="imagenes">
+        <figure><figcaption>Cámara</figcaption><div class="marco"><video id="videoCamara" autoplay muted playsinline></video></div></figure>
+        <figure><figcaption>Filtro GPU</figcaption><div class="marco"><img id="salidaCamara" alt="Cuadro filtrado"></div></figure>
+      </div>
+      <div class="estado-camara" id="estadoCamara">Esperando cámara…</div>
+    </div>
     <div class="panel"><h2>Métricas de la solicitud</h2><table id="metricas"><tr><td>Sin procesar todavía</td><td></td></tr></table></div>
     <div class="panel"><h2>Registro</h2><div id="log"></div></div>
   </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-let filtro = "ups", nivel = "medio", archivo = null;
+let filtro = "ups", nivel = "medio", archivo = null, vistas = [];
+let socketCamara = null, streamCamara = null, rafagaCamara = false;
+let canvasCamara = document.createElement("canvas"), urlCuadro = null, ultimoCuadro = 0, fpsCamara = 0;
 const log = (t) => { $("log").textContent = `${new Date().toLocaleTimeString()}  ${t}\n` + $("log").textContent; };
 const aviso = (t, tipo) => { const m = $("mensaje"); m.textContent = t; m.className = "mensaje " + tipo; };
 
@@ -85,16 +109,56 @@ async function cargarFiltros() {
     document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("activo", b.dataset.f === filtro));
     document.querySelectorAll("[data-n]").forEach(b => b.classList.toggle("activo", b.dataset.n === nivel));
   };
-  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; marcar(); });
-  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nivel = b.dataset.n; marcar(); });
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; marcar(); mostrarVistaSeleccionada(); cambiarFiltroCamara(); });
+  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nivel = b.dataset.n; marcar(); cambiarFiltroCamara(); });
   marcar();
 }
 
-$("archivo").onchange = (e) => {
+$("archivo").onchange = async (e) => {
   archivo = e.target.files[0]; if (!archivo) return;
+  const archivoActual = archivo;
   $("orig").innerHTML = `<img src="${URL.createObjectURL(archivo)}">`;
   $("aplicar").disabled = $("rafaga").disabled = false;
+  $("descargar").hidden = true; $("res").textContent = "Generando vistas previas…";
+  $("carrusel").textContent = "Generando las 8 vistas…"; $("tiempoPrevias").textContent = "—";
+  vistas = [];
+  const datos = new FormData(); datos.append("imagen", archivo); datos.append("lado", "256");
+  try {
+    const r = await fetch("/api/v1/vistas-previas", { method: "POST", body: datos });
+    const d = await r.json();
+    if (archivo !== archivoActual) return;
+    if (!r.ok) throw new Error(d.mensaje || "No se pudieron generar las vistas previas.");
+    vistas = d.vistas;
+    $("tiempoPrevias").textContent = `${d.metricas_gpu.kernel_ms_total.toFixed(2)} ms de kernel GPU`;
+    $("carrusel").innerHTML = vistas.map(v => `<button class="miniatura" data-preview="${v.filtro}"><img src="${v.imagen}" alt="${v.nombre_app}"><span>${v.nombre_app}</span></button>`).join("");
+    document.querySelectorAll("[data-preview]").forEach(b => b.onclick = () => {
+      filtro = b.dataset.preview;
+      document.querySelector(`[data-f="${filtro}"]`)?.click();
+      marcarVistaSeleccionada(); mostrarVistaSeleccionada();
+    });
+    mostrarVistaSeleccionada();
+    log(`Vistas previas: ${vistas.length} filtros, kernel total=${d.metricas_gpu.kernel_ms_total}ms`);
+  } catch (err) {
+    if (archivo === archivoActual) { $("carrusel").textContent = err.message; $("res").textContent = "—"; }
+  }
 };
+
+function marcarVistaSeleccionada() {
+  document.querySelectorAll("[data-preview]").forEach(b => b.classList.toggle("activo", b.dataset.preview === filtro));
+}
+
+function mostrarVistaSeleccionada() {
+  const vista = vistas.find(v => v.filtro === filtro);
+  if (!vista) return;
+  $("res").innerHTML = `<img src="${vista.imagen}" alt="Vista previa ${vista.nombre_app}">`;
+  $("descargar").hidden = true;
+  marcarVistaSeleccionada();
+}
+
+function cambiarFiltroCamara() {
+  if (socketCamara?.readyState === WebSocket.OPEN)
+    socketCamara.send(JSON.stringify({ filtro, nivel }));
+}
 
 function formulario() { const f = new FormData(); f.append("imagen", archivo); f.append("filtro", filtro); f.append("nivel", nivel); return f; }
 
@@ -133,6 +197,76 @@ $("rafaga").onclick = async () => {
   log("Resultado ráfaga: " + Object.entries(cuenta).map(([s, n]) => `${n}× ${s}`).join(", ") + "  (503 = cola llena, rechazada a propósito)");
   $("rafaga").disabled = false; salud();
 };
+
+function enviarCuadro() {
+  if (!socketCamara || socketCamara.readyState !== WebSocket.OPEN || rafagaCamara) return;
+  const video = $("videoCamara");
+  if (!video.videoWidth || !video.videoHeight) return;
+  canvasCamara.width = 320;
+  canvasCamara.height = Math.round(320 * video.videoHeight / video.videoWidth);
+  canvasCamara.getContext("2d").drawImage(video, 0, 0, canvasCamara.width, canvasCamara.height);
+  rafagaCamara = true;
+  canvasCamara.toBlob(blob => {
+    if (blob && socketCamara?.readyState === WebSocket.OPEN) socketCamara.send(blob);
+    else rafagaCamara = false;
+  }, "image/jpeg", 0.7);
+}
+
+function detenerCamara() {
+  rafagaCamara = false;
+  if (socketCamara) { socketCamara.close(); socketCamara = null; }
+  if (streamCamara) { streamCamara.getTracks().forEach(track => track.stop()); streamCamara = null; }
+  if (urlCuadro) { URL.revokeObjectURL(urlCuadro); urlCuadro = null; }
+  $("salidaCamara").removeAttribute("src");
+  $("videoCamara").srcObject = null;
+  $("panelCamara").style.display = "none";
+  $("iniciarCamara").hidden = false; $("detenerCamara").hidden = true;
+  $("estadoCamara").textContent = "Cámara detenida.";
+}
+
+$("iniciarCamara").onclick = async () => {
+  try {
+    streamCamara = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    $("videoCamara").srcObject = streamCamara;
+    await $("videoCamara").play();
+    $("panelCamara").style.display = "block";
+    $("iniciarCamara").hidden = true; $("detenerCamara").hidden = false;
+    const protocolo = location.protocol === "https:" ? "wss:" : "ws:";
+    socketCamara = new WebSocket(`${protocolo}//${location.host}/api/v1/camara?filtro=${encodeURIComponent(filtro)}&nivel=${encodeURIComponent(nivel)}`);
+    socketCamara.binaryType = "blob";
+    socketCamara.onopen = enviarCuadro;
+    socketCamara.onmessage = (evento) => {
+      if (typeof evento.data === "string") {
+        let d = {};
+        try { d = JSON.parse(evento.data); } catch {}
+        if (d.tipo === "metricas") {
+          $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · kernel ${d.kernel_ms_medio.toFixed(2)} ms · descartados ${d.descartados}`;
+        } else if (d.tipo === "ocupado" || d.tipo === "error") {
+          $("estadoCamara").textContent = d.tipo === "ocupado" ? "GPU ocupada; cuadro descartado." : d.mensaje;
+          rafagaCamara = false; setTimeout(enviarCuadro, 50);
+        }
+        return;
+      }
+      if (urlCuadro) URL.revokeObjectURL(urlCuadro);
+      urlCuadro = URL.createObjectURL(evento.data); $("salidaCamara").src = urlCuadro;
+      const ahora = performance.now();
+      if (ultimoCuadro) fpsCamara = 1000 / (ahora - ultimoCuadro);
+      ultimoCuadro = ahora; rafagaCamara = false;
+      $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · esperando métricas…`;
+      enviarCuadro();
+    };
+    socketCamara.onclose = (evento) => {
+      if (streamCamara) detenerCamara();
+      $("estadoCamara").textContent = evento.reason || `Cámara cerrada (${evento.code}).`;
+    };
+    socketCamara.onerror = () => { $("estadoCamara").textContent = "No se pudo conectar con la cámara GPU."; };
+  } catch (err) {
+    detenerCamara(); $("estadoCamara").textContent = `No se pudo iniciar la cámara: ${err.message}`;
+    $("panelCamara").style.display = "block";
+  }
+};
+
+$("detenerCamara").onclick = detenerCamara;
 
 salud(); cargarFiltros();
 </script>
