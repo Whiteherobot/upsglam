@@ -32,8 +32,8 @@ otro filtro.
 | `media` | Suave | `convolucion_rgb` | Promedio k×k por canal | k = 3 / 7 / 15 |
 | `nitidez` | Nítido | `convolucion_rgb` | Centro 1+4a, vecinos −a | a = 0.5 / 1 / 2 |
 | `laplaciano` | Contornos | `laplaciano_gris` | \|Laplaciano 3×3\| de la luminancia | ganancia 1 / 2 / 4 |
-| `ups` | Letras UPS | `letras_ups` | Letras 3D con la foto en la cara, extrusión iluminada, semitono azul y sombra | altura = 0.22 / 0.32 / 0.62 × lado menor; bajo = sello abajo a la derecha sobre la foto a color, medio/alto centradas sobre semitono azul |
-| `oleo` | Óleo | `oleo_kuwahara` | Media del cuadrante con menor varianza (Kuwahara) | radio = 3 / 5 / 7 |
+| `acuarela` | Acuarela | `bilateral_compartida` + `acuarela_compone` | Bilateral compartido iterado, pigmento en los bordes y textura de papel | iteraciones = 2 / 3 / 5 |
+| `ups` | Graduación UPS | `graduacion_ups` | Confeti, bokeh y birretes en azul y dorado sobre la foto con tono cálido | densidad = 0.6 / 1.0 / 1.5 |
 | `pelicula` | Película | `pelicula` | Curva cálida, halación, viñeta y grano | intensidad = 0.5 / 0.8 / 1.0 |
 | `comic` | Cómic | `comic` | Bilateral iterado, posterizado y líneas Sobel | iteraciones = 1 / 2 / 3 |
 | `neon` | Neón | `neon` | Bordes Sobel coloreados por dirección y brillo difuso | ganancia = 1.5 / 2.5 / 4.0 |
@@ -41,10 +41,11 @@ otro filtro.
 Las máscaras de `convolucion_rgb` van a **memoria constante** (`__constant__ float c_mascara[15*15]`):
 todos los hilos de un warp leen el mismo coeficiente a la vez. Kernels en
 [`servicio_gpu/app/kernels/filtros.cu`](servicio_gpu/app/kernels/filtros.cu).
-Óleo reutiliza la región de cada bloque y su halo en **memoria compartida**. Película, Cómic y Neón
-son pipelines de varios kernels; sus etapas se incluyen en el tiempo total de kernel.
+`bilateral_compartida`, usado por Acuarela, reutiliza el tile de cada bloque y su halo en
+**memoria compartida**. Acuarela, Película, Cómic y Neón son pipelines de varios kernels; sus
+etapas se incluyen en el tiempo total de kernel.
 
-Respeta el Manual de Identidad UPS: el acrónimo solo se usa como letras 3D; colores Pantone 281 y 130.
+Colores oficiales del Manual de Identidad UPS: Pantone 281 y 130.
 
 ## Contrato de la API (para WebFlux)
 
@@ -109,9 +110,10 @@ Desde otro dispositivo de la misma red: `http://<IP de la laptop>:8000`.
 .venv/bin/pytest -q pruebas
 ```
 
-Cubren: los 6 filtros con su bloque y grid, equivalencia con NumPy (máximo 1 nivel de gris de
-diferencia), entradas inválidas, imagen más grande que el límite, ID inexistente y una ráfaga de 24
-solicitudes de 2000×2000 (solo 200 o 503, y el servicio sigue vivo).
+Cubren: los filtros con su bloque y grid, equivalencia con NumPy (máximo 1 nivel de gris de
+diferencia para convolución y tolerancia de 2 para efectos), entradas inválidas, imagen más grande
+que el límite, ID inexistente y una ráfaga de 24 solicitudes de 2000×2000 (solo 200 o 503, y el
+servicio sigue vivo).
 
 Carga con k6 (calentamiento de 20 s fuera de la medición; reporta mediana, p95, procesamientos por
 segundo, rechazos y errores):

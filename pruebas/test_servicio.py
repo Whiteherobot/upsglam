@@ -13,8 +13,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "servicio_gpu"))
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.filtros import AZUL_UPS, DORADO_UPS, FILTROS, mascara  # noqa: E402
-from app.gpu import mascara_letras  # noqa: E402
+from app.filtros import FILTROS, mascara  # noqa: E402
 from app.main import app, gestor  # noqa: E402
 
 cliente = TestClient(app)
@@ -95,34 +94,6 @@ def _sobel_ref(m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return (c + 2 * f + i) - (a + 2 * d + g), (g + 2 * h + i) - (a + 2 * b + c)
 
 
-def _kuwahara_ref(m: np.ndarray, radio: int) -> np.ndarray:
-    pad = np.pad(m.astype(np.float64), ((radio, radio), (radio, radio), (0, 0)), mode="edge")
-    alto, ancho, _ = m.shape
-    medias, varianzas = [], []
-    for y0, y1, x0, x1 in ((-radio, 0, -radio, 0), (-radio, 0, 0, radio),
-                           (0, radio, -radio, 0), (0, radio, 0, radio)):
-        rgb = np.zeros_like(m, dtype=np.float64)
-        suma_l = np.zeros((alto, ancho), dtype=np.float64)
-        suma_l2 = np.zeros_like(suma_l)
-        for dy in range(y0, y1 + 1):
-            for dx in range(x0, x1 + 1):
-                pix = pad[radio + dy:radio + dy + alto, radio + dx:radio + dx + ancho]
-                rgb += pix
-                lum = _luminancia_ref(pix)
-                suma_l += lum
-                suma_l2 += lum * lum
-        n = (radio + 1) ** 2
-        medias.append(rgb / n)
-        media_l = suma_l / n
-        varianzas.append(suma_l2 / n - media_l * media_l)
-    escogido = np.argmin(np.stack(varianzas), axis=0)
-    salida = np.zeros_like(m, dtype=np.float64)
-    for q, media in enumerate(medias):
-        mascara = escogido == q
-        salida[mascara] = media[mascara]
-    return np.floor(np.clip(salida, 0, 255) + 0.5)
-
-
 def _gauss_ref(s: float) -> np.ndarray:
     radio = min(int(np.ceil(3 * s)), 24)
     x = np.arange(-radio, radio + 1, dtype=np.float64)
@@ -138,71 +109,6 @@ def _desenfoque_ref(m: np.ndarray, s: float) -> np.ndarray:
     horizontal = sum(w[i] * p[:, i:i + ancho] for i in range(len(w)))
     p = np.pad(horizontal, ((radio, radio), (0, 0), (0, 0)), mode="edge")
     return sum(w[i] * p[i:i + h] for i in range(len(w)))
-
-
-def _letras_ups_ref(m: np.ndarray, parametro: float) -> np.ndarray:
-    """Referencia float64 por píxel del pipeline letras_sombra + desenfoques + composición."""
-    alto, ancho, _ = m.shape
-    alto_texto = int(parametro * min(ancho, alto))
-    letras = mascara_letras(alto_texto)
-    while letras.shape[1] > 0.9 * ancho and alto_texto > 1:
-        alto_texto = max(1, int(alto_texto * (0.9 * ancho / letras.shape[1])))
-        letras = mascara_letras(alto_texto)
-    lh, lw = letras.shape
-    margen = max(8, min(ancho, alto) // 40)
-    if parametro < 0.3:
-        lx, ly = ancho - lw - margen, alto - lh - margen
-    else:
-        lx, ly = (ancho - lw) // 2, (alto - lh) // 2
-    prof = max(3, int(0.16 * lh))
-    paso = max(5, min(ancho, alto) // 70)
-    yy, xx = np.indices((alto, ancho), dtype=np.int32)
-
-    def alfa_en(x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        mx, my = x - lx, y - ly
-        valido = (mx >= 0) & (my >= 0) & (mx < lw) & (my < lh)
-        alfa = np.zeros((alto, ancho), dtype=np.float64)
-        alfa[valido] = letras[my[valido], mx[valido]]
-        return alfa
-
-    desp_x, desp_y = int(prof * 1.6), int(prof * 1.4)
-    sombra = np.repeat(alfa_en(xx - desp_x, yy - desp_y)[..., None], 3, axis=2)
-    sombra = _desenfoque_ref(sombra, max(2.0, prof * 0.6))
-
-    lum = _luminancia_ref(m) / 255.0
-    u, v = (xx + yy) / np.sqrt(2.0), (yy - xx) / np.sqrt(2.0)
-    du = 2.0 * (u / paso - np.floor(u / paso) - 0.5)
-    dv = 2.0 * (v / paso - np.floor(v / paso) - 0.5)
-    puntos = np.hypot(du, dv) < np.sqrt(lum) * 1.1
-    azul = np.array(AZUL_UPS, dtype=np.float64)
-    dorado = np.array(DORADO_UPS, dtype=np.float64)
-    fondo = np.where(puntos[..., None], azul + (255.0 - azul) * 0.55, azul * 0.8)
-    if parametro < 0.3:  # modo sello: la foto original de fondo
-        fondo = m.astype(np.float64)
-    fondo *= 1.0 - 0.55 * sombra / 255.0
-
-    extrusion = np.zeros((alto, ancho, 3), dtype=np.float64)
-    cubierto = np.zeros((alto, ancho), dtype=bool)
-    for k in range(1, prof + 1):
-        sx = np.rint(xx - 0.75 * k).astype(np.int32)
-        sy = np.rint(yy - 0.66 * k).astype(np.int32)
-        alfa_lateral = alfa_en(sx, sy)
-        nuevo = (alfa_lateral > 127) & ~cubierto
-        lateral = (dorado * (1.0 - k / prof) + azul * (k / prof)) * (0.55 + 0.6 * lum[..., None])
-        extrusion[nuevo] = lateral[nuevo]
-        cubierto |= nuevo
-    resultado = np.where(cubierto[..., None], extrusion, fondo)
-
-    alfa_propio_byte = alfa_en(xx, yy)
-    alfa_propio = alfa_propio_byte / 255.0
-    resultado = resultado * (1.0 - alfa_propio[..., None]) + (m * 1.05 + 12.0) * alfa_propio[..., None]
-    max_alfa = np.zeros((alto, ancho), dtype=np.float64)
-    for dy in range(-2, 3):
-        for dx in range(-2, 3):
-            max_alfa = np.maximum(max_alfa, alfa_en(xx + dx, yy + dy))
-    borde = np.maximum(0.0, max_alfa - alfa_propio_byte) / 255.0
-    resultado = resultado * (1.0 - borde[..., None]) + dorado * borde[..., None]
-    return np.floor(np.clip(resultado, 0.0, 255.0) + 0.5).astype(np.uint8)
 
 
 def _hash_grano(alto: int, ancho: int) -> np.ndarray:
@@ -251,6 +157,106 @@ def _bilateral_ref(m: np.ndarray) -> np.ndarray:
     return np.floor(np.clip(suma / total[..., None], 0, 255) + 0.5).astype(np.uint8)
 
 
+def _hash01_ref(x, y, semilla: int):
+    """Hash uint32 idéntico al de los kernels CUDA, incluido el desbordamiento."""
+    mask = np.uint64(0xFFFFFFFF)
+    x = np.asarray(x, dtype=np.int64).astype(np.uint64)
+    y = np.asarray(y, dtype=np.int64).astype(np.uint64)
+    h = (x * np.uint64(374761393) + y * np.uint64(668265263)
+         + np.uint64(semilla) * np.uint64(2246822519)) & mask
+    h = (((h ^ (h >> np.uint64(13))) * np.uint64(1274126177)) & mask)
+    h ^= h >> np.uint64(16)
+    return (h & np.uint64(0xFFFFFF)).astype(np.float64) / 16777216.0
+
+
+def _acuarela_ref(m: np.ndarray, iteraciones: int) -> np.ndarray:
+    suave = m.copy()
+    for _ in range(iteraciones):
+        suave = _bilateral_ref(suave)
+    gx, gy = _sobel_ref(suave)
+    e = np.hypot(gx, gy) / 255.0
+    x = suave.astype(np.float64) / 255.0
+    x *= (1.0 - 0.5 * np.minimum(1.0, 2.0 * e))[..., None]
+    x = 1.0 - (1.0 - x) * 0.85
+    alto, ancho, _ = m.shape
+    yy, xx = np.indices((alto, ancho), dtype=np.float64)
+    fx, fy = xx / 7.0, yy / 7.0
+    cx, cy = np.floor(fx).astype(np.int64), np.floor(fy).astype(np.int64)
+    tx, ty = fx - cx, fy - cy
+    tx, ty = tx * tx * (3.0 - 2.0 * tx), ty * ty * (3.0 - 2.0 * ty)
+    n00, n10 = _hash01_ref(cx, cy, 77), _hash01_ref(cx + 1, cy, 77)
+    n01, n11 = _hash01_ref(cx, cy + 1, 77), _hash01_ref(cx + 1, cy + 1, 77)
+    ruido = ((n00 * (1.0 - tx) + n10 * tx) * (1.0 - ty)
+             + (n01 * (1.0 - tx) + n11 * tx) * ty)
+    x *= (1.0 + 0.16 * (ruido - 0.5))[..., None]
+    return np.floor(np.clip(x * 255.0, 0, 255) + 0.5).astype(np.uint8)
+
+
+def _graduacion_ups_ref(m: np.ndarray, densidad: float) -> np.ndarray:
+    alto, ancho, _ = m.shape
+    escala = min(ancho, alto)
+    azul = np.array((0.0, 32.0, 91.0))
+    dorado = np.array((242.0, 169.0, 0.0))
+    blanco = np.full(3, 255.0)
+    yy, xx = np.indices((alto, ancho), dtype=np.float64)
+    lum = _luminancia_ref(m) / 255.0
+    res = 0.8 * m.astype(np.float64) + 0.2 * (
+        azul * (1.0 - lum[..., None]) + dorado * lum[..., None])
+
+    for capa in range(3):
+        tam = max(3.0, escala / (40.0 if capa == 0 else 16.0 if capa == 1 else 7.0))
+        suav = 1.0 if capa == 0 else 2.0 if capa == 1 else tam * 0.35
+        prob = min(0.9, (0.40 if capa == 0 else 0.30 if capa == 1 else 0.14) * densidad)
+        celda = tam * 3.0
+        cx, cy = np.floor(xx / celda).astype(np.int64), np.floor(yy / celda).astype(np.int64)
+        semilla = 2026 + 101 * capa
+        for oy in (-1, 0, 1):
+            for ox in (-1, 0, 1):
+                i, j = cx + ox, cy + oy
+                presente = _hash01_ref(i, j, semilla) < prob
+                centro_x = (i + 0.2 + 0.6 * _hash01_ref(i, j, semilla + 1)) * celda
+                centro_y = (j + 0.2 + 0.6 * _hash01_ref(i, j, semilla + 2)) * celda
+                k = _hash01_ref(i, j, semilla + 4)
+                birrete = (capa < 2) & (k >= 0.80)
+                h_ang = _hash01_ref(i, j, semilla + 3)
+                angulo = np.where(birrete, (h_ang - 0.5) * 0.8727, h_ang * np.pi)
+                dx, dy = xx - centro_x, yy - centro_y
+                u = dx * np.cos(angulo) + dy * np.sin(angulo)
+                v = -dx * np.sin(angulo) + dy * np.cos(angulo)
+                if capa == 2:
+                    sdf = np.hypot(u, v) - tam * 0.45
+                else:
+                    caja_x, caja_y = np.abs(u) - tam * 0.5, np.abs(v) - tam * 0.2
+                    caja = (np.hypot(np.maximum(caja_x, 0), np.maximum(caja_y, 0))
+                            + np.minimum(np.maximum(caja_x, caja_y), 0))
+                    circulo = np.hypot(u, v) - tam * 0.32
+                    tb = tam * 1.8
+                    tapa = (np.abs(u) + 2.0 * np.abs(v) - tb * 0.6) * 0.4472136
+                    base_x, base_y = np.abs(u) - tb * 0.28, np.abs(v - tb * 0.22) - tb * 0.14
+                    base = (np.hypot(np.maximum(base_x, 0), np.maximum(base_y, 0))
+                            + np.minimum(np.maximum(base_x, base_y), 0))
+                    sdf = np.where(k < 0.45, caja, np.where(k < 0.80, circulo, np.minimum(tapa, base)))
+                a = np.clip(0.5 - sdf / suav, 0, 1)
+                if capa == 2:
+                    a *= 0.45
+                a *= presente
+
+                c = _hash01_ref(i, j, semilla + 5)
+                color_n = np.where((c < 0.55)[..., None], dorado * 1.05,
+                                   np.where((c < 0.80)[..., None], azul + 40.0, blanco))
+                brillo = 0.85 + 0.3 * _hash01_ref(i, j, semilla + 6)
+                color_n *= brillo[..., None]
+                color = np.where(birrete[..., None], azul + 30.0, color_n)
+                tb = tam * 1.8
+                bu, bv = u - tb * 0.5, v - tb * 0.45
+                borla = presente & birrete & (((np.abs(bu) <= tb * 0.04) & (v >= 0) & (v <= tb * 0.45))
+                                              | (bu * bu + bv * bv <= tb * tb * 0.0049))
+                color = np.where(borla[..., None], dorado, color)
+                a = np.where(borla, 1.0, a)
+                res = res * (1.0 - a[..., None]) + color * a[..., None]
+    return np.floor(np.clip(res, 0, 255) + 0.5).astype(np.uint8)
+
+
 def _comic_ref(m: np.ndarray, iteraciones: int) -> np.ndarray:
     suave = m.copy()
     for _ in range(iteraciones):
@@ -290,10 +296,10 @@ def _assert_porcentaje_cercano(gpu: np.ndarray, ref: np.ndarray, tolerancia: int
     assert cerca.mean() >= porcentaje
 
 
-def test_oleo_equivalencia_con_numpy(motor):
+def test_acuarela_equivalencia_con_numpy(motor):
     m, _ = imagen(53, 41)
-    gpu, _ = motor.procesar(m, "oleo", "medio")
-    _assert_porcentaje_cercano(gpu, _kuwahara_ref(m, 5), 1, 0.999)
+    gpu, _ = motor.procesar(m, "acuarela", "medio")
+    _assert_porcentaje_cercano(gpu, _acuarela_ref(m, 3), 2, 0.99)
 
 
 def test_pelicula_equivalencia_con_numpy(motor):
@@ -314,16 +320,14 @@ def test_neon_equivalencia_con_numpy(motor):
     _assert_porcentaje_cercano(gpu, _neon_ref(m, 2.5), 2, 0.995)
 
 
-@pytest.mark.parametrize("nivel", ("bajo", "medio", "alto"))
-def test_letras_ups_equivalencia_con_numpy(motor, nivel):
-    m, _ = imagen()
-    gpu, _ = motor.procesar(m, "ups", nivel)
-    parametro = FILTROS["ups"].niveles[nivel]
-    _assert_porcentaje_cercano(gpu, _letras_ups_ref(m, parametro), 2, 0.99)
+def test_graduacion_ups_equivalencia_con_numpy(motor):
+    m, _ = imagen(53, 41)
+    gpu, _ = motor.procesar(m, "ups", "medio")
+    _assert_porcentaje_cercano(gpu, _graduacion_ups_ref(m, 1.0), 2, 0.99)
 
 
 @pytest.mark.parametrize("filtro,lanzamientos", [
-    ("oleo", 1), ("pelicula", 4), ("neon", 4), ("comic", 3), ("ups", 4),
+    ("acuarela", 4), ("pelicula", 4), ("neon", 4), ("comic", 3), ("ups", 1),
 ])
 def test_metricas_cuentan_lanzamientos(filtro, lanzamientos):
     _, datos = imagen(33, 25)
@@ -333,7 +337,7 @@ def test_metricas_cuentan_lanzamientos(filtro, lanzamientos):
 
 
 @pytest.mark.parametrize("campos,codigo,error", [
-    ({"filtro": "acuarela"}, 422, "filtro_no_permitido"),
+    ({"filtro": "inexistente"}, 422, "filtro_no_permitido"),
     ({"filtro": "media", "nivel": "extremo"}, 422, "nivel_no_permitido"),
 ])
 def test_parametros_no_permitidos(campos, codigo, error):
