@@ -61,6 +61,8 @@
     <button class="primario" id="aplicar" disabled>Aplicar</button>
     <button class="secundario" id="rafaga" disabled>Ráfaga: 20 solicitudes a la vez</button>
     <button class="secundario" id="iniciarCamara">Cámara en vivo</button>
+    <button class="secundario" id="iniciarVideo">Probar con un video</button>
+    <input type="file" id="archivoVideo" accept="video/*" hidden>
     <button class="secundario" id="detenerCamara" hidden>Detener cámara</button>
     <div class="mensaje" id="mensaje"></div>
   </section>
@@ -219,18 +221,53 @@ function detenerCamara() {
   if (urlCuadro) { URL.revokeObjectURL(urlCuadro); urlCuadro = null; }
   $("salidaCamara").removeAttribute("src");
   $("videoCamara").srcObject = null;
+  if (urlVideo) {  // fuente de video de archivo
+    $("videoCamara").pause(); $("videoCamara").removeAttribute("src"); $("videoCamara").load();
+    URL.revokeObjectURL(urlVideo); urlVideo = null;
+  }
+  $("iniciarVideo").hidden = false;
   $("panelCamara").style.display = "none";
   $("iniciarCamara").hidden = false; $("detenerCamara").hidden = true;
   $("estadoCamara").textContent = "Cámara detenida.";
 }
 
+let urlVideo = null;
+let ultimaMetrica = "esperando métricas…";
+
+// La fuente puede ser la webcam o un video de archivo: el resto del flujo (canvas -> WS -> GPU) es igual.
 $("iniciarCamara").onclick = async () => {
   try {
     streamCamara = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     $("videoCamara").srcObject = streamCamara;
     await $("videoCamara").play();
+    abrirSocketCamara();
+  } catch (err) {
+    detenerCamara(); $("estadoCamara").textContent = `No se pudo iniciar la cámara: ${err.message}`;
     $("panelCamara").style.display = "block";
-    $("iniciarCamara").hidden = true; $("detenerCamara").hidden = false;
+  }
+};
+
+$("iniciarVideo").onclick = () => $("archivoVideo").click();
+$("archivoVideo").onchange = async () => {
+  const archivo = $("archivoVideo").files[0];
+  $("archivoVideo").value = "";
+  if (!archivo) return;
+  try {
+    urlVideo = URL.createObjectURL(archivo);
+    const video = $("videoCamara");
+    video.src = urlVideo; video.loop = true;
+    await video.play();
+    abrirSocketCamara();
+  } catch (err) {
+    detenerCamara(); $("estadoCamara").textContent = `No se pudo abrir el video: ${err.message}`;
+    $("panelCamara").style.display = "block";
+  }
+};
+
+function abrirSocketCamara() {
+  {
+    $("panelCamara").style.display = "block";
+    $("iniciarCamara").hidden = true; $("iniciarVideo").hidden = true; $("detenerCamara").hidden = false;
     const protocolo = location.protocol === "https:" ? "wss:" : "ws:";
     socketCamara = new WebSocket(`${protocolo}//${location.host}/api/v1/camara?filtro=${encodeURIComponent(filtro)}&nivel=${encodeURIComponent(nivel)}`);
     socketCamara.binaryType = "blob";
@@ -240,7 +277,7 @@ $("iniciarCamara").onclick = async () => {
         let d = {};
         try { d = JSON.parse(evento.data); } catch {}
         if (d.tipo === "metricas") {
-          $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · kernel ${d.kernel_ms_medio.toFixed(2)} ms · descartados ${d.descartados}`;
+          ultimaMetrica = `kernel ${d.kernel_ms_medio.toFixed(2)} ms · descartados ${d.descartados}`;
         } else if (d.tipo === "ocupado" || d.tipo === "error") {
           $("estadoCamara").textContent = d.tipo === "ocupado" ? "GPU ocupada; cuadro descartado." : d.mensaje;
           rafagaCamara = false; setTimeout(enviarCuadro, 50);
@@ -252,19 +289,16 @@ $("iniciarCamara").onclick = async () => {
       const ahora = performance.now();
       if (ultimoCuadro) fpsCamara = 1000 / (ahora - ultimoCuadro);
       ultimoCuadro = ahora; rafagaCamara = false;
-      $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · esperando métricas…`;
+      $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · ${ultimaMetrica}`;
       enviarCuadro();
     };
     socketCamara.onclose = (evento) => {
-      if (streamCamara) detenerCamara();
+      if (streamCamara || urlVideo) detenerCamara();
       $("estadoCamara").textContent = evento.reason || `Cámara cerrada (${evento.code}).`;
     };
     socketCamara.onerror = () => { $("estadoCamara").textContent = "No se pudo conectar con la cámara GPU."; };
-  } catch (err) {
-    detenerCamara(); $("estadoCamara").textContent = `No se pudo iniciar la cámara: ${err.message}`;
-    $("panelCamara").style.display = "block";
   }
-};
+}
 
 $("detenerCamara").onclick = detenerCamara;
 
