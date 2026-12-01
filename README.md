@@ -32,13 +32,17 @@ otro filtro.
 | `media` | Suave | `convolucion_rgb` | Promedio k×k por canal | k = 3 / 7 / 15 |
 | `nitidez` | Nítido | `convolucion_rgb` | Centro 1+4a, vecinos −a | a = 0.5 / 1 / 2 |
 | `laplaciano` | Contornos | `laplaciano_gris` | \|Laplaciano 3×3\| de la luminancia | ganancia 1 / 2 / 4 |
-| `sobel` | Bordes | `sobel` | Magnitud del gradiente de Sobel | ganancia 0.5 / 1 / 2 |
-| `relieve` | Relieve | `convolucion_rgb` | Emboss diagonal sobre el color | s = 0.5 / 1 / 2 |
 | `ups` | Efecto UPS | `efecto_ups` | Duotono azul/amarillo UPS, viñeta y sello "UPS" compuesto en la GPU | intensidad 0.5 / 0.8 / 1 |
+| `oleo` | Óleo | `oleo_kuwahara` | Media del cuadrante con menor varianza (Kuwahara) | radio = 3 / 5 / 7 |
+| `pelicula` | Película | `pelicula` | Curva cálida, halación, viñeta y grano | intensidad = 0.5 / 0.8 / 1.0 |
+| `comic` | Cómic | `comic` | Bilateral iterado, posterizado y líneas Sobel | iteraciones = 1 / 2 / 3 |
+| `neon` | Neón | `neon` | Bordes Sobel coloreados por dirección y brillo difuso | ganancia = 1.5 / 2.5 / 4.0 |
 
 Las máscaras de `convolucion_rgb` van a **memoria constante** (`__constant__ float c_mascara[15*15]`):
 todos los hilos de un warp leen el mismo coeficiente a la vez. Kernels en
 [`servicio_gpu/app/kernels/filtros.cu`](servicio_gpu/app/kernels/filtros.cu).
+Óleo reutiliza la región de cada bloque y su halo en **memoria compartida**. Película, Cómic y Neón
+son pipelines de varios kernels; sus etapas se incluyen en el tiempo total de kernel.
 
 ## Contrato de la API (para WebFlux)
 
