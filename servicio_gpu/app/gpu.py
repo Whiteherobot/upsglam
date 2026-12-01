@@ -87,7 +87,7 @@ class MotorGPU:
         self.kernels = {n: self.modulo.get_function(n) for n in (
             "convolucion_rgb", "laplaciano_gris", "acuarela_compone", "graduacion_ups",
             "desenfoque_h", "desenfoque_v", "pelicula_luces", "pelicula_compone",
-            "bilateral_rgb", "bilateral_compartida", "comic_compone", "neon_bordes", "neon_compone")}
+            "bilateral_compartida", "glitch_vhs", "neon_bordes", "neon_compone")}
         self.c_mascara, _ = self.modulo.get_global("c_mascara")
         self.c_gauss, _ = self.modulo.get_global("c_gauss")
 
@@ -136,10 +136,6 @@ class MotorGPU:
             temporales.extend((d_color, d_temporal, d_glow))
             s = max(2.0, 6.0 * min(ancho, alto) / 512.0)
             pesos_gauss, radio_gauss = _pesos_gauss(s)
-        elif f.kernel == "comic":
-            d_temporal_a = cuda.mem_alloc(imagen.nbytes)
-            d_temporal_b = cuda.mem_alloc(imagen.nbytes)
-            temporales.extend((d_temporal_a, d_temporal_b))
         elif f.kernel == "acuarela":
             d_temporal_a = cuda.mem_alloc(imagen.nbytes)
             d_temporal_b = cuda.mem_alloc(imagen.nbytes)
@@ -198,15 +194,11 @@ class MotorGPU:
                                                  np.float32(parametro), np.uint32(1234),
                                                  block=BLOQUE, grid=grid)
                 lanzamientos = 4
-            elif f.kernel == "comic":
-                entrada_iter = d_entrada
-                for i in range(int(parametro)):
-                    salida_iter = d_temporal_a if i % 2 == 0 else d_temporal_b
-                    self.kernels["bilateral_rgb"](entrada_iter, salida_iter, *dims,
-                                                  block=BLOQUE, grid=grid)
-                    entrada_iter = salida_iter
-                self.kernels["comic_compone"](entrada_iter, d_salida, *dims, block=BLOQUE, grid=grid)
-                lanzamientos = int(parametro) + 1
+            elif f.kernel == "glitch_vhs":
+                self.kernels[f.kernel](
+                    d_entrada, d_salida, *dims, np.float32(parametro),
+                    np.int32(min(ancho, alto)), np.uint32(1985), block=BLOQUE, grid=grid)
+                lanzamientos = 1
             elif f.kernel == "neon":
                 self.kernels["neon_bordes"](d_entrada, d_color, *dims, np.float32(parametro),
                                             block=BLOQUE, grid=grid)

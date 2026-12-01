@@ -151,36 +151,7 @@ __global__ void pelicula_compone(const unsigned char *entrada, const float *halo
     }
 }
 
-// Cada hilo realiza el filtro bilateral de radio 4 (9x9), normalizando los pesos de RGB.
-__global__ void bilateral_rgb(const unsigned char *entrada, unsigned char *salida,
-                              int ancho, int alto) {
-    int x = blockIdx.x * blockDim.x + threadIdx.x;
-    int y = blockIdx.y * blockDim.y + threadIdx.y;
-    if (x >= ancho || y >= alto) return;
-    const unsigned char *centro = entrada + 3 * (y * ancho + x);
-    float suma[3] = {0.0f, 0.0f, 0.0f}, peso_total = 0.0f;
-    for (int dy = -4; dy <= 4; dy++) {
-        int yy = limitar(y + dy, 0, alto - 1);
-        for (int dx = -4; dx <= 4; dx++) {
-            int xx = limitar(x + dx, 0, ancho - 1);
-            const unsigned char *p = entrada + 3 * (yy * ancho + xx);
-            float dr = (float)p[0] - centro[0], dg = (float)p[1] - centro[1];
-            float db = (float)p[2] - centro[2];
-            float ds = (float)(dx * dx + dy * dy);
-            float rango = dr * dr + dg * dg + db * db;
-            float peso = expf(-ds / 18.0f - rango / 1800.0f);
-            peso_total += peso;
-            suma[0] += peso * p[0]; suma[1] += peso * p[1]; suma[2] += peso * p[2];
-        }
-    }
-    unsigned char *q = salida + 3 * (y * ancho + x);
-    q[0] = a_byte(suma[0] / peso_total);
-    q[1] = a_byte(suma[1] / peso_total);
-    q[2] = a_byte(suma[2] / peso_total);
-}
-
-// Cada píxel se lee 81 veces con bilateral_rgb; el tile carga una vez por bloque
-// esos píxeles desde memoria global y reutiliza el halo desde memoria compartida.
+// Cada hilo reutiliza el tile del bloque y su halo desde memoria compartida.
 __global__ void bilateral_compartida(const unsigned char *entrada, unsigned char *salida,
                                      int ancho, int alto) {
     __shared__ unsigned char tile[24 * 24 * 3];
@@ -228,7 +199,82 @@ __device__ __forceinline__ float hash01(int x, int y, unsigned int semilla) {
     return (hash & 0xFFFFFFu) / 16777216.0f;
 }
 
-// Un hilo calcula un píxel; cada pasada bilateral redondea a uint8 como en bilateral_rgb.
+// Un hilo compone un píxel con defectos deterministas de cinta VHS.
+__global__ void glitch_vhs(const unsigned char *entrada, unsigned char *salida,
+                           int ancho, int alto, float intensidad, int escala,
+                           unsigned int semilla) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= ancho || y >= alto) return;
+
+    float e = (float)escala / 512.0f;
+    int hb = max(4, escala / 40);
+    int b = y / hb;
+    int dx_banda = 0;
+    if (hash01(b, 0, semilla) < 0.22f * intensidad) {
+        float desplazamiento = (hash01(b, 1, semilla) - 0.5f)
+                             * 0.12f * ancho * intensidad;
+        dx_banda = (int)roundf(desplazamiento);
+    }
+    float xs = x + dx_banda
+             + sinf(y * 0.045f / e + hash01(0, 0, semilla) * 6.283f)
+             * 2.5f * e * intensidad;
+
+    int bl = max(8, escala / 24);
+    int bx = x / bl, by = y / bl;
+    bool bloque = hash01(bx, by, semilla + 7u) < 0.05f * intensidad;
+    int ys = y;
+    if (bloque) {
+        xs += (int)((hash01(bx, by, semilla + 8u) - 0.5f) * 4.0f * bl);
+        ys += (int)((hash01(bx, by, semilla + 9u) - 0.5f) * 2.0f * bl);
+    }
+
+    int divisor = max(1, hb / 2);
+    int off = (int)roundf((3.0f + 4.0f * hash01(y / divisor, 2, semilla))
+                          * e * intensidad);
+    int sy = limitar(ys, 0, alto - 1);
+    int xr = limitar((int)(xs + off), 0, ancho - 1);
+    int xg = limitar((int)xs, 0, ancho - 1);
+    int xb = limitar((int)(xs - off), 0, ancho - 1);
+    const unsigned char *pr = entrada + 3 * (sy * ancho + xr);
+    const unsigned char *pg = entrada + 3 * (sy * ancho + xg);
+    const unsigned char *pb = entrada + 3 * (sy * ancho + xb);
+    float r_centro = pr[0], g_centro = pg[1], b_centro = pb[2];
+    float y_centro = 0.299f * r_centro + 0.587f * g_centro + 0.114f * b_centro;
+    float suma_u = 0.0f, suma_v = 0.0f;
+    for (int dx = -4; dx <= 4; dx++) {
+        int rx = limitar((int)(xs + dx + off), 0, ancho - 1);
+        int gx = limitar((int)(xs + dx), 0, ancho - 1);
+        int bx_muestra = limitar((int)(xs + dx - off), 0, ancho - 1);
+        const unsigned char *r_muestra = entrada + 3 * (sy * ancho + rx);
+        const unsigned char *g_muestra = entrada + 3 * (sy * ancho + gx);
+        const unsigned char *b_muestra = entrada + 3 * (sy * ancho + bx_muestra);
+        float r = r_muestra[0], g = g_muestra[1], b_val = b_muestra[2];
+        float lum = 0.299f * r + 0.587f * g + 0.114f * b_val;
+        suma_u += b_val - lum;
+        suma_v += r - lum;
+    }
+    float u = suma_u / 9.0f, v = suma_v / 9.0f;
+    float res[3];
+    res[0] = y_centro + v;
+    res[2] = y_centro + u;
+    res[1] = (y_centro - 0.299f * res[0] - 0.114f * res[2]) / 0.587f;
+
+    if (hash01(y / 2, 3, semilla) < 0.015f * intensidad) {
+        float blanco = 255.0f * hash01(x, y, semilla + 4u);
+        for (int c = 0; c < 3; c++) res[c] = 0.5f * res[c] + 0.5f * blanco;
+    }
+    int periodo = max(2, escala / 256);
+    if (y % periodo == 0)
+        for (int c = 0; c < 3; c++) res[c] *= 0.72f;
+    if (bloque)
+        for (int c = 0; c < 3; c++) res[c] = ((int)(res[c] / 64.0f)) * 64.0f + 32.0f;
+
+    unsigned char *q = salida + 3 * (y * ancho + x);
+    q[0] = a_byte(res[0]); q[1] = a_byte(res[1]); q[2] = a_byte(res[2]);
+}
+
+// Un hilo compone un píxel a partir de las iteraciones de bilateral compartido.
 __global__ void acuarela_compone(const unsigned char *suave, unsigned char *salida,
                                  int ancho, int alto, unsigned int semilla) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -354,26 +400,6 @@ __global__ void graduacion_ups(const unsigned char *entrada, unsigned char *sali
     }
     unsigned char *q = salida + 3 * (y * ancho + x);
     q[0] = a_byte(res[0]); q[1] = a_byte(res[1]); q[2] = a_byte(res[2]);
-}
-
-// Un hilo umbraliza Sobel o posteriza los tres canales del píxel suavizado.
-__global__ void comic_compone(const unsigned char *suave, unsigned char *salida,
-                              int ancho, int alto) {
-    int x = blockIdx.x * blockDim.x + threadIdx.x;
-    int y = blockIdx.y * blockDim.y + threadIdx.y;
-    if (x >= ancho || y >= alto) return;
-    float gx, gy;
-    gradiente_sobel(suave, x, y, ancho, alto, &gx, &gy);
-    unsigned char *q = salida + 3 * (y * ancho + x);
-    if (sqrtf(gx * gx + gy * gy) > 120.0f) {
-        q[0] = 20; q[1] = 20; q[2] = 20;
-    } else {
-        const unsigned char *p = suave + 3 * (y * ancho + x);
-        for (int c = 0; c < 3; c++) {
-            int v = (p[c] / 43) * 43 + 21;
-            q[c] = (unsigned char)(v > 255 ? 255 : v);
-        }
-    }
 }
 
 // Cada hilo transforma el gradiente de su píxel a un color HSV según su dirección.
