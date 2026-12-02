@@ -18,7 +18,7 @@ App Flutter ──> Backend WebFlux (Supabase: auth, Postgres, Storage) ──> 
 | Docker con GPU + Compose + `.env.example` | Listo |
 | Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (17) |
 | Script k6 (calentamiento + bajo/medio/alto/estrés) | Listo, falta correr la campaña completa |
-| Backend WebFlux + Supabase | Pendiente |
+| Backend WebFlux + Supabase | Listo: rutas del reparto, RLS, Storage, 18 pruebas y servicio en el compose (ver [backend/](backend/)). Falta `POST /vistas-previas` (espera el endpoint del GPU) |
 | App Flutter + APK | Pendiente (maqueta de 19 pantallas lista) |
 
 ## Filtros
@@ -81,11 +81,15 @@ de acumular esperas sin límite.
 Con Docker (necesita NVIDIA Container Toolkit):
 
 ```bash
-cp .env.example .env
+cp .env.example .env                      # servicio GPU
+cp backend/.env.example backend/.env      # backend: completar las claves (se piden a Jordy)
 docker compose up --build
-# http://localhost:8000      -> página de demo
-# http://localhost:8000/docs -> Swagger
+# http://localhost:8000      -> página de demo del GPU
+# http://localhost:8000/docs -> Swagger del GPU
+# http://localhost:8080/api/salud -> backend (GPU + base de datos)
 ```
+
+Detalles del backend y de Supabase: [backend/README.md](backend/README.md) y [supabase/README.md](supabase/README.md).
 
 Sin Docker (CUDA Toolkit y PyCUDA instalados):
 
