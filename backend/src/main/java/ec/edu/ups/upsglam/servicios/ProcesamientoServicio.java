@@ -15,6 +15,7 @@ import ec.edu.ups.upsglam.modelos.Procesamiento;
 import ec.edu.ups.upsglam.repositorios.ProcesamientoRepositorio;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import tools.jackson.databind.JsonNode;
 
 @Service
 public class ProcesamientoServicio {
@@ -52,6 +53,11 @@ public class ProcesamientoServicio {
                     .then(repositorio.guardarCompletada(id, usuario, filtro, nivel, resultado.vista(), ruta))
                     .then(detalle(id, usuario));
         });
+    }
+
+    /** Las vistas previas del carrusel: no se guardan, solo se piden al GPU y se devuelven. */
+    public Mono<JsonNode> vistasPrevias(byte[] imagen) {
+        return gpu.vistasPrevias(imagen);
     }
 
     public Mono<Procesamiento> detalle(UUID id, UUID usuario) {

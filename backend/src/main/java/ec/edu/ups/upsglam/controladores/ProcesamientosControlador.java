@@ -17,6 +17,7 @@ import ec.edu.ups.upsglam.modelos.Procesamiento;
 import ec.edu.ups.upsglam.servicios.ProcesamientoServicio;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequestMapping("/api")
@@ -40,6 +41,12 @@ public class ProcesamientosControlador {
         return Archivos.bytes(imagen, MAX_BYTES)
                 .flatMap(bytes -> servicio.procesar(usuario, bytes, tipoImagen, filtro,
                         nivel == null || nivel.isBlank() ? "medio" : nivel));
+    }
+
+    /** Las 6 miniaturas del carrusel de filtros. El servicio GPU las genera; aquí solo se reenvían. */
+    @PostMapping(path = "/vistas-previas", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    Mono<JsonNode> vistasPrevias(@RequestPart("imagen") FilePart imagen) {
+        return Archivos.bytes(imagen, MAX_BYTES).flatMap(servicio::vistasPrevias);
     }
 
     @GetMapping("/procesamientos/{id}")

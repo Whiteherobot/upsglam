@@ -50,12 +50,7 @@ public class GpuServicio {
     /** Envía la foto y espera el resultado. Si el GPU se pasa de la espera máxima, se devuelve 504. */
     public Mono<Resultado> procesar(byte[] imagen, String filtro, String nivel) {
         MultipartBodyBuilder formulario = new MultipartBodyBuilder();
-        formulario.part("imagen", new ByteArrayResource(imagen) {
-            @Override
-            public String getFilename() {
-                return "foto";
-            }
-        });
+        formulario.part("imagen", nombrarArchivo(imagen));
         formulario.part("filtro", filtro);
         formulario.part("nivel", nivel);
 
@@ -77,6 +72,29 @@ public class GpuServicio {
                 .timeout(espera)
                 .flatMap(this::traerResultado)
                 .onErrorMap(this::traducir);
+    }
+
+    /**
+     * Las 6 vistas previas del carrusel de filtros. El servicio GPU las genera (POST /api/v1/vistas-previas,
+     * multipart "imagen") y devuelve [{"filtro": "ups", "imagen_base64": "..."}]; aquí solo se reenvían.
+     */
+    public Mono<JsonNode> vistasPrevias(byte[] imagen) {
+        MultipartBodyBuilder formulario = new MultipartBodyBuilder();
+        formulario.part("imagen", nombrarArchivo(imagen));
+        return gpu.post().uri("/api/v1/vistas-previas")
+                .body(BodyInserters.fromMultipartData(formulario.build()))
+                .retrieve().bodyToMono(JsonNode.class)
+                .timeout(espera)
+                .onErrorMap(this::traducir);
+    }
+
+    private ByteArrayResource nombrarArchivo(byte[] imagen) {
+        return new ByteArrayResource(imagen) {
+            @Override
+            public String getFilename() {
+                return "foto";
+            }
+        };
     }
 
     private Mono<Resultado> traerResultado(JsonNode vista) {
