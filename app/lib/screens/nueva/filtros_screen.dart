@@ -132,12 +132,10 @@ class FiltrosScreen extends ConsumerWidget {
               // Carrusel
               SizedBox(
                 height: 118,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _Carrusel(
+                  inicial: claves.indexOf(e.filtro),
                   itemCount: claves.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 14),
-                  itemBuilder: (_, i) => _Miniatura(
+                  itemBuilder: (i) => _Miniatura(
                     clave: claves[i],
                     foto: foto,
                     previa: previas[claves[i]],
@@ -178,6 +176,53 @@ class FiltrosScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Carrusel horizontal que abre centrado en el filtro elegido: al venir de la cámara
+/// con "Efecto UPS", ese filtro debe verse marcado y no quedar fuera de la pantalla.
+class _Carrusel extends StatefulWidget {
+  const _Carrusel({required this.inicial, required this.itemCount, required this.itemBuilder});
+
+  final int inicial;
+  final int itemCount;
+  final Widget Function(int) itemBuilder;
+
+  static const ancho = 80.0, separacion = 14.0, margen = 16.0;
+
+  @override
+  State<_Carrusel> createState() => _CarruselState();
+}
+
+class _CarruselState extends State<_Carrusel> {
+  ScrollController? _scroll;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scroll != null) return;
+    const paso = _Carrusel.ancho + _Carrusel.separacion;
+    final pantalla = MediaQuery.sizeOf(context).width;
+    final centro = _Carrusel.margen + widget.inicial * paso + _Carrusel.ancho / 2;
+    final maximo = 2 * _Carrusel.margen + widget.itemCount * paso - _Carrusel.separacion - pantalla;
+    _scroll = ScrollController(
+        initialScrollOffset: (centro - pantalla / 2).clamp(0.0, maximo < 0 ? 0.0 : maximo));
+  }
+
+  @override
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: _Carrusel.margen),
+        itemCount: widget.itemCount,
+        separatorBuilder: (_, _) => const SizedBox(width: _Carrusel.separacion),
+        itemBuilder: (_, i) => widget.itemBuilder(i),
+      );
 }
 
 class _Pastilla extends StatelessWidget {
