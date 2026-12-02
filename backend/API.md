@@ -12,6 +12,7 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 |---|---|---|
 | `GET /salud` | | **200** `{estado, gpu, cola, base_de_datos}`. **503** si falla el GPU o la base de datos |
 | `GET /filtros` | | Lista `[{clave, nombre, descripcion, niveles}]` |
+| `POST /vistas-previas` | `multipart`: `imagen` | Las miniaturas del carrusel de filtros, `[{"filtro": "ups", "imagen_base64": "…"}]`, una por filtro. No se guardan. Las genera el servicio GPU (`POST /api/v1/vistas-previas`, mismo contrato) y el backend solo las reenvía; mientras el GPU no tenga ese endpoint responde **502** `gpu_fallo` y la app usa su aproximación |
 | `POST /procesamientos` | `multipart`: `imagen`, `filtro`, `nivel` (por defecto `medio`) | **200** Procesamiento. Guarda original y resultado |
 | `GET /procesamientos/{id}` | | Procesamiento propio. **404** si no es tuyo |
 | `GET /me/historial` | | Mis últimos 100 procesamientos, del más nuevo al más viejo |

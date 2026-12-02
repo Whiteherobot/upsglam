@@ -9,6 +9,18 @@ GET {{base}}/salud
 GET {{base}}/filtros
 Authorization: Bearer {{token}}
 
+### Vistas previas del carrusel de filtros (necesita el endpoint del servicio GPU)
+POST {{base}}/vistas-previas
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=limite
+
+--limite
+Content-Disposition: form-data; name="imagen"; filename="foto.jpg"
+Content-Type: image/jpeg
+
+< ../pruebas/k6/foto.jpg
+--limite--
+
 ### Procesar una foto
 POST {{base}}/procesamientos
 Authorization: Bearer {{token}}
