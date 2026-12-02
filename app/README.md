@@ -36,7 +36,7 @@ el teléfono; "Guardar y probar" llama a `GET /api/salud`.
 
 ```bash
 flutter analyze          # sin avisos
-flutter test             # 43 pruebas: contrato con el backend, editor con Aplicar, publicar, comentarios en vivo, perfil
+flutter test             # 49 pruebas: contrato con el backend, cámara híbrida, editor con Aplicar, publicar, comentarios en vivo, perfil
 flutter build apk --release
 ```
 
@@ -54,6 +54,25 @@ lib/
   routes/        AppRoutes y GoRouter con redirección por sesión
   l10n/          textos en app_es.arb
 ```
+
+## Cámara en vivo (deslizar el feed a la derecha)
+
+Como las Historias de Instagram: cámara a pantalla completa, los filtros pasan por dentro del aro
+del disparador y tocar el del centro toma la foto. Es **híbrida**:
+
+1. La vista se tiñe al instante en el teléfono (`AppFiltros.aproximacion`), sin esperar a nadie.
+2. Cada 1,5 s un fotograma de 256 px va a `POST /api/vistas-previas` (WebFlux lo reenvía al GPU) y
+   las burbujas del carrusel pasan a ser **las reales del kernel**. Nunca hay dos en vuelo.
+3. Al disparar, la foto completa va al editor con el filtro ya enviado a `POST /procesamientos`.
+
+**Para Michael:** no hay que tocar la app. En cuanto `POST /api/v1/vistas-previas` del GPU responda
+`[{"filtro": "ups", "imagen_base64": "…"}]`, las burbujas cambian solas. Mientras responda error
+(hoy WebFlux devuelve 502 `gpu_fallo`), la app sigue con la aproximación y reintenta cada 10 s.
+Con el modo desarrollador activo, arriba a la derecha se ve `GPU · 38 ms` (vivo) o `Sin GPU · local`.
+Para pasar a la nube solo se cambia la URL en Configuración → Servidor.
+
+El simulador de iPhone no tiene cámara: ahí sale una imagen de prueba (franja "Sin cámara").
+La cámara real se prueba en un teléfono.
 
 ## Errores que la app distingue
 
@@ -83,7 +102,7 @@ Para usar el backend real: copiar `config/dev.json.example` a `config/dev.json`,
 | `POST /reportes` | Reportar publicación o perfil | La tabla `reportes` exige `publicacion_id`: reportar un perfil no cabe |
 | `POST` y `DELETE /bloqueos/{usuario}`, `GET /me/bloqueos` | Bloquear y lista de bloqueados | |
 | `DELETE /me` | Eliminar cuenta | |
-| `POST /vistas-previas` | Miniaturas reales del carrusel | De Michael; sin ella se usa una aproximación local |
+| `POST /vistas-previas` | Miniaturas reales del carrusel y de la cámara en vivo | De Michael; sin ella se usa una aproximación local |
 
 Campos que faltan en las respuestas: `publicacion_id` y `url_original` en Procesamiento (sin ellos el
 historial marca todo "Sin publicar" y "Antes" muestra el resultado), y `bloqueado` en Perfil.
