@@ -1,18 +1,22 @@
 package ec.edu.ups.upsglam.controladores;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import ec.edu.ups.upsglam.modelos.Actividad;
 import ec.edu.ups.upsglam.modelos.Perfil;
 import ec.edu.ups.upsglam.repositorios.ActividadRepositorio;
+import ec.edu.ups.upsglam.servicios.CuentaServicio;
 import ec.edu.ups.upsglam.servicios.PerfilServicio;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -26,10 +30,19 @@ public class CuentaControlador {
 
     private final PerfilServicio perfiles;
     private final ActividadRepositorio actividad;
+    private final CuentaServicio cuenta;
 
-    public CuentaControlador(PerfilServicio perfiles, ActividadRepositorio actividad) {
+    public CuentaControlador(PerfilServicio perfiles, ActividadRepositorio actividad, CuentaServicio cuenta) {
         this.perfiles = perfiles;
         this.actividad = actividad;
+        this.cuenta = cuenta;
+    }
+
+    /** Borra la cuenta, sus fotos, publicaciones, comentarios y likes. El token deja de servir al vencer. */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    Mono<Void> eliminarCuenta(@AuthenticationPrincipal Jwt jwt) {
+        return cuenta.eliminar(Sesion.usuarioId(jwt));
     }
 
     @GetMapping("/actividad")

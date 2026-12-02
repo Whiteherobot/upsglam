@@ -21,6 +21,16 @@ public class Clientes {
     }
 
     @Bean
+    @Qualifier("auth")
+    WebClient auth(WebClient.Builder constructor, Propiedades propiedades) {
+        String clave = propiedades.supabase().claveServicio();
+        return constructor.baseUrl(propiedades.supabase().url() + "/auth/v1")
+                .defaultHeader("apikey", clave)
+                .defaultHeader("Authorization", "Bearer " + clave)
+                .build();
+    }
+
+    @Bean
     @Qualifier("storage")
     WebClient storage(WebClient.Builder constructor, Propiedades propiedades) {
         String clave = propiedades.supabase().claveServicio();
