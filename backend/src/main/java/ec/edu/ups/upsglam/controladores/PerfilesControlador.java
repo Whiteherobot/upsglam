@@ -16,6 +16,7 @@ import ec.edu.ups.upsglam.errores.ErrorApi;
 import ec.edu.ups.upsglam.modelos.Perfil;
 import ec.edu.ups.upsglam.modelos.Publicacion;
 import ec.edu.ups.upsglam.repositorios.PerfilRepositorio;
+import ec.edu.ups.upsglam.servicios.ModeracionServicio;
 import ec.edu.ups.upsglam.servicios.PublicacionServicio;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -26,15 +27,19 @@ public class PerfilesControlador {
 
     private final PerfilRepositorio perfiles;
     private final PublicacionServicio publicaciones;
+    private final ModeracionServicio moderacion;
 
-    public PerfilesControlador(PerfilRepositorio perfiles, PublicacionServicio publicaciones) {
+    public PerfilesControlador(PerfilRepositorio perfiles, PublicacionServicio publicaciones,
+                               ModeracionServicio moderacion) {
         this.perfiles = perfiles;
         this.publicaciones = publicaciones;
+        this.moderacion = moderacion;
     }
 
     @GetMapping("/{id}")
-    Mono<Perfil> ver(@PathVariable UUID id) {
-        return existente(id);
+    Mono<Perfil> ver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return existente(id).flatMap(perfil -> moderacion.yoLoBloquee(Sesion.usuarioId(jwt), id)
+                .map(perfil::conBloqueado));
     }
 
     /** La grilla del perfil, de 20 en 20 con ?antes=<fecha ISO>. */

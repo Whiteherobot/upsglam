@@ -11,6 +11,7 @@ import ec.edu.ups.upsglam.errores.ErrorApi;
 import ec.edu.ups.upsglam.modelos.Comentario;
 import ec.edu.ups.upsglam.modelos.Publicacion;
 import ec.edu.ups.upsglam.repositorios.ComentarioRepositorio;
+import ec.edu.ups.upsglam.repositorios.ModeracionRepositorio;
 import ec.edu.ups.upsglam.repositorios.ProcesamientoRepositorio;
 import ec.edu.ups.upsglam.repositorios.PublicacionRepositorio;
 import reactor.core.publisher.Flux;
@@ -22,12 +23,14 @@ public class PublicacionServicio {
     private final PublicacionRepositorio publicaciones;
     private final ProcesamientoRepositorio procesamientos;
     private final ComentarioRepositorio comentarios;
+    private final ModeracionRepositorio moderacion;
 
     public PublicacionServicio(PublicacionRepositorio publicaciones, ProcesamientoRepositorio procesamientos,
-                               ComentarioRepositorio comentarios) {
+                               ComentarioRepositorio comentarios, ModeracionRepositorio moderacion) {
         this.publicaciones = publicaciones;
         this.procesamientos = procesamientos;
         this.comentarios = comentarios;
+        this.moderacion = moderacion;
     }
 
     /** Publica un procesamiento propio y ya terminado; no se vuelve a subir ninguna imagen. */
@@ -73,7 +76,7 @@ public class PublicacionServicio {
     }
 
     public Mono<Void> darLike(UUID yo, UUID id) {
-        return exigirExiste(id).then(publicaciones.darLike(yo, id));
+        return exigirPuedeInteractuar(id, yo).then(publicaciones.darLike(yo, id));
     }
 
     public Mono<Void> quitarLike(UUID yo, UUID id) {
@@ -85,7 +88,18 @@ public class PublicacionServicio {
     }
 
     public Mono<Comentario> comentar(UUID yo, UUID id, String texto) {
-        return exigirExiste(id).then(comentarios.crear(yo, id, texto));
+        return exigirPuedeInteractuar(id, yo).then(comentarios.crear(yo, id, texto));
+    }
+
+    /** 404 si no existe; 403 si el dueño me bloqueó (no puedo dar like ni comentar sus publicaciones). */
+    private Mono<Void> exigirPuedeInteractuar(UUID id, UUID yo) {
+        return publicaciones.duenoDe(id)
+                .switchIfEmpty(Mono.error(noEncontrada()))
+                .flatMap(dueno -> moderacion.existeBloqueo(dueno, yo))
+                .flatMap(bloqueado -> bloqueado
+                        ? Mono.<Void>error(new ErrorApi(HttpStatus.FORBIDDEN, "no_permitido",
+                                "No puedes interactuar con las publicaciones de este usuario."))
+                        : Mono.<Void>empty());
     }
 
     private Mono<Void> exigirExiste(UUID id) {

@@ -25,6 +25,14 @@ public class ModeracionRepositorio {
                 .fetch().rowsUpdated().then();
     }
 
+    /** ¿bloqueador tiene bloqueado a bloqueado? */
+    public Mono<Boolean> existeBloqueo(UUID bloqueador, UUID bloqueado) {
+        return bd.sql("select exists (select 1 from bloqueos where bloqueador_id = :a and bloqueado_id = :b) as hay")
+                .bind("a", bloqueador).bind("b", bloqueado)
+                .map((fila, meta) -> fila.get("hay", Boolean.class))
+                .one();
+    }
+
     public Mono<Void> desbloquear(UUID yo, UUID otro) {
         return bd.sql("delete from bloqueos where bloqueador_id = :yo and bloqueado_id = :otro")
                 .bind("yo", yo).bind("otro", otro)

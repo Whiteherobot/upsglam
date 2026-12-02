@@ -20,16 +20,16 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 | `GET /publicaciones/{id}` | | Una publicación. **404** si no existe |
 | `PATCH /publicaciones/{id}` | `{descripcion}` | Publicación editada. **403** si no es tuya |
 | `DELETE /publicaciones/{id}` | | **204**. El procesamiento queda en el historial. **403** si no es tuya |
-| `POST /publicaciones/{id}/like` | | **204**. Repetirlo no hace nada |
+| `POST /publicaciones/{id}/like` | | **204**. Repetirlo no hace nada. **403** `no_permitido` si el dueño te bloqueó |
 | `DELETE /publicaciones/{id}/like` | | **204** |
 | `GET /publicaciones/{id}/comentarios` | | Lista `[Comentario]`, del más viejo al más nuevo |
-| `POST /publicaciones/{id}/comentarios` | `{texto}` (1 a 300) | **201** Comentario |
-| `GET /perfiles/{id}` | | Perfil |
+| `POST /publicaciones/{id}/comentarios` | `{texto}` (1 a 300) | **201** Comentario. **403** `no_permitido` si el dueño te bloqueó |
+| `GET /perfiles/{id}` | | Perfil. `bloqueado` indica si **tú** bloqueaste a ese usuario |
 | `GET /perfiles/{id}/publicaciones?antes=<fecha>` | | La grilla del perfil, de 20 en 20, de la más nueva a la más vieja |
 | `PATCH /me/perfil` | `multipart`: `nombre`, `usuario`, `bio` y `avatar` (todos opcionales; lo que no se manda queda igual) | Perfil actualizado. **409** `usuario_en_uso`, **415** si el avatar no es JPEG, PNG o WEBP, **413** si pasa de 2 MB |
 | `GET /me/actividad` | | Hasta 50 avisos, del más nuevo al más viejo: likes y comentarios de otros en mis fotos y el estado de mis procesamientos |
 | `POST /reportes` | `{publicacion_id` **o** `usuario_id, motivo}` | **201**. **422** si falta el destino, vienen los dos, el motivo está vacío o es algo propio. **404** si no existe |
-| `POST /bloqueos/{usuario}` | | **204**. Repetirlo no hace nada. **422** si eres tú. **404** si no existe |
+| `POST /bloqueos/{usuario}` | | **204**. Repetirlo no hace nada. **422** si eres tú. **404** si no existe. Quien bloqueas deja de aparecer en tu feed y tu actividad y ya no puede dar like ni comentar tus publicaciones |
 | `DELETE /bloqueos/{usuario}` | | **204** |
 | `GET /me/bloqueos` | | Lista `[Perfil]` de los usuarios que bloqueé |
 | `DELETE /me` | | **204**. Borra mis fotos de Storage, mi usuario de Auth y, en cascada, perfil, procesamientos, publicaciones, comentarios y likes |
@@ -61,7 +61,8 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 // autor es null en los procesamientos; texto es el comentario o el motivo del fallo.
 
 // Perfil
-{"id": "…", "usuario": "ana", "nombre": "Ana", "bio": "", "avatar_url": null, "publicaciones": 4}
+{"id": "…", "usuario": "ana", "nombre": "Ana", "bio": "", "avatar_url": null, "publicaciones": 4, "bloqueado": false}
+// bloqueado solo es true al ver el perfil de alguien que bloqueaste y en GET /me/bloqueos; en el resto va false.
 ```
 
 ## Errores

@@ -39,7 +39,12 @@ public class ModeracionServicio {
     }
 
     public Flux<Perfil> bloqueados(UUID yo) {
-        return moderacion.bloqueados(yo);
+        return moderacion.bloqueados(yo).map(perfil -> perfil.conBloqueado(true));
+    }
+
+    /** ¿Yo bloqueé a este usuario? La app lo usa para mostrar "Bloqueaste a esta cuenta". */
+    public Mono<Boolean> yoLoBloquee(UUID yo, UUID otro) {
+        return moderacion.existeBloqueo(yo, otro);
     }
 
     /** Se reporta una publicación o un usuario (uno solo), nunca lo propio. */
