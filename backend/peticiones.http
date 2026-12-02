@@ -54,3 +54,58 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"texto": "Qué buena foto"}
+
+### Ver una publicación y la grilla de un perfil
+GET {{base}}/publicaciones/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
+
+###
+GET {{base}}/perfiles/00000000-0000-0000-0000-000000000000/publicaciones
+Authorization: Bearer {{token}}
+
+### Editar mi perfil (el avatar es opcional)
+PATCH {{base}}/me/perfil
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=limite
+
+--limite
+Content-Disposition: form-data; name="nombre"
+
+Mi nombre
+--limite
+Content-Disposition: form-data; name="bio"
+
+Hola, soy yo
+--limite
+Content-Disposition: form-data; name="avatar"; filename="avatar.jpg"
+Content-Type: image/jpeg
+
+< ../pruebas/k6/foto.jpg
+--limite--
+
+### Mi actividad y mis bloqueados
+GET {{base}}/me/actividad
+Authorization: Bearer {{token}}
+
+###
+GET {{base}}/me/bloqueos
+Authorization: Bearer {{token}}
+
+### Reportar una publicación o un usuario (solo uno de los dos)
+POST {{base}}/reportes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"publicacion_id": "00000000-0000-0000-0000-000000000000", "motivo": "Spam"}
+
+### Bloquear y desbloquear
+POST {{base}}/bloqueos/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
+
+###
+DELETE {{base}}/bloqueos/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
+
+### Borrar mi cuenta (no se puede deshacer)
+DELETE {{base}}/me
+Authorization: Bearer {{token}}
