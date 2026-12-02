@@ -22,6 +22,18 @@ public class PerfilRepositorio {
         this.bd = bd;
     }
 
+    /** avatarUrl null = dejar el avatar como está. */
+    public Mono<Void> actualizar(UUID id, String usuario, String nombre, String bio, String avatarUrl) {
+        boolean cambiaAvatar = avatarUrl != null && !avatarUrl.isEmpty();
+        var consulta = bd.sql("update perfiles set usuario = :usuario, nombre = :nombre, bio = :bio"
+                        + (cambiaAvatar ? ", avatar_url = :avatar" : "") + " where id = :id")
+                .bind("usuario", usuario).bind("nombre", nombre).bind("bio", bio).bind("id", id);
+        if (cambiaAvatar) {
+            consulta = consulta.bind("avatar", avatarUrl);
+        }
+        return consulta.fetch().rowsUpdated().then();
+    }
+
     public Mono<Perfil> porId(UUID id) {
         return bd.sql("select " + COLUMNAS + " from perfiles u where u.id = :id")
                 .bind("id", id)

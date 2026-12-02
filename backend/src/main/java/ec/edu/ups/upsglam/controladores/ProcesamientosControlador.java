@@ -2,7 +2,6 @@ package ec.edu.ups.upsglam.controladores;
 
 import java.util.UUID;
 
-import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,13 +37,7 @@ public class ProcesamientosControlador {
         UUID usuario = Sesion.usuarioId(jwt);
         MediaType tipo = imagen.headers().getContentType();
         MediaType tipoImagen = tipo != null && "image".equals(tipo.getType()) ? tipo : MediaType.APPLICATION_OCTET_STREAM;
-        return DataBufferUtils.join(imagen.content(), MAX_BYTES)
-                .map(buffer -> {
-                    byte[] bytes = new byte[buffer.readableByteCount()];
-                    buffer.read(bytes);
-                    DataBufferUtils.release(buffer);
-                    return bytes;
-                })
+        return Archivos.bytes(imagen, MAX_BYTES)
                 .flatMap(bytes -> servicio.procesar(usuario, bytes, tipoImagen, filtro,
                         nivel == null || nivel.isBlank() ? "medio" : nivel));
     }
