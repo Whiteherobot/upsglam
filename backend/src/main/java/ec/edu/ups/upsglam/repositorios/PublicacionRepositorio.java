@@ -49,6 +49,16 @@ public class PublicacionRepositorio {
                 .all();
     }
 
+    /** La grilla de un perfil: sus publicaciones, de la más nueva a la más vieja. */
+    public Flux<Publicacion> deUsuario(UUID yo, UUID usuarioId, Instant antes) {
+        return bd.sql(SELECT + """
+                        where p.usuario_id = :usuario and p.creada < :antes
+                        order by p.creada desc limit\s""" + TAMANO_PAGINA)
+                .bind("yo", yo).bind("usuario", usuarioId).bind("antes", antes)
+                .map((fila, meta) -> Publicacion.desde(fila, propiedades))
+                .all();
+    }
+
     public Mono<Publicacion> porId(UUID id, UUID yo) {
         return bd.sql(SELECT + "where p.id = :id")
                 .bind("id", id).bind("yo", yo)

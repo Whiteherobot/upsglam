@@ -54,6 +54,14 @@ public class PublicacionServicio {
         return publicaciones.feed(yo, antes != null ? antes : SIN_LIMITE);
     }
 
+    public Mono<Publicacion> ver(UUID yo, UUID id) {
+        return publicaciones.porId(id, yo).switchIfEmpty(Mono.error(noEncontrada()));
+    }
+
+    public Flux<Publicacion> deUsuario(UUID yo, UUID usuarioId, Instant antes) {
+        return publicaciones.deUsuario(yo, usuarioId, antes != null ? antes : SIN_LIMITE);
+    }
+
     public Mono<Publicacion> editar(UUID yo, UUID id, String descripcion) {
         return exigirDueno(id, yo)
                 .then(publicaciones.cambiarDescripcion(id, yo, descripcion))

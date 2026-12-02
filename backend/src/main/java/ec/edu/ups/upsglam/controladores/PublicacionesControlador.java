@@ -55,6 +55,11 @@ public class PublicacionesControlador {
         return servicio.feed(Sesion.usuarioId(jwt), antes);
     }
 
+    @GetMapping("/publicaciones/{id}")
+    Mono<Publicacion> ver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return servicio.ver(Sesion.usuarioId(jwt), id);
+    }
+
     @PatchMapping("/publicaciones/{id}")
     Mono<Publicacion> editar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                              @Valid @RequestBody CambioDescripcion datos) {
