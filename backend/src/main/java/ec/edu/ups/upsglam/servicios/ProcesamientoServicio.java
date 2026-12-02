@@ -1,5 +1,7 @@
 package ec.edu.ups.upsglam.servicios;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -48,17 +50,29 @@ public class ProcesamientoServicio {
                             storage.subir("originales", ruta, imagen, tipo),
                             storage.subir("resultados", ruta, resultado.jpeg(), MediaType.IMAGE_JPEG))
                     .then(repositorio.guardarCompletada(id, usuario, filtro, nivel, resultado.vista(), ruta))
-                    .then(repositorio.porId(id, usuario));
+                    .then(detalle(id, usuario));
         });
     }
 
     public Mono<Procesamiento> detalle(UUID id, UUID usuario) {
         return repositorio.porId(id, usuario)
                 .switchIfEmpty(Mono.error(new ErrorApi(HttpStatus.NOT_FOUND, "no_encontrada",
-                        "No existe ese procesamiento.")));
+                        "No existe ese procesamiento.")))
+                .flatMap(p -> conUrlsOriginales(List.of(p)).map(lista -> lista.get(0)));
     }
 
     public Flux<Procesamiento> historial(UUID usuario) {
-        return repositorio.historial(usuario);
+        return repositorio.historial(usuario).collectList()
+                .flatMap(this::conUrlsOriginales)
+                .flatMapMany(Flux::fromIterable);
+    }
+
+    /** Una sola llamada a Storage firma todas las fotos originales de la lista. */
+    private Mono<List<Procesamiento>> conUrlsOriginales(List<Procesamiento> procesamientos) {
+        List<String> rutas = procesamientos.stream().map(Procesamiento::rutaOriginal)
+                .filter(ruta -> ruta != null).toList();
+        return storage.firmar("originales", rutas).map((Map<String, String> urls) -> procesamientos.stream()
+                .map(p -> p.rutaOriginal() == null ? p : p.conUrlOriginal(urls.get(p.rutaOriginal())))
+                .toList());
     }
 }

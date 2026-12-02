@@ -16,10 +16,13 @@ import tools.jackson.databind.JsonNode;
 public class ProcesamientoRepositorio {
 
     private static final String SELECT = """
-            select p.id, p.filtro, p.nivel, p.estado, p.ancho, p.alto, p.creado, p.ruta_resultado, p.error,
+            select p.id, p.filtro, p.nivel, p.estado, p.ancho, p.alto, p.creado, p.ruta_resultado, p.ruta_original,
+                   p.error, pu.id as publicacion_id,
                    m.bloque_x, m.bloque_y, m.grid_x, m.grid_y, m.hilos_por_bloque, m.hilos_totales,
                    m.pixeles, m.h2d_ms, m.kernel_ms, m.d2h_ms, m.gpu_total_ms, m.servicio_ms
-            from procesamientos p left join metricas m on m.procesamiento_id = p.id
+            from procesamientos p
+            left join metricas m on m.procesamiento_id = p.id
+            left join publicaciones pu on pu.procesamiento_id = p.id
             """;
 
     private final DatabaseClient bd;
