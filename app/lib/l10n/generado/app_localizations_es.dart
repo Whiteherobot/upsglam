@@ -701,4 +701,42 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get usuarioNoValido =>
       'De 3 a 30 caracteres: minúsculas, números, _ y punto';
+
+  @override
+  String get camaraNormal => 'Normal';
+
+  @override
+  String get camaraCerrar => 'Cerrar cámara';
+
+  @override
+  String get camaraGirar => 'Girar cámara';
+
+  @override
+  String get camaraFlash => 'Flash';
+
+  @override
+  String camaraDisparar(String filtro) {
+    return 'Tomar foto con $filtro';
+  }
+
+  @override
+  String get camaraSinPermisoTitulo => 'UPSGlam no puede usar la cámara';
+
+  @override
+  String get camaraSinPermisoTexto =>
+      'Activa el permiso de cámara en los ajustes del teléfono o elige una foto de la galería.';
+
+  @override
+  String get camaraImagenPrueba => 'Sin cámara: imagen de prueba';
+
+  @override
+  String camaraGpuEnVivo(int ms) {
+    return 'GPU · $ms ms';
+  }
+
+  @override
+  String get camaraGpuEsperando => 'GPU · cargando';
+
+  @override
+  String get camaraGpuNoDisponible => 'Sin GPU · local';
 }

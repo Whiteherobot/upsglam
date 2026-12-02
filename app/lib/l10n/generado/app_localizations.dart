@@ -1317,6 +1317,72 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'De 3 a 30 caracteres: minúsculas, números, _ y punto'**
   String get usuarioNoValido;
+
+  /// No description provided for @camaraNormal.
+  ///
+  /// In es, this message translates to:
+  /// **'Normal'**
+  String get camaraNormal;
+
+  /// No description provided for @camaraCerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar cámara'**
+  String get camaraCerrar;
+
+  /// No description provided for @camaraGirar.
+  ///
+  /// In es, this message translates to:
+  /// **'Girar cámara'**
+  String get camaraGirar;
+
+  /// No description provided for @camaraFlash.
+  ///
+  /// In es, this message translates to:
+  /// **'Flash'**
+  String get camaraFlash;
+
+  /// No description provided for @camaraDisparar.
+  ///
+  /// In es, this message translates to:
+  /// **'Tomar foto con {filtro}'**
+  String camaraDisparar(String filtro);
+
+  /// No description provided for @camaraSinPermisoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'UPSGlam no puede usar la cámara'**
+  String get camaraSinPermisoTitulo;
+
+  /// No description provided for @camaraSinPermisoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa el permiso de cámara en los ajustes del teléfono o elige una foto de la galería.'**
+  String get camaraSinPermisoTexto;
+
+  /// No description provided for @camaraImagenPrueba.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin cámara: imagen de prueba'**
+  String get camaraImagenPrueba;
+
+  /// No description provided for @camaraGpuEnVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'GPU · {ms} ms'**
+  String camaraGpuEnVivo(int ms);
+
+  /// No description provided for @camaraGpuEsperando.
+  ///
+  /// In es, this message translates to:
+  /// **'GPU · cargando'**
+  String get camaraGpuEsperando;
+
+  /// No description provided for @camaraGpuNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin GPU · local'**
+  String get camaraGpuNoDisponible;
 }
 
 class _AppLocalizationsDelegate

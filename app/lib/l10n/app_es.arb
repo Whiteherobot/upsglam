@@ -332,5 +332,30 @@
   },
   "errNoPermitidoTitulo": "No puedes hacer eso",
   "errConflictoTitulo": "Esa foto ya está publicada",
-  "usuarioNoValido": "De 3 a 30 caracteres: minúsculas, números, _ y punto"
+  "usuarioNoValido": "De 3 a 30 caracteres: minúsculas, números, _ y punto",
+  "camaraNormal": "Normal",
+  "camaraCerrar": "Cerrar cámara",
+  "camaraGirar": "Girar cámara",
+  "camaraFlash": "Flash",
+  "camaraDisparar": "Tomar foto con {filtro}",
+  "@camaraDisparar": {
+    "placeholders": {
+      "filtro": {
+        "type": "String"
+      }
+    }
+  },
+  "camaraSinPermisoTitulo": "UPSGlam no puede usar la cámara",
+  "camaraSinPermisoTexto": "Activa el permiso de cámara en los ajustes del teléfono o elige una foto de la galería.",
+  "camaraImagenPrueba": "Sin cámara: imagen de prueba",
+  "camaraGpuEnVivo": "GPU · {ms} ms",
+  "@camaraGpuEnVivo": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "camaraGpuEsperando": "GPU · cargando",
+  "camaraGpuNoDisponible": "Sin GPU · local"
 }

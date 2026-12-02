@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/actividad/actividad_screen.dart';
+import '../screens/camara/camara_screen.dart';
 import '../screens/comentarios/comentarios_screen.dart';
 import '../screens/configuracion/bloqueados_screen.dart';
 import '../screens/configuracion/configuracion_screen.dart';
@@ -33,6 +34,21 @@ final principalRoutes = <RouteBase>[
     path: AppRoutes.nueva,
     pageBuilder: (_, estado) => MaterialPage(
         key: estado.pageKey, fullscreenDialog: true, child: const NuevaPublicacionScreen()),
+  ),
+  // Entra desde la izquierda, como la cámara de Instagram al deslizar el feed.
+  GoRoute(
+    path: AppRoutes.camara,
+    pageBuilder: (_, estado) => CustomTransitionPage(
+      key: estado.pageKey,
+      transitionDuration: const Duration(milliseconds: 280),
+      child: const CamaraScreen(),
+      transitionsBuilder: (_, animacion, _, hijo) => SlideTransition(
+        position: Tween(begin: const Offset(-1, 0), end: Offset.zero)
+            .chain(CurveTween(curve: Curves.easeOutCubic))
+            .animate(animacion),
+        child: hijo,
+      ),
+    ),
   ),
   GoRoute(path: AppRoutes.filtros, builder: (_, _) => const FiltrosScreen()),
   GoRoute(path: AppRoutes.compartir, builder: (_, _) => const CompartirScreen()),

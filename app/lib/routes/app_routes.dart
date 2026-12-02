@@ -13,6 +13,7 @@ class AppRoutes {
 
   // Encima de las pestañas
   static const nueva = '/nueva'; // 3
+  static const camara = '/camara'; // cámara en vivo (deslizar el feed a la derecha)
   static const filtros = '/nueva/filtros'; // 4
   static const compartir = '/nueva/compartir'; // 5
   static const comentarios = '/publicacion/:id/comentarios'; // 6

@@ -39,7 +39,13 @@ class FeedScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
+      // Deslizar hacia la derecha abre la cámara, como en Instagram.
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (d) {
+          if ((d.primaryVelocity ?? 0) > 300) context.push(AppRoutes.camara);
+        },
+        child: Column(
         children: [
           const AvisoDatosFalsos(),
           Expanded(
@@ -94,6 +100,7 @@ class FeedScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
