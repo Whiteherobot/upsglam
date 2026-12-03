@@ -39,9 +39,11 @@ class RepositorioFalso implements Repositorio {
     Filtro(clave: 'media', nombre: 'Suave', descripcion: 'Suaviza la foto'),
     Filtro(clave: 'nitidez', nombre: 'Nítido', descripcion: 'Realza los detalles'),
     Filtro(clave: 'laplaciano', nombre: 'Contornos', descripcion: 'Dibuja los contornos'),
-    Filtro(clave: 'sobel', nombre: 'Bordes', descripcion: 'Bordes en blanco y negro'),
-    Filtro(clave: 'relieve', nombre: 'Relieve', descripcion: 'Efecto grabado'),
-    Filtro(clave: 'ups', nombre: 'Efecto UPS', descripcion: 'Duotono azul y oro con el sello UPS'),
+    Filtro(clave: 'ups', nombre: 'Graduación UPS', descripcion: 'Confeti, bokeh y birretes en azul y dorado UPS'),
+    Filtro(clave: 'acuarela', nombre: 'Acuarela', descripcion: 'Manchas de pigmento y textura de papel'),
+    Filtro(clave: 'pelicula', nombre: 'Película', descripcion: 'Tono cálido, viñeta y grano analógico'),
+    Filtro(clave: 'glitch', nombre: 'Glitch VHS', descripcion: 'Canales RGB corridos y scanlines'),
+    Filtro(clave: 'neon', nombre: 'Neón', descripcion: 'Bordes coloreados con brillo sobre negro'),
   ];
 
   final _historial = <Procesamiento>[];
@@ -52,9 +54,9 @@ class RepositorioFalso implements Repositorio {
   ];
   late final List<Publicacion> _feed = [
     _pub('p1', _michi, 'ups', 'Coliseo con sello UPS, todo en GPU', 31, 2, 1),
-    _pub('p2', _jordy, 'sobel', 'Bordes del campus', 12, 0, 5),
+    _pub('p2', _jordy, 'neon', 'Neón en el campus', 12, 0, 5),
     _pub('p3', _yo, 'media', 'Primera prueba con la app', 4, 0, 26),
-    _pub('p4', _michi, 'relieve', 'Bloque B en relieve', 8, 0, 50),
+    _pub('p4', _michi, 'acuarela', 'Bloque B en acuarela', 8, 0, 50),
   ];
   late final List<Actividad> _actividad = [
     Actividad(

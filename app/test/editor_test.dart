@@ -129,7 +129,7 @@ void main() {
 
     final aplicar = find.byKey(const Key('boton-aplicar'));
     expect(tester.widget<FilledButton>(aplicar).onPressed, isNull); // Original: nada que aplicar
-    await _elegirEnCarrusel(tester, 'Efecto UPS');
+    await _elegirEnCarrusel(tester, 'Neón');
     expect(find.text('Toca Aplicar para procesarla en la GPU'), findsOneWidget);
     await _tocarYEsperar(tester, aplicar);
     expect(find.text('Listo'), findsOneWidget);
@@ -143,7 +143,7 @@ void main() {
     await tester.tap(find.text('Compartir'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Campus con sello UPS', findRichText: true), findsOneWidget);
-    expect(find.text('Efecto UPS'), findsOneWidget);
+    expect(find.text('Neón'), findsOneWidget);
   });
 
   testWidgets('error de cola llena en filtros muestra la tarjeta con Reintentar', (tester) async {
@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
-    await _elegirEnCarrusel(tester, 'Bordes');
+    await _elegirEnCarrusel(tester, 'Neón');
     repo.fallarCon = TipoError.colaLlena;
     await _tocarYEsperar(tester, find.byKey(const Key('boton-aplicar')));
     expect(find.text('El servidor está ocupado'), findsWidgets);

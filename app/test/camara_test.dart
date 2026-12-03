@@ -45,7 +45,7 @@ void main() {
       await c.read(camaraProvider.notifier).enviarFotograma(fotoDePrueba());
       final e = c.read(camaraProvider);
       expect(e.gpu, EstadoGpu.enVivo);
-      expect(e.previasGpu.keys, containsAll(['ups', 'sobel', 'media']));
+      expect(e.previasGpu.keys, containsAll(['ups', 'neon', 'media']));
       expect(e.latenciaMs, isNotNull);
     });
 
@@ -132,17 +132,17 @@ void main() {
       expect(find.text('Sin cámara: imagen de prueba'), findsOneWidget);
       expect(find.text('Normal'), findsOneWidget);
 
-      // Deslizar el carrusel hasta el último: Efecto UPS.
+      // Deslizar el carrusel hasta el último filtro: Neón.
       final ancho = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      await tester.drag(find.byType(PageView), Offset(-ancho * 0.2 * 6, 0));
+      await tester.drag(find.byType(PageView), Offset(-ancho * 0.2 * 8, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Efecto UPS'), findsOneWidget);
-      expect(contenedor.read(camaraProvider).filtro, 'ups');
+      expect(find.text('Neón'), findsOneWidget);
+      expect(contenedor.read(camaraProvider).filtro, 'neon');
 
       // Tocar la burbuja del centro (dentro del aro) toma la foto.
       // El repositorio falso escribe la foto en un archivo: el toque corre con tiempo real.
       await tester.runAsync(() async {
-        await tester.tap(find.bySemanticsLabel('Tomar foto con Efecto UPS'));
+        await tester.tap(find.bySemanticsLabel('Tomar foto con Neón'));
         await Future<void>.delayed(const Duration(milliseconds: 500));
       });
       for (var i = 0; i < 5; i++) {
@@ -151,11 +151,11 @@ void main() {
       expect(find.text('Siguiente'), findsOneWidget, reason: 'abrió el editor');
       final ed = contenedor.read(editorProvider);
       expect(ed.foto, isNotNull);
-      expect(ed.filtro, 'ups');
+      expect(ed.filtro, 'neon');
       // Ya se mandó al GPU sin tocar "Aplicar": en la cámara el filtro ya estaba elegido.
       expect(ed.fase, FaseEditor.listo);
     // El carrusel del editor abre en el filtro elegido, no en "Original".
-    final x = tester.getCenter(find.text('Efecto UPS')).dx;
+    final x = tester.getCenter(find.text('Neón')).dx;
     expect(x, inInclusiveRange(0, ancho));
     },
   );

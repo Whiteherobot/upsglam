@@ -179,7 +179,7 @@ class FiltrosScreen extends ConsumerWidget {
 }
 
 /// Carrusel horizontal que abre centrado en el filtro elegido: al venir de la cámara
-/// con "Efecto UPS", ese filtro debe verse marcado y no quedar fuera de la pantalla.
+/// con "Neón", ese filtro debe verse marcado y no quedar fuera de la pantalla.
 class _Carrusel extends StatefulWidget {
   const _Carrusel({required this.inicial, required this.itemCount, required this.itemBuilder});
 

@@ -117,7 +117,7 @@ Uint8List _prueba(int ancho) {
     radius: ancho ~/ 9,
     color: img.ColorRgb8(242, 183, 5),
   );
-  // Edificio para que Contornos, Bordes y Relieve tengan líneas que mostrar.
+  // Edificio para que Contornos y Neón tengan líneas que mostrar.
   img.fillRect(
     im,
     x1: ancho ~/ 8,

@@ -65,9 +65,10 @@ del disparador y tocar el del centro toma la foto. Es **híbrida**:
    las burbujas del carrusel pasan a ser **las reales del kernel**. Nunca hay dos en vuelo.
 3. Al disparar, la foto completa va al editor con el filtro ya enviado a `POST /procesamientos`.
 
-**Para Michael:** no hay que tocar la app. En cuanto `POST /api/v1/vistas-previas` del GPU responda
-`[{"filtro": "ups", "imagen_base64": "…"}]`, las burbujas cambian solas. Mientras responda error
-(hoy WebFlux devuelve 502 `gpu_fallo`), la app sigue con la aproximación y reintenta cada 10 s.
+**Para Michael:** el endpoint `POST /api/v1/vistas-previas` del GPU ya responde el formato que consume
+la app: una lista de objetos `{"filtro", "nombre", "imagen_base64"}` en el orden de los 8 filtros.
+Las burbujas cambian a las miniaturas reales; si el servicio falla, la app sigue con la aproximación
+y reintenta cada 10 s.
 Con el modo desarrollador activo, arriba a la derecha se ve `GPU · 38 ms` (vivo) o `Sin GPU · local`.
 Para pasar a la nube solo se cambia la URL en Configuración → Servidor.
 
@@ -91,33 +92,17 @@ las métricas. `test/contrato_backend_test.dart` comprueba todo eso con las resp
 Para usar el backend real: copiar `config/dev.json.example` a `config/dev.json`, pegar la clave
 **publicable** de Supabase (no la secreta) y correr con `--dart-define-from-file=config/dev.json`.
 
-**Lo que la app usa y el backend todavía no tiene** (hasta entonces esas pantallas muestran error):
+El backend ya cubre todas las rutas del contrato y los campos que consume la app.
 
-| Ruta | Pantalla | Nota |
-|---|---|---|
-| `GET /publicaciones/{id}` | Publicación sola, cabecera de comentarios | `PublicacionRepositorio.porId` ya existe; falta la ruta |
-| `GET /perfiles/{id}/publicaciones` | Grilla del perfil | |
-| `PATCH /me/perfil` (multipart, `avatar` opcional) | Editar perfil | Estaba en el contrato del REPARTO |
-| `GET /me/actividad` | Actividad | Estaba en el contrato |
-| `POST /reportes` | Reportar publicación o perfil | La tabla `reportes` exige `publicacion_id`: reportar un perfil no cabe |
-| `POST` y `DELETE /bloqueos/{usuario}`, `GET /me/bloqueos` | Bloquear y lista de bloqueados | |
-| `DELETE /me` | Eliminar cuenta | |
-| `POST /vistas-previas` | Miniaturas reales del carrusel y de la cámara en vivo | De Michael; sin ella se usa una aproximación local |
+## Integración en la app
 
-Campos que faltan en las respuestas: `publicacion_id` y `url_original` en Procesamiento (sin ellos el
-historial marca todo "Sin publicar" y "Antes" muestra el resultado), y `bloqueado` en Perfil.
+Las llamadas pasan por `lib/services/repositorio_api.dart`; cada método documenta la ruta de WebFlux.
+El backend ya implementa las rutas y campos del contrato. Los avisos en vivo están en
+`lib/services/tiempo_real.dart` (Realtime en `comentarios` y `likes`).
 
-## Para Jordy: dónde conectar
+## Campos que la app consume
 
-Todo pasa por `lib/services/repositorio_api.dart`: cada método tiene arriba la ruta que llama.
-Las marcadas **(propuesta)** no estaban en el contrato del REPARTO: `GET /publicaciones/{id}`,
-`GET /perfiles/{id}/publicaciones` y `GET /me/bloqueos`. Si las nombras distinto, solo cambia esa
-línea. Los avisos en vivo están en `lib/services/tiempo_real.dart` (Realtime en `comentarios` y
-`likes`).
-
-## Para Jordy: campos que la app espera
-
-Propuesta para cerrar el contrato (snake_case):
+El contrato usa `snake_case`:
 
 - Publicación: `id, autor{id, usuario, nombre, avatar_url}, procesamiento_id, url_imagen, filtro,
   descripcion, creada, likes, comentarios, me_gusta`.
@@ -128,4 +113,4 @@ Propuesta para cerrar el contrato (snake_case):
 - Perfil además: `bio, publicaciones, bloqueado`.
 - Actividad: `id, tipo (like | comentario | procesamiento_listo | procesamiento_fallido), fecha,
   autor{…}?, texto?, publicacion_id?, procesamiento_id?, url_miniatura?`.
-- Vistas previas (Michael): `[{"filtro": "ups", "imagen_base64": "…"}]`.
+- Vistas previas (Michael): lista de 8 elementos `{"filtro", "nombre", "imagen_base64"}`.

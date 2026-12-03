@@ -16,7 +16,7 @@ abstract class Repositorio {
   Future<EstadoServidor> salud();
   Future<List<Filtro>> filtros();
 
-  /// Miniaturas de los 6 filtros para el carrusel (clave → JPEG). Puede venir vacío.
+  /// Miniaturas de los 8 filtros para el carrusel (clave → JPEG). Puede venir vacío.
   Future<Map<String, Uint8List>> vistasPrevias(List<int> bytes, String nombreArchivo);
 
   // Procesamientos (historial)
