@@ -1,0 +1,68 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/publicacion.dart';
+import '../providers/app_providers.dart';
+
+/// Publicaciones por página que entrega `GET /feed` (PublicacionRepositorio.TAMANO_PAGINA).
+const tamanoPaginaFeed = 20;
+
+class FeedController extends AsyncNotifier<List<Publicacion>> {
+  bool _hayMas = true;
+  bool _cargandoMas = false;
+
+  bool get hayMas => _hayMas;
+
+  @override
+  Future<List<Publicacion>> build() {
+    _hayMas = true;
+    // Likes en vivo: otro teléfono da like y aquí se actualiza el contador.
+    final sub = ref.watch(tiempoRealProvider).likes().listen((_) => recargar());
+    ref.onDispose(sub.cancel);
+    return ref.watch(repositorioProvider).feed().then((l) {
+      _hayMas = l.length >= tamanoPaginaFeed;
+      return l;
+    });
+  }
+
+  /// Scroll infinito: pide las anteriores a la última que ya se ve.
+  Future<void> cargarMas() async {
+    final actual = state.valueOrNull;
+    if (actual == null || actual.isEmpty || !_hayMas || _cargandoMas) return;
+    _cargandoMas = true;
+    try {
+      final mas = await ref.read(repositorioProvider).feed(antes: actual.last.creada);
+      _hayMas = mas.length >= tamanoPaginaFeed;
+      final ids = actual.map((p) => p.id).toSet();
+      state = AsyncData([...actual, ...mas.where((p) => !ids.contains(p.id))]);
+    } catch (_) {
+      // Si falla, se queda lo que ya se ve; el próximo scroll lo intenta de nuevo.
+    } finally {
+      _cargandoMas = false;
+    }
+  }
+
+  Future<void> recargar() async {
+    final r = await AsyncValue.guard(() => ref.read(repositorioProvider).feed());
+    // Si falla un refresco en segundo plano, se queda lo que ya se veía.
+    if (r.hasValue) _hayMas = r.value!.length >= tamanoPaginaFeed;
+    if (r.hasValue || !state.hasValue) state = r;
+  }
+
+  /// Like optimista: se pinta al instante y se revierte si el servidor falla.
+  Future<void> alternarLike(Publicacion p) async {
+    final antes = state.valueOrNull;
+    if (antes == null) return;
+    final nueva = p.copyWith(meGusta: !p.meGusta, likes: p.likes + (p.meGusta ? -1 : 1));
+    state = AsyncData([for (final x in antes) x.id == p.id ? nueva : x]);
+    try {
+      final repo = ref.read(repositorioProvider);
+      p.meGusta ? await repo.quitarLike(p.id) : await repo.darLike(p.id);
+    } catch (_) {
+      state = AsyncData(antes);
+      rethrow;
+    }
+  }
+}
+
+final feedControllerProvider =
+    AsyncNotifierProvider<FeedController, List<Publicacion>>(FeedController.new);

@@ -1,0 +1,135 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gal/gal.dart';
+
+import '../models/actividad.dart';
+import '../models/comentario.dart';
+import '../models/perfil.dart';
+import '../models/procesamiento.dart';
+import '../models/publicacion.dart';
+import '../providers/app_providers.dart';
+import 'feed_controller.dart';
+
+final publicacionProvider =
+    FutureProvider.autoDispose.family<Publicacion, String>((ref, id) =>
+        ref.watch(repositorioProvider).publicacion(id));
+
+final perfilProvider = FutureProvider.autoDispose.family<Perfil, String>((ref, id) =>
+    ref.watch(repositorioProvider).perfil(id));
+
+final publicacionesDeProvider = FutureProvider.autoDispose.family<List<Publicacion>, String>(
+    (ref, id) => ref.watch(repositorioProvider).publicacionesDe(id));
+
+final historialProvider = FutureProvider.autoDispose<List<Procesamiento>>(
+    (ref) => ref.watch(repositorioProvider).historial());
+
+final procesamientoProvider = FutureProvider.autoDispose.family<Procesamiento, String>(
+    (ref, id) => ref.watch(repositorioProvider).procesamiento(id));
+
+final actividadProvider = FutureProvider.autoDispose<List<Actividad>>(
+    (ref) => ref.watch(repositorioProvider).actividad());
+
+final bloqueadosProvider = FutureProvider.autoDispose<List<Perfil>>(
+    (ref) => ref.watch(repositorioProvider).bloqueados());
+
+/// Comentarios de una publicación, en vivo: cada aviso de Realtime vuelve a pedirlos.
+class ComentariosController extends AutoDisposeFamilyAsyncNotifier<List<Comentario>, String> {
+  @override
+  Future<List<Comentario>> build(String publicacionId) {
+    final sub = ref.watch(tiempoRealProvider).comentarios(publicacionId).listen((_) => recargar());
+    ref.onDispose(sub.cancel);
+    return ref.watch(repositorioProvider).comentarios(publicacionId);
+  }
+
+  Future<void> recargar() async {
+    final r = await AsyncValue.guard(() => ref.read(repositorioProvider).comentarios(arg));
+    if (r.hasValue || !state.hasValue) state = r;
+  }
+
+  Future<void> comentar(String texto) async {
+    final t = texto.trim();
+    if (t.isEmpty) return;
+    final c = await ref.read(repositorioProvider).comentar(arg, t);
+    final actual = state.valueOrNull ?? const [];
+    if (!actual.any((x) => x.id == c.id)) state = AsyncData([...actual, c]);
+    ref.invalidate(feedControllerProvider);
+  }
+}
+
+final comentariosProvider = AsyncNotifierProvider.autoDispose
+    .family<ComentariosController, List<Comentario>, String>(ComentariosController.new);
+
+/// Acciones sobre publicaciones y perfiles que refrescan las pantallas afectadas.
+class AccionesController {
+  AccionesController(this.ref);
+  final Ref ref;
+
+  void _refrescar({String? publicacionId, String? usuarioId}) {
+    ref.invalidate(feedControllerProvider);
+    ref.invalidate(historialProvider);
+    if (publicacionId != null) ref.invalidate(publicacionProvider(publicacionId));
+    if (usuarioId != null) {
+      ref.invalidate(perfilProvider(usuarioId));
+      ref.invalidate(publicacionesDeProvider(usuarioId));
+    }
+  }
+
+  Future<Publicacion> publicar(String procesamientoId, String descripcion) async {
+    final p = await ref
+        .read(repositorioProvider)
+        .publicar(procesamientoId: procesamientoId, descripcion: descripcion.trim());
+    _refrescar(usuarioId: p.autor.id);
+    return p;
+  }
+
+  Future<void> editarDescripcion(Publicacion p, String texto) async {
+    await ref.read(repositorioProvider).editarDescripcion(p.id, texto.trim());
+    _refrescar(publicacionId: p.id, usuarioId: p.autor.id);
+  }
+
+  Future<void> eliminar(Publicacion p) async {
+    await ref.read(repositorioProvider).eliminarPublicacion(p.id);
+    _refrescar(usuarioId: p.autor.id);
+  }
+
+  Future<void> reportarPublicacion(String id) =>
+      ref.read(repositorioProvider).reportar(publicacionId: id, motivo: 'inapropiado');
+
+  Future<void> reportarUsuario(String id) =>
+      ref.read(repositorioProvider).reportar(usuarioId: id, motivo: 'inapropiado');
+
+  Future<void> bloquear(String usuarioId) async {
+    await ref.read(repositorioProvider).bloquear(usuarioId);
+    ref.invalidate(bloqueadosProvider);
+    _refrescar(usuarioId: usuarioId);
+  }
+
+  Future<void> desbloquear(String usuarioId) async {
+    await ref.read(repositorioProvider).desbloquear(usuarioId);
+    ref.invalidate(bloqueadosProvider);
+    _refrescar(usuarioId: usuarioId);
+  }
+
+  Future<Perfil> editarPerfil(
+      {required String nombre, required String usuario, required String bio, List<int>? avatar}) async {
+    final p = await ref
+        .read(repositorioProvider)
+        .editarPerfil(nombre: nombre.trim(), usuario: usuario.trim(), bio: bio.trim(), avatar: avatar);
+    _refrescar(usuarioId: p.id);
+    return p;
+  }
+
+  /// Guarda en la galería del teléfono (Android e iPhone) con el paquete gal.
+  Future<void> guardarEnGaleria(String url) async {
+    final resolver = ref.read(resolverUrlProvider);
+    final bytes = await ref.read(repositorioProvider).descargarImagen(resolver(url));
+    if (!await Gal.hasPermission()) await Gal.requestPermission();
+    await Gal.putImageBytes(bytes, name: 'upsglam-${DateTime.now().millisecondsSinceEpoch}');
+  }
+
+  Future<void> eliminarCuenta() async {
+    await ref.read(repositorioProvider).eliminarCuenta();
+    await ref.read(authProvider).cerrarSesion();
+  }
+}
+
+final accionesProvider = Provider<AccionesController>(AccionesController.new);

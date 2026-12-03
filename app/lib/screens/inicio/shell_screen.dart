@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../controllers/editor_controller.dart';
+import '../../controllers/publicaciones_controller.dart';
+import '../../l10n/generado/app_localizations.dart';
+import '../../providers/app_providers.dart';
+import '../../routes/app_routes.dart';
+import '../../utils/constants/app_colores.dart';
+import '../../widgets/common/avatar_usuario.dart';
+
+/// Barra inferior como la de Instagram: solo íconos (Inicio, Nueva, Perfil).
+/// "Nueva" no es una pestaña: abre el flujo de publicar encima.
+class ShellScreen extends ConsumerWidget {
+  const ShellScreen({super.key, required this.shell});
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final miId = ref.watch(miIdProvider);
+    final yo = miId == null ? null : ref.watch(perfilProvider(miId)).valueOrNull;
+    final enPerfil = shell.currentIndex == 1;
+
+    void ir(int rama) => shell.goBranch(rama, initialLocation: rama == shell.currentIndex);
+
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColores.borde, width: 0.5)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 52,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                IconButton(
+                  tooltip: l.navInicio,
+                  icon: Icon(enPerfil ? Icons.home_outlined : Icons.home_rounded, size: 28),
+                  onPressed: () => ir(0),
+                ),
+                IconButton(
+                  tooltip: l.navNueva,
+                  icon: const Icon(Icons.add_box_outlined, size: 28),
+                  onPressed: () {
+                    ref.read(editorProvider.notifier).reiniciar();
+                    context.push(AppRoutes.nueva);
+                  },
+                ),
+                IconButton(
+                  tooltip: l.navPerfil,
+                  onPressed: () => ir(1),
+                  icon: Container(
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: enPerfil ? AppColores.tinta : Colors.transparent, width: 1.5),
+                    ),
+                    child: yo == null
+                        ? const Icon(Icons.person_outline, size: 26)
+                        : AvatarUsuario(yo, radio: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
