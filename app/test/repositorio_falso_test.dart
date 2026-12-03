@@ -32,7 +32,7 @@ void main() {
 
   test('filtro inexistente da 422 como el servicio', () async {
     expect(
-        () => repo.procesar(bytes: [1], nombreArchivo: 'f', filtro: 'acuarela', nivel: 'medio'),
+        () => repo.procesar(bytes: [1], nombreArchivo: 'f', filtro: 'oleo', nivel: 'medio'),
         throwsA(isA<ErrorApi>().having((e) => e.codigoHttp, 'http', 422)));
   });
 

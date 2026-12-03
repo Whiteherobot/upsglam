@@ -149,7 +149,9 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
     fotogramaAJpeg(crudo).then((jpeg) {
       _convirtiendo = false;
       if (mounted) ref.read(camaraProvider.notifier).enviarFotograma(jpeg);
-    }, onError: (_) => _convirtiendo = false);
+    }, onError: (_) {
+      _convirtiendo = false;
+    });
   }
 
   Future<void> _girar() async {
