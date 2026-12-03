@@ -18,6 +18,8 @@ se piden a Jordy por privado.
 | `migraciones/001_modelo.sql` | Tablas, índices, filtros y el trigger que crea el perfil al registrarse |
 | `migraciones/002_seguridad.sql` | RLS en todas las tablas y Realtime en `comentarios` y `likes` |
 | `migraciones/003_storage.sql` | Buckets `originales` (privado), `resultados` y `avatares` y sus políticas |
+| `migraciones/004_reportes_de_perfiles.sql` | Permite reportar perfiles además de publicaciones |
+| `migraciones/005_filtros_creativos.sql` | Actualiza el catálogo a los 8 filtros actuales y retira filtros antiguos no referenciados |
 
 ## Aplicarlas
 
