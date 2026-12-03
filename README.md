@@ -17,7 +17,7 @@ App Flutter ──> Backend WebFlux (Supabase: auth, Postgres, Storage) ──> 
 | Servicio REST: ID y estado por solicitud, validación, cola acotada, métricas con eventos CUDA, diagnóstico sin GPU | Listo |
 | Docker con GPU + Compose + `.env.example` | Listo |
 | Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (17) |
-| Script k6 (calentamiento + bajo/medio/alto/estrés) | Listo, falta correr la campaña completa |
+| Script k6 (calentamiento + bajo/medio/alto/estrés + recuperación) | Listo, falta correr la campaña completa |
 | Backend WebFlux + Supabase | Listo: rutas del contrato, RLS, Storage, 21 pruebas y servicio en el compose (ver [backend/](backend/)) |
 | App Flutter + APK | Pendiente (maqueta de 19 pantallas lista) |
 
@@ -145,7 +145,14 @@ segundo, rechazos y errores):
 ```bash
 docker run --rm -i --network host -v "$PWD/pruebas/k6:/k6" grafana/k6:1.4.2 run \
   -e BASE=http://localhost:8000 -e NIVEL=medio /k6/carga.js     # bajo | medio | alto | estres
+# con k6 instalado:
+k6 run -e NIVEL=estres -e FOTO=foto.jpg pruebas/k6/carga.js
 ```
+
+`estres` sube a 48 usuarios (la cola se llena y responde 503) y, al bajar, sigue **1 min de
+recuperación** con 2 usuarios: el umbral `ok_recuperacion > 99 %` exige que todas vuelvan a dar 200
+sin reiniciar el servicio. Prueba en la RTX 4060: 15 037 rechazos 503 durante el estrés y después
+7 339 de 7 339 respuestas 200 en la recuperación (p95 = 18 ms).
 
 ## Equipo
 
