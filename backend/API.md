@@ -51,7 +51,11 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 
 // Publicación
 {"id": "…", "autor": {Perfil}, "procesamiento_id": "…", "url_imagen": "…", "filtro": "ups",
- "descripcion": "…", "creada": "…", "likes": 3, "comentarios": 1, "me_gusta": true}
+ "descripcion": "…", "creada": "…", "likes": 3, "comentarios": 1, "me_gusta": true,
+ "kernel_ms": 0.04, "gpu_total_ms": 1.65,
+ "url_original": "https://<proyecto>.supabase.co/storage/v1/object/sign/originales/<usuario>/<id>?token=..."}
+// kernel_ms y gpu_total_ms son null si no hay métricas; url_original es una URL firmada
+// que caduca en 1 hora y puede ser null si no hay una ruta original disponible.
 
 // Comentario
 {"id": "…", "publicacion_id": "…", "autor": {Perfil}, "texto": "…", "creado": "…"}

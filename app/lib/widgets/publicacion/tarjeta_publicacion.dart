@@ -13,6 +13,7 @@ import '../../utils/tiempo.dart';
 import '../common/avatar_usuario.dart';
 import '../common/hoja_opciones.dart';
 import '../common/imagen_red.dart';
+import '../common/sello_gpu.dart';
 import 'editar_descripcion.dart';
 
 /// Publicación como en Instagram: cabecera, foto cuadrada (doble toque = me gusta con corazón),
@@ -39,6 +40,7 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
     with SingleTickerProviderStateMixin {
   late final _corazon = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 700));
+  var _verOriginal = false;
 
   @override
   void dispose() {
@@ -139,12 +141,38 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
         // Foto
         GestureDetector(
           onDoubleTap: _dobleToque,
+          onLongPressStart:
+              p.urlOriginal == null ? null : (_) => setState(() => _verOriginal = true),
+          onLongPressEnd:
+              p.urlOriginal == null ? null : (_) => setState(() => _verOriginal = false),
           child: AspectRatio(
             aspectRatio: 1,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                ImagenRed(p.urlImagen),
+                ImagenRed(_verOriginal ? p.urlOriginal! : p.urlImagen),
+                if (_verOriginal)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColores.azul.withValues(alpha: 0.86),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        child: Text(l.antes,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  bottom: 12,
+                  left: 12,
+                  child: SelloGpu(publicacion: p),
+                ),
                 Center(
                   child: AnimatedBuilder(
                     animation: _corazon,

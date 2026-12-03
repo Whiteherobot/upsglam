@@ -1,6 +1,8 @@
 package ec.edu.ups.upsglam.servicios;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -24,13 +26,16 @@ public class PublicacionServicio {
     private final ProcesamientoRepositorio procesamientos;
     private final ComentarioRepositorio comentarios;
     private final ModeracionRepositorio moderacion;
+    private final StorageServicio storage;
 
     public PublicacionServicio(PublicacionRepositorio publicaciones, ProcesamientoRepositorio procesamientos,
-                               ComentarioRepositorio comentarios, ModeracionRepositorio moderacion) {
+                               ComentarioRepositorio comentarios, ModeracionRepositorio moderacion,
+                               StorageServicio storage) {
         this.publicaciones = publicaciones;
         this.procesamientos = procesamientos;
         this.comentarios = comentarios;
         this.moderacion = moderacion;
+        this.storage = storage;
     }
 
     /** Publica un procesamiento propio y ya terminado; no se vuelve a subir ninguna imagen. */
@@ -46,7 +51,8 @@ public class PublicacionServicio {
                 })
                 .onErrorMap(DuplicateKeyException.class, e -> new ErrorApi(HttpStatus.CONFLICT, "ya_publicada",
                         "Ese procesamiento ya está publicado."))
-                .flatMap(id -> publicaciones.porId(id, yo));
+                .flatMap(id -> publicaciones.porId(id, yo))
+                .flatMap(this::conUrlOriginal);
     }
 
     // Sin "antes" se traen las más nuevas. No se usa Instant.now(): el reloj de este servidor puede ir
@@ -54,21 +60,25 @@ public class PublicacionServicio {
     private static final Instant SIN_LIMITE = Instant.parse("9999-12-31T23:59:59Z");
 
     public Flux<Publicacion> feed(UUID yo, Instant antes) {
-        return publicaciones.feed(yo, antes != null ? antes : SIN_LIMITE);
+        return publicaciones.feed(yo, antes != null ? antes : SIN_LIMITE)
+                .collectList().flatMap(this::conUrlsOriginales).flatMapMany(Flux::fromIterable);
     }
 
     public Mono<Publicacion> ver(UUID yo, UUID id) {
-        return publicaciones.porId(id, yo).switchIfEmpty(Mono.error(noEncontrada()));
+        return publicaciones.porId(id, yo).switchIfEmpty(Mono.error(noEncontrada()))
+                .flatMap(this::conUrlOriginal);
     }
 
     public Flux<Publicacion> deUsuario(UUID yo, UUID usuarioId, Instant antes) {
-        return publicaciones.deUsuario(yo, usuarioId, antes != null ? antes : SIN_LIMITE);
+        return publicaciones.deUsuario(yo, usuarioId, antes != null ? antes : SIN_LIMITE)
+                .collectList().flatMap(this::conUrlsOriginales).flatMapMany(Flux::fromIterable);
     }
 
     public Mono<Publicacion> editar(UUID yo, UUID id, String descripcion) {
         return exigirDueno(id, yo)
                 .then(publicaciones.cambiarDescripcion(id, yo, descripcion))
-                .then(publicaciones.porId(id, yo));
+                .then(publicaciones.porId(id, yo))
+                .flatMap(this::conUrlOriginal);
     }
 
     public Mono<Void> eliminar(UUID yo, UUID id) {
@@ -104,6 +114,19 @@ public class PublicacionServicio {
 
     private Mono<Void> exigirExiste(UUID id) {
         return publicaciones.duenoDe(id).switchIfEmpty(Mono.error(noEncontrada())).then();
+    }
+
+    private Mono<Publicacion> conUrlOriginal(Publicacion publicacion) {
+        return conUrlsOriginales(List.of(publicacion)).map(lista -> lista.get(0));
+    }
+
+    /** Firma de una vez todas las fotos originales visibles en una lista. */
+    private Mono<List<Publicacion>> conUrlsOriginales(List<Publicacion> publicaciones) {
+        List<String> rutas = publicaciones.stream().map(Publicacion::rutaOriginal)
+                .filter(ruta -> ruta != null).toList();
+        return storage.firmar("originales", rutas).map((Map<String, String> urls) -> publicaciones.stream()
+                .map(p -> p.rutaOriginal() == null ? p : p.conUrlOriginal(urls.get(p.rutaOriginal())))
+                .toList());
     }
 
     /** 404 si no existe y 403 si existe pero es de otra persona: solo el dueño edita o borra. */

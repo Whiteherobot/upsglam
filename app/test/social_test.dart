@@ -24,6 +24,17 @@ Future<void> _ir(WidgetTester tester, ProviderContainer c, String ruta) async {
 }
 
 void main() {
+  testWidgets('el feed muestra el sello GPU y su recorrido', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester, vaciarFeed: false);
+    await entrar(tester);
+
+    expect(find.textContaining('GPU ·'), findsWidgets);
+    await tester.tap(find.byKey(const Key('sello-gpu')).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Así se procesó tu foto'), findsOneWidget);
+  });
+
   testWidgets('comentarios: publicar y recibir uno en vivo', (tester) async {
     telefonoAlto(tester);
     final (repo, c) = await abrirApp(tester);
