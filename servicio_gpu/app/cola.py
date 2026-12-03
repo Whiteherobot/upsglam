@@ -70,7 +70,6 @@ class GestorGPU:
         self.diagnostico: str | None = None
         self.listo = threading.Event()
         self.procesadas = 0
-        self.cuadros = 0
         self.fallidas = 0
         self.hilo = threading.Thread(target=self._trabajador, name="trabajador-gpu", daemon=True)
         self.hilo.start()
@@ -81,7 +80,7 @@ class GestorGPU:
         return self.info_gpu is not None
 
     def encolar(self, imagen: np.ndarray, filtro: str, nivel: str, tipo: str = "filtro",
-                lado: int | None = None, guardar: bool = True) -> Solicitud:
+                lado: int | None = None) -> Solicitud:
         alto, ancho, _ = imagen.shape
         s = Solicitud(id=uuid.uuid4().hex, filtro=filtro, nivel=nivel, ancho=ancho, alto=alto,
                       imagen=imagen, tipo=tipo, lado=lado)
@@ -89,10 +88,9 @@ class GestorGPU:
             self.cola.put_nowait(s)
         except queue.Full:
             raise ColaLlena() from None
-        if guardar:
-            with self.cerrojo:
-                self.solicitudes[s.id] = s
-                self._recortar()
+        with self.cerrojo:
+            self.solicitudes[s.id] = s
+            self._recortar()
         return s
 
     def obtener(self, id_: str) -> Solicitud | None:
@@ -101,7 +99,7 @@ class GestorGPU:
 
     def estado_cola(self) -> dict:
         return {"en_cola": self.cola.qsize(), "capacidad": self.cola_max,
-                "procesadas": self.procesadas, "cuadros": self.cuadros, "fallidas": self.fallidas,
+                "procesadas": self.procesadas, "fallidas": self.fallidas,
                 "politica": "cola acotada FIFO; llena -> 503 con Retry-After"}
 
     def _recortar(self) -> None:
@@ -160,23 +158,17 @@ class GestorGPU:
                     s.metricas = metricas.dict()
                     t = time.perf_counter()
                     buf = io.BytesIO()
-                    Image.fromarray(salida).save(
-                        buf, format="JPEG", quality=75 if s.tipo == "cuadro" else 92)
+                    Image.fromarray(salida).save(buf, format="JPEG", quality=92)
                     s.resultado_jpeg = buf.getvalue()
                     s.tiempos_ms["codificacion"] = round((time.perf_counter() - t) * 1000, 3)
                 s.tiempos_ms["servicio"] = round((time.perf_counter() - s.t_encolada) * 1000, 3)
                 s.estado = "completada"
-                if s.tipo == "cuadro":
-                    self.cuadros += 1
-                else:
-                    self.procesadas += 1
+                self.procesadas += 1
             except Exception as e:  # un error de una solicitud no tumba el trabajador
                 s.estado = "fallida"
                 s.error = f"Fallo en la GPU: {e}"
                 self.fallidas += 1
             finally:
                 s.imagen = None
-                if s.tipo == "cuadro":
-                    s.vistas = None
                 s.terminada.set()
                 self.cola.task_done()

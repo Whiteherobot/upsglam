@@ -92,8 +92,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let filtro = "ups", nivel = "medio", archivo = null, vistas = [];
-let socketCamara = null, streamCamara = null, rafagaCamara = false;
-let canvasCamara = document.createElement("canvas"), urlCuadro = null, ultimoCuadro = 0, fpsCamara = 0;
+let streamCamara = null, cuadroEnVuelo = false, camaraActiva = false;
+let canvasCamara = document.createElement("canvas"), ultimoCuadro = 0, fpsCamara = 0;
 const log = (t) => { $("log").textContent = `${new Date().toLocaleTimeString()}  ${t}\n` + $("log").textContent; };
 const aviso = (t, tipo) => { const m = $("mensaje"); m.textContent = t; m.className = "mensaje " + tipo; };
 
@@ -111,8 +111,8 @@ async function cargarFiltros() {
     document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("activo", b.dataset.f === filtro));
     document.querySelectorAll("[data-n]").forEach(b => b.classList.toggle("activo", b.dataset.n === nivel));
   };
-  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; marcar(); mostrarVistaSeleccionada(); cambiarFiltroCamara(); });
-  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nivel = b.dataset.n; marcar(); cambiarFiltroCamara(); });
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtro = b.dataset.f; marcar(); mostrarVistaSeleccionada(); });
+  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nivel = b.dataset.n; marcar(); });
   marcar();
 }
 
@@ -130,16 +130,17 @@ $("archivo").onchange = async (e) => {
     const d = await r.json();
     if (archivo !== archivoActual) return;
     if (!r.ok) throw new Error(d.mensaje || "No se pudieron generar las vistas previas.");
-    vistas = d.vistas;
-    $("tiempoPrevias").textContent = `${d.metricas_gpu.kernel_ms_total.toFixed(2)} ms de kernel GPU`;
-    $("carrusel").innerHTML = vistas.map(v => `<button class="miniatura" data-preview="${v.filtro}"><img src="${v.imagen}" alt="${v.nombre_app}"><span>${v.nombre_app}</span></button>`).join("");
+    vistas = d;
+    const kernelMs = Number(r.headers.get("X-Kernel-ms"));
+    $("tiempoPrevias").textContent = `${kernelMs.toFixed(2)} ms de kernel GPU`;
+    $("carrusel").innerHTML = vistas.map(v => `<button class="miniatura" data-preview="${v.filtro}"><img src="data:image/jpeg;base64,${v.imagen_base64}" alt="${v.nombre}"><span>${v.nombre}</span></button>`).join("");
     document.querySelectorAll("[data-preview]").forEach(b => b.onclick = () => {
       filtro = b.dataset.preview;
       document.querySelector(`[data-f="${filtro}"]`)?.click();
       marcarVistaSeleccionada(); mostrarVistaSeleccionada();
     });
     mostrarVistaSeleccionada();
-    log(`Vistas previas: ${vistas.length} filtros, kernel total=${d.metricas_gpu.kernel_ms_total}ms`);
+    log(`Vistas previas: ${vistas.length} filtros, kernel total=${kernelMs}ms`);
   } catch (err) {
     if (archivo === archivoActual) { $("carrusel").textContent = err.message; $("res").textContent = "—"; }
   }
@@ -152,14 +153,9 @@ function marcarVistaSeleccionada() {
 function mostrarVistaSeleccionada() {
   const vista = vistas.find(v => v.filtro === filtro);
   if (!vista) return;
-  $("res").innerHTML = `<img src="${vista.imagen}" alt="Vista previa ${vista.nombre_app}">`;
+  $("res").innerHTML = `<img src="data:image/jpeg;base64,${vista.imagen_base64}" alt="Vista previa ${vista.nombre}">`;
   $("descargar").hidden = true;
   marcarVistaSeleccionada();
-}
-
-function cambiarFiltroCamara() {
-  if (socketCamara?.readyState === WebSocket.OPEN)
-    socketCamara.send(JSON.stringify({ filtro, nivel }));
 }
 
 function formulario() { const f = new FormData(); f.append("imagen", archivo); f.append("filtro", filtro); f.append("nivel", nivel); return f; }
@@ -200,25 +196,52 @@ $("rafaga").onclick = async () => {
   $("rafaga").disabled = false; salud();
 };
 
-function enviarCuadro() {
-  if (!socketCamara || socketCamara.readyState !== WebSocket.OPEN || rafagaCamara) return;
+async function enviarCuadro() {
+  if (!camaraActiva || cuadroEnVuelo) return;
   const video = $("videoCamara");
-  if (!video.videoWidth || !video.videoHeight) return;
-  canvasCamara.width = 320;
-  canvasCamara.height = Math.round(320 * video.videoHeight / video.videoWidth);
+  if (!video.videoWidth || !video.videoHeight) {
+    setTimeout(enviarCuadro, 100);
+    return;
+  }
+  const escala = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+  canvasCamara.width = Math.round(video.videoWidth * escala);
+  canvasCamara.height = Math.round(video.videoHeight * escala);
   canvasCamara.getContext("2d").drawImage(video, 0, 0, canvasCamara.width, canvasCamara.height);
-  rafagaCamara = true;
-  canvasCamara.toBlob(blob => {
-    if (blob && socketCamara?.readyState === WebSocket.OPEN) socketCamara.send(blob);
-    else rafagaCamara = false;
-  }, "image/jpeg", 0.7);
+  cuadroEnVuelo = true;
+  try {
+    const blob = await new Promise(resolve => canvasCamara.toBlob(resolve, "image/jpeg", 0.8));
+    if (!blob || !camaraActiva) return;
+    const datos = new FormData();
+    datos.append("imagen", blob, "cuadro.jpg");
+    datos.append("filtro", filtro);
+    datos.append("nivel", nivel);
+    const r = await fetch("/api/v1/solicitudes?esperar=true", { method: "POST", body: datos });
+    const d = await r.json();
+    if (r.status === 503 && d.error === "cola_llena") {
+      const espera = Math.max(1, Number(r.headers.get("Retry-After")) || 2);
+      $("estadoCamara").textContent = `GPU ocupada; reintentando en ${espera} s.`;
+      await new Promise(resolve => setTimeout(resolve, espera * 1000));
+      return;
+    }
+    if (!r.ok) throw new Error(d.mensaje || `Error HTTP ${r.status}`);
+    $("salidaCamara").src = d.url_resultado;
+    const ahora = performance.now();
+    if (ultimoCuadro) fpsCamara = 1000 / (ahora - ultimoCuadro);
+    ultimoCuadro = ahora;
+    ultimaMetrica = `kernel ${d.metricas_gpu.kernel_ms.toFixed(2)} ms`;
+    $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · ${ultimaMetrica}`;
+  } catch (err) {
+    $("estadoCamara").textContent = `Error al procesar el cuadro: ${err.message}`;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  } finally {
+    cuadroEnVuelo = false;
+    if (camaraActiva) setTimeout(enviarCuadro, 50);
+  }
 }
 
 function detenerCamara() {
-  rafagaCamara = false;
-  if (socketCamara) { socketCamara.close(); socketCamara = null; }
+  camaraActiva = false;
   if (streamCamara) { streamCamara.getTracks().forEach(track => track.stop()); streamCamara = null; }
-  if (urlCuadro) { URL.revokeObjectURL(urlCuadro); urlCuadro = null; }
   $("salidaCamara").removeAttribute("src");
   $("videoCamara").srcObject = null;
   if (urlVideo) {  // fuente de video de archivo
@@ -234,13 +257,13 @@ function detenerCamara() {
 let urlVideo = null;
 let ultimaMetrica = "esperando métricas…";
 
-// La fuente puede ser la webcam o un video de archivo: el resto del flujo (canvas -> WS -> GPU) es igual.
+// La fuente puede ser la webcam o un video; cada petición espera antes de enviar el siguiente cuadro.
 $("iniciarCamara").onclick = async () => {
   try {
     streamCamara = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     $("videoCamara").srcObject = streamCamara;
     await $("videoCamara").play();
-    abrirSocketCamara();
+    iniciarProcesamientoCamara();
   } catch (err) {
     detenerCamara(); $("estadoCamara").textContent = `No se pudo iniciar la cámara: ${err.message}`;
     $("panelCamara").style.display = "block";
@@ -257,47 +280,18 @@ $("archivoVideo").onchange = async () => {
     const video = $("videoCamara");
     video.src = urlVideo; video.loop = true;
     await video.play();
-    abrirSocketCamara();
+    iniciarProcesamientoCamara();
   } catch (err) {
     detenerCamara(); $("estadoCamara").textContent = `No se pudo abrir el video: ${err.message}`;
     $("panelCamara").style.display = "block";
   }
 };
 
-function abrirSocketCamara() {
-  {
-    $("panelCamara").style.display = "block";
-    $("iniciarCamara").hidden = true; $("iniciarVideo").hidden = true; $("detenerCamara").hidden = false;
-    const protocolo = location.protocol === "https:" ? "wss:" : "ws:";
-    socketCamara = new WebSocket(`${protocolo}//${location.host}/api/v1/camara?filtro=${encodeURIComponent(filtro)}&nivel=${encodeURIComponent(nivel)}`);
-    socketCamara.binaryType = "blob";
-    socketCamara.onopen = enviarCuadro;
-    socketCamara.onmessage = (evento) => {
-      if (typeof evento.data === "string") {
-        let d = {};
-        try { d = JSON.parse(evento.data); } catch {}
-        if (d.tipo === "metricas") {
-          ultimaMetrica = `kernel ${d.kernel_ms_medio.toFixed(2)} ms · descartados ${d.descartados}`;
-        } else if (d.tipo === "ocupado" || d.tipo === "error") {
-          $("estadoCamara").textContent = d.tipo === "ocupado" ? "GPU ocupada; cuadro descartado." : d.mensaje;
-          rafagaCamara = false; setTimeout(enviarCuadro, 50);
-        }
-        return;
-      }
-      if (urlCuadro) URL.revokeObjectURL(urlCuadro);
-      urlCuadro = URL.createObjectURL(evento.data); $("salidaCamara").src = urlCuadro;
-      const ahora = performance.now();
-      if (ultimoCuadro) fpsCamara = 1000 / (ahora - ultimoCuadro);
-      ultimoCuadro = ahora; rafagaCamara = false;
-      $("estadoCamara").textContent = `${fpsCamara.toFixed(1)} fps · ${ultimaMetrica}`;
-      enviarCuadro();
-    };
-    socketCamara.onclose = (evento) => {
-      if (streamCamara || urlVideo) detenerCamara();
-      $("estadoCamara").textContent = evento.reason || `Cámara cerrada (${evento.code}).`;
-    };
-    socketCamara.onerror = () => { $("estadoCamara").textContent = "No se pudo conectar con la cámara GPU."; };
-  }
+function iniciarProcesamientoCamara() {
+  $("panelCamara").style.display = "block";
+  $("iniciarCamara").hidden = true; $("iniciarVideo").hidden = true; $("detenerCamara").hidden = false;
+  camaraActiva = true;
+  enviarCuadro();
 }
 
 $("detenerCamara").onclick = detenerCamara;
