@@ -1,6 +1,6 @@
 # Reparto del trabajo
 
-Avance 1 (hoy): el servicio GPU ya está listo (6 filtros en PyCUDA, API con ID y estado, cola, Docker
+Avance 1 (hoy): el servicio GPU ya está listo (8 filtros en PyCUDA, API con ID y estado, cola, Docker
 y pruebas). Lo que falta se divide en tres partes, una para cada uno:
 
 | Quién | Parte | Carpeta | Rúbrica que cubre |
@@ -19,9 +19,8 @@ del grupo. Commits chicos, por tema.
 
 ## Michael: servicio GPU, carga y despliegue
 
-1. **Vistas previas para el carrusel de filtros.** `POST /api/v1/vistas-previas`: recibe la foto, la
-   reduce a 256 px y devuelve los 6 filtros de una vez. Así el carrusel de la pantalla 4 muestra el
-   resultado real y no íconos fijos.
+1. **Vistas previas y cámara en vivo.** `POST /api/v1/vistas-previas`: recibe la foto, la reduce a
+   256 px y devuelve las 8 miniaturas reales. La cámara usa `WS /api/v1/camara`.
 2. **Recuperación en k6.** Agregar al script una fase después del estrés que baje la carga y compruebe
    que el servicio vuelve a responder 200 sin reiniciarlo.
 3. **Campaña de carga completa.** Correr bajo, medio, alto, estrés y recuperación. Dos veces:
@@ -107,8 +106,9 @@ servicio GPU: `{"error": "<codigo>", "mensaje": "…"}`.
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /salud` | Estado del backend y del servicio GPU (para "Probar" en Configuración) |
-| `GET /filtros` | Los 6 filtros con nombre y niveles |
-| `POST /vistas-previas` | Foto → las 6 miniaturas (pasa al servicio GPU) |
+| `GET /filtros` | Los 8 filtros con nombre y niveles |
+| `POST /vistas-previas` | Foto → las 8 miniaturas (pasa al servicio GPU) |
+| `WS /camara` | Reenvía al servicio GPU por nombre: `ws://servicio-gpu:8000/api/v1/camara` |
 | `POST /procesamientos` | `multipart`: `imagen`, `filtro`, `nivel`. Guarda original y resultado, devuelve `id`, `url_resultado` y métricas |
 | `GET /procesamientos/{id}` | Estado y métricas (detalle de procesamiento) |
 | `GET /me/historial` | Mis procesamientos |

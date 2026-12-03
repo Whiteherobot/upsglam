@@ -13,7 +13,7 @@ App Flutter ──> Backend WebFlux (Supabase: auth, Postgres, Storage) ──> 
 
 | Parte | Estado |
 |---|---|
-| 6 kernels PyCUDA (incluido el efecto UPS) | Listo |
+| 8 filtros PyCUDA (incluido el efecto UPS) | Listo |
 | Servicio REST: ID y estado por solicitud, validación, cola acotada, métricas con eventos CUDA, diagnóstico sin GPU | Listo |
 | Docker con GPU + Compose + `.env.example` | Listo |
 | Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (17) |
@@ -32,13 +32,20 @@ otro filtro.
 | `media` | Suave | `convolucion_rgb` | Promedio k×k por canal | k = 3 / 7 / 15 |
 | `nitidez` | Nítido | `convolucion_rgb` | Centro 1+4a, vecinos −a | a = 0.5 / 1 / 2 |
 | `laplaciano` | Contornos | `laplaciano_gris` | \|Laplaciano 3×3\| de la luminancia | ganancia 1 / 2 / 4 |
-| `sobel` | Bordes | `sobel` | Magnitud del gradiente de Sobel | ganancia 0.5 / 1 / 2 |
-| `relieve` | Relieve | `convolucion_rgb` | Emboss diagonal sobre el color | s = 0.5 / 1 / 2 |
-| `ups` | Efecto UPS | `efecto_ups` | Duotono azul/amarillo UPS, viñeta y sello "UPS" compuesto en la GPU | intensidad 0.5 / 0.8 / 1 |
+| `acuarela` | Acuarela | `bilateral_compartida` + `acuarela_compone` | Bilateral compartido iterado, pigmento en los bordes y textura de papel | iteraciones = 2 / 3 / 5 |
+| `ups` | Graduación UPS | `graduacion_ups` | Confeti, bokeh y birretes en azul y dorado sobre la foto con tono cálido | densidad = 0.6 / 1.0 / 1.5 |
+| `pelicula` | Película | `pelicula` | Curva cálida, halación, viñeta y grano | intensidad = 0.5 / 0.8 / 1.0 |
+| `glitch` | Glitch VHS | `glitch_vhs` | Cinta VHS dañada: canales RGB corridos, franjas desplazadas, bloques corruptos, estática, color corrido y scanlines | intensidad = 0.5 / 1 / 1.6 |
+| `neon` | Neón | `neon` | Bordes Sobel coloreados por dirección y brillo difuso | ganancia = 1.5 / 2.5 / 4.0 |
 
 Las máscaras de `convolucion_rgb` van a **memoria constante** (`__constant__ float c_mascara[15*15]`):
 todos los hilos de un warp leen el mismo coeficiente a la vez. Kernels en
 [`servicio_gpu/app/kernels/filtros.cu`](servicio_gpu/app/kernels/filtros.cu).
+`bilateral_compartida`, usado por Acuarela, reutiliza el tile de cada bloque y su halo en
+**memoria compartida**. Acuarela, Película y Neón son pipelines de varios kernels; sus
+etapas se incluyen en el tiempo total de kernel.
+
+Colores oficiales del Manual de Identidad UPS: Pantone 281 y 130.
 
 ## Contrato de la API (para WebFlux)
 
@@ -51,6 +58,8 @@ Base dentro de Compose: `http://servicio-gpu:8000` (por nombre de servicio, no `
 | `POST /api/v1/solicitudes` | `multipart/form-data`: `imagen` (JPEG/PNG/WEBP), `filtro`, `nivel` (por defecto `medio`). Responde **202** con `id` y `estado: en_cola`. Con `?esperar=true` responde **200** cuando termina |
 | `GET /api/v1/solicitudes/{id}` | Estado: `en_cola`, `procesando`, `completada` o `fallida`, con métricas |
 | `GET /api/v1/solicitudes/{id}/resultado` | JPEG del resultado (`?descargar=true` lo baja como archivo). **409** si no terminó |
+| `POST /api/v1/vistas-previas` | `multipart`: `imagen`, `lado` opcional (64–512, por defecto 256). Devuelve las 8 miniaturas JPEG en base64 y métricas GPU |
+| `WS /api/v1/camara?filtro=<clave>&nivel=<nivel>` | Recibe cuadros JPEG binarios y devuelve cuadros filtrados binarios; acepta cambios de filtro/nivel como JSON |
 
 Respuesta completada:
 
@@ -75,6 +84,22 @@ Errores: siempre `{"error": "<codigo>", "mensaje": "…"}` más datos útiles.
 **Política de concurrencia:** una cola FIFO acotada (`COLA_MAX`, 8 por defecto) atendida por un único
 hilo trabajador dueño del contexto CUDA. Si la cola está llena se rechaza al instante con 503 en vez
 de acumular esperas sin límite.
+
+## Filtros en vivo
+
+`POST /api/v1/vistas-previas` calcula los ocho filtros en nivel medio sobre una copia reducida de la
+foto (lado mayor de 256 px por defecto, sin ampliar). Devuelve miniaturas JPEG y métricas agregadas;
+el resultado final se sigue solicitando con `POST /api/v1/solicitudes` para conservar la resolución
+original.
+
+`WS /api/v1/camara?filtro=<clave>&nivel=<nivel>` recibe cuadros JPEG binarios de hasta 2 MB y 1280 px
+por lado, reduce los mayores de 640 px y responde con el JPEG filtrado. Se cambia el filtro sin
+reconectar enviando `{"filtro":"glitch","nivel":"alto"}` como texto JSON. La política es «último cuadro
+gana»: si ya hay un cuadro pendiente, uno nuevo lo sustituye y el anterior cuenta como descartado.
+Las vistas previas y cada cuadro pasan por la misma cola acotada y el mismo hilo dueño del contexto
+CUDA; así no se usa el contexto desde el servidor HTTP/WebSocket ni se crean esperas GPU ilimitadas.
+Los cuadros de cámara no se guardan en el historial y un rechazo por cola llena se informa como
+`{"tipo":"ocupado"}`.
 
 ## Cómo correrlo
 
@@ -103,9 +128,10 @@ Desde otro dispositivo de la misma red: `http://<IP de la laptop>:8000`.
 .venv/bin/pytest -q pruebas
 ```
 
-Cubren: los 6 filtros con su bloque y grid, equivalencia con NumPy (máximo 1 nivel de gris de
-diferencia), entradas inválidas, imagen más grande que el límite, ID inexistente y una ráfaga de 24
-solicitudes de 2000×2000 (solo 200 o 503, y el servicio sigue vivo).
+Cubren: los filtros con su bloque y grid, equivalencia con NumPy (máximo 1 nivel de gris de
+diferencia para convolución y tolerancia de 2 para efectos), entradas inválidas, imagen más grande
+que el límite, ID inexistente y una ráfaga de 24 solicitudes de 2000×2000 (solo 200 o 503, y el
+servicio sigue vivo).
 
 Carga con k6 (calentamiento de 20 s fuera de la medición; reporta mediana, p95, procesamientos por
 segundo, rechazos y errores):
