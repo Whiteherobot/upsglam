@@ -13,12 +13,12 @@ App Flutter ──> Backend WebFlux (Supabase: auth, Postgres, Storage) ──> 
 
 | Parte | Estado |
 |---|---|
-| 8 filtros PyCUDA (incluido el efecto UPS) | Listo |
+| 8 filtros PyCUDA (incluida Graduación UPS) | Listo |
 | Servicio REST: ID y estado por solicitud, validación, cola acotada, métricas con eventos CUDA, diagnóstico sin GPU | Listo |
 | Docker con GPU + Compose + `.env.example` | Listo |
 | Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (17) |
 | Script k6 (calentamiento + bajo/medio/alto/estrés) | Listo, falta correr la campaña completa |
-| Backend WebFlux + Supabase | Listo: rutas del reparto, RLS, Storage, 18 pruebas y servicio en el compose (ver [backend/](backend/)). Falta `POST /vistas-previas` (espera el endpoint del GPU) |
+| Backend WebFlux + Supabase | Listo: rutas del contrato, RLS, Storage, 21 pruebas y servicio en el compose (ver [backend/](backend/)) |
 | App Flutter + APK | Pendiente (maqueta de 19 pantallas lista) |
 
 ## Filtros
@@ -32,8 +32,8 @@ otro filtro.
 | `media` | Suave | `convolucion_rgb` | Promedio k×k por canal | k = 3 / 7 / 15 |
 | `nitidez` | Nítido | `convolucion_rgb` | Centro 1+4a, vecinos −a | a = 0.5 / 1 / 2 |
 | `laplaciano` | Contornos | `laplaciano_gris` | \|Laplaciano 3×3\| de la luminancia | ganancia 1 / 2 / 4 |
-| `acuarela` | Acuarela | `bilateral_compartida` + `acuarela_compone` | Bilateral compartido iterado, pigmento en los bordes y textura de papel | iteraciones = 2 / 3 / 5 |
 | `ups` | Graduación UPS | `graduacion_ups` | Confeti, bokeh y birretes en azul y dorado sobre la foto con tono cálido | densidad = 0.6 / 1.0 / 1.5 |
+| `acuarela` | Acuarela | `bilateral_compartida` + `acuarela_compone` | Bilateral compartido iterado, pigmento en los bordes y textura de papel | iteraciones = 2 / 3 / 5 |
 | `pelicula` | Película | `pelicula` | Curva cálida, halación, viñeta y grano | intensidad = 0.5 / 0.8 / 1.0 |
 | `glitch` | Glitch VHS | `glitch_vhs` | Cinta VHS dañada: canales RGB corridos, franjas desplazadas, bloques corruptos, estática, color corrido y scanlines | intensidad = 0.5 / 1 / 1.6 |
 | `neon` | Neón | `neon` | Bordes Sobel coloreados por dirección y brillo difuso | ganancia = 1.5 / 2.5 / 4.0 |
@@ -58,8 +58,8 @@ Base dentro de Compose: `http://servicio-gpu:8000` (por nombre de servicio, no `
 | `POST /api/v1/solicitudes` | `multipart/form-data`: `imagen` (JPEG/PNG/WEBP), `filtro`, `nivel` (por defecto `medio`). Responde **202** con `id` y `estado: en_cola`. Con `?esperar=true` responde **200** cuando termina |
 | `GET /api/v1/solicitudes/{id}` | Estado: `en_cola`, `procesando`, `completada` o `fallida`, con métricas |
 | `GET /api/v1/solicitudes/{id}/resultado` | JPEG del resultado (`?descargar=true` lo baja como archivo). **409** si no terminó |
-| `POST /api/v1/vistas-previas` | `multipart`: `imagen`, `lado` opcional (64–512, por defecto 256). Devuelve las 8 miniaturas JPEG en base64 y métricas GPU |
-| `WS /api/v1/camara?filtro=<clave>&nivel=<nivel>` | Recibe cuadros JPEG binarios y devuelve cuadros filtrados binarios; acepta cambios de filtro/nivel como JSON |
+| `POST /api/v1/vistas-previas` | `multipart`: `imagen`, `lado` opcional (64–512, por defecto 256). Devuelve una lista de `{filtro, nombre, imagen_base64}` para los 8 filtros y métricas GPU en cabeceras |
+| Cámara en vivo de la demo | Envía cada cuadro JPEG (máximo 640 px) a `POST /api/v1/solicitudes?esperar=true`, de uno en uno; ante `cola_llena` (503) espera y reintenta |
 
 Respuesta completada:
 
@@ -80,6 +80,7 @@ Errores: siempre `{"error": "<codigo>", "mensaje": "…"}` más datos útiles.
 | 422 | `filtro_no_permitido` / `nivel_no_permitido` / `imagen_muy_chica` / `imagen_vacia` | Parámetros fuera de lo permitido (trae `permitidos`) |
 | 503 | `cola_llena` | La cola está llena; trae `Retry-After: 2` |
 | 503 | `sin_gpu` | No hay GPU; nunca se procesa en CPU |
+| 504 | `tiempo_agotado` | La GPU no terminó las vistas previas antes de `ESPERA_MAX_S` |
 
 **Política de concurrencia:** una cola FIFO acotada (`COLA_MAX`, 8 por defecto) atendida por un único
 hilo trabajador dueño del contexto CUDA. Si la cola está llena se rechaza al instante con 503 en vez
@@ -92,14 +93,15 @@ foto (lado mayor de 256 px por defecto, sin ampliar). Devuelve miniaturas JPEG y
 el resultado final se sigue solicitando con `POST /api/v1/solicitudes` para conservar la resolución
 original.
 
-`WS /api/v1/camara?filtro=<clave>&nivel=<nivel>` recibe cuadros JPEG binarios de hasta 2 MB y 1280 px
-por lado, reduce los mayores de 640 px y responde con el JPEG filtrado. Se cambia el filtro sin
-reconectar enviando `{"filtro":"glitch","nivel":"alto"}` como texto JSON. La política es «último cuadro
-gana»: si ya hay un cuadro pendiente, uno nuevo lo sustituye y el anterior cuenta como descartado.
-Las vistas previas y cada cuadro pasan por la misma cola acotada y el mismo hilo dueño del contexto
-CUDA; así no se usa el contexto desde el servidor HTTP/WebSocket ni se crean esperas GPU ilimitadas.
-Los cuadros de cámara no se guardan en el historial y un rechazo por cola llena se informa como
-`{"tipo":"ocupado"}`.
+La respuesta de vistas previas es una lista ordenada según `GET /api/v1/filtros`, con objetos
+`{"filtro":"ups","nombre":"Graduación UPS","imagen_base64":"…"}`. Las métricas se entregan en
+`X-Kernel-ms`, `X-GPU-Total-ms` y, cuando existe, `X-Servicio-ms`.
+
+La demo de cámara y video no usa WebSocket. Reduce cada cuadro a un máximo de 640 px, lo codifica
+como JPEG y lo envía a `POST /api/v1/solicitudes?esperar=true` con el filtro y nivel elegidos. Espera
+la respuesta antes de enviar el siguiente cuadro y muestra el JPEG de `url_resultado`; ante
+`cola_llena` (503) espera el tiempo indicado en `Retry-After` y vuelve a intentar. Cada cuadro usa la misma
+cola acotada y el mismo hilo dueño del contexto CUDA.
 
 ## Cómo correrlo
 
