@@ -12,6 +12,8 @@ y pruebas). Lo que falta se divide en tres partes, una para cada uno:
 La vista de referencia es la maqueta **UPSGlam — Vista de la app** (16 pantallas):
 https://claude.ai/artifact/Qu3KuNXcCymKumMJ8XmXS1
 
+**Segunda ronda:** los bloques finales para hacer única la app están en [BLOQUES.md](BLOQUES.md).
+
 Cada uno trabaja en su rama (`gpu/...`, `backend/...`, `app/...`) y entra a `main` con PR que revisa otro
 del grupo. Commits chicos, por tema.
 
