@@ -9,13 +9,15 @@ class LogoUpsglam extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // En tema oscuro el azul UPS no se lee sobre el fondo: se usa blanco y el dorado claro.
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
     final estilo = TextStyle(fontSize: tamano, fontWeight: FontWeight.w700, letterSpacing: -0.5);
     return Semantics(
       label: 'UPSGlam',
       child: ExcludeSemantics(
         child: Text.rich(TextSpan(children: [
-          TextSpan(text: 'UPS', style: estilo.copyWith(color: AppColores.azul)),
-          TextSpan(text: 'Glam', style: estilo.copyWith(color: AppColores.oroTexto)),
+          TextSpan(text: 'UPS', style: estilo.copyWith(color: oscuro ? Colors.white : AppColores.azul)),
+          TextSpan(text: 'Glam', style: estilo.copyWith(color: oscuro ? AppColores.oro : AppColores.oroTexto)),
         ])),
       ),
     );
