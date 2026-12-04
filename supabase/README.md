@@ -22,6 +22,7 @@ se piden a Jordy por privado.
 | `migraciones/005_filtros_creativos.sql` | Actualiza el catálogo a los 8 filtros actuales y retira filtros antiguos no referenciados |
 | `migraciones/006_historias.sql` | Añade historias y sus vistas |
 | `migraciones/007_comunidad.sql` | Verifica dominios de correo UPS y añade carreras y sedes a los perfiles |
+| `migraciones/008_cerrar_escritura_directa.sql` | Deja la API REST de Supabase en solo lectura y valida también los cambios de correo |
 
 ## Aplicarlas
 
