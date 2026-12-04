@@ -139,6 +139,10 @@ GET {{base}}/me/actividad
 Authorization: Bearer {{token}}
 
 ###
+GET {{base}}/me/estadisticas
+Authorization: Bearer {{token}}
+
+###
 GET {{base}}/me/bloqueos
 Authorization: Bearer {{token}}
 

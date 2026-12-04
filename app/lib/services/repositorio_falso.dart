@@ -9,6 +9,7 @@ import '../models/comentario.dart';
 import '../models/carrera.dart';
 import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
+import '../models/estadisticas_usuario.dart';
 import '../models/filtro.dart';
 import '../models/historia.dart';
 import '../models/metricas_gpu.dart';
@@ -22,7 +23,10 @@ import 'repositorio.dart';
 /// `latencia` en cero para las pruebas; `fallarCon` fuerza un error para ver los estados.
 /// No aplica filtros de verdad: el "resultado" es la misma foto (lo hace la GPU real).
 class RepositorioFalso implements Repositorio {
-  RepositorioFalso({this.latencia = const Duration(milliseconds: 350), this.fallarCon});
+  RepositorioFalso({
+    this.latencia = const Duration(milliseconds: 350),
+    this.fallarCon,
+  });
 
   final Duration latencia;
   TipoError? fallarCon;
@@ -32,39 +36,70 @@ class RepositorioFalso implements Repositorio {
 
   static const yoId = 'yo';
   Perfil _yo = const Perfil(
-      id: yoId,
-      usuario: 'andres',
-      nombre: 'Andrés Morocho',
-      bio: 'Computación · UPS Cuenca',
-      carrera: 'computacion',
-      carreraNombre: 'Computación',
-      sede: 'cuenca');
+    id: yoId,
+    usuario: 'andres',
+    nombre: 'Andrés Morocho',
+    bio: 'Computación · UPS Cuenca',
+    carrera: 'computacion',
+    carreraNombre: 'Computación',
+    sede: 'cuenca',
+  );
   static const _michi = Perfil(
-      id: 'u1',
-      usuario: 'michi',
-      nombre: 'Michael Lata',
-      bio: 'Kernels 16×16 y café',
-      carrera: 'computacion',
-      carreraNombre: 'Computación',
-      sede: 'cuenca');
+    id: 'u1',
+    usuario: 'michi',
+    nombre: 'Michael Lata',
+    bio: 'Kernels 16×16 y café',
+    carrera: 'computacion',
+    carreraNombre: 'Computación',
+    sede: 'cuenca',
+  );
   static const _jordy = Perfil(
-      id: 'u2',
-      usuario: 'jordy',
-      nombre: 'Jordy Romero',
-      bio: 'Backend reactivo',
-      carrera: 'electronica_automatizacion',
-      carreraNombre: 'Electrónica y Automatización',
-      sede: 'quito');
+    id: 'u2',
+    usuario: 'jordy',
+    nombre: 'Jordy Romero',
+    bio: 'Backend reactivo',
+    carrera: 'electronica_automatizacion',
+    carreraNombre: 'Electrónica y Automatización',
+    sede: 'quito',
+  );
 
   static const _filtros = [
     Filtro(clave: 'media', nombre: 'Suave', descripcion: 'Suaviza la foto'),
-    Filtro(clave: 'nitidez', nombre: 'Nítido', descripcion: 'Realza los detalles'),
-    Filtro(clave: 'laplaciano', nombre: 'Contornos', descripcion: 'Dibuja los contornos'),
-    Filtro(clave: 'ups', nombre: 'Graduación UPS', descripcion: 'Confeti, bokeh y birretes en azul y dorado UPS'),
-    Filtro(clave: 'acuarela', nombre: 'Acuarela', descripcion: 'Manchas de pigmento y textura de papel'),
-    Filtro(clave: 'pelicula', nombre: 'Película', descripcion: 'Tono cálido, viñeta y grano analógico'),
-    Filtro(clave: 'glitch', nombre: 'Glitch VHS', descripcion: 'Canales RGB corridos y scanlines'),
-    Filtro(clave: 'neon', nombre: 'Neón', descripcion: 'Bordes coloreados con brillo sobre negro'),
+    Filtro(
+      clave: 'nitidez',
+      nombre: 'Nítido',
+      descripcion: 'Realza los detalles',
+    ),
+    Filtro(
+      clave: 'laplaciano',
+      nombre: 'Contornos',
+      descripcion: 'Dibuja los contornos',
+    ),
+    Filtro(
+      clave: 'ups',
+      nombre: 'Graduación UPS',
+      descripcion: 'Confeti, bokeh y birretes en azul y dorado UPS',
+    ),
+    Filtro(
+      clave: 'acuarela',
+      nombre: 'Acuarela',
+      descripcion: 'Manchas de pigmento y textura de papel',
+    ),
+    Filtro(
+      clave: 'pelicula',
+      nombre: 'Película',
+      descripcion: 'Tono cálido, viñeta y grano analógico',
+    ),
+    Filtro(
+      clave: 'glitch',
+      nombre: 'Glitch VHS',
+      descripcion: 'Canales RGB corridos y scanlines',
+    ),
+    Filtro(
+      clave: 'neon',
+      nombre: 'Neón',
+      descripcion: 'Bordes coloreados con brillo sobre negro',
+    ),
   ];
 
   final _historial = <Procesamiento>[];
@@ -72,7 +107,10 @@ class RepositorioFalso implements Repositorio {
   late final Map<String, (Perfil, Historia)> _historias = {
     'h1': (_michi, _historia('h1', _michi, 'ups', 18, vistas: 2)),
     'h2': (_michi, _historia('h2', _michi, 'neon', 8, vistas: 1)),
-    'h3': (_jordy, _historia('h3', _jordy, 'acuarela', 35, vista: true, vistas: 3)),
+    'h3': (
+      _jordy,
+      _historia('h3', _jordy, 'acuarela', 35, vista: true, vistas: 3),
+    ),
   };
   final Map<String, List<Perfil>> _vistasHistorias = {};
   late final List<Comentario> _comentarios = [
@@ -87,24 +125,33 @@ class RepositorioFalso implements Repositorio {
   ];
   late final List<Actividad> _actividad = [
     Actividad(
-        id: 'a1',
-        tipo: TipoActividad.like,
-        fecha: DateTime.now().subtract(const Duration(minutes: 5)),
-        autor: _michi,
-        publicacionId: 'p3',
-        urlMiniatura: _foto('p3')),
+      id: 'a1',
+      tipo: TipoActividad.like,
+      fecha: DateTime.now().subtract(const Duration(minutes: 5)),
+      autor: _michi,
+      publicacionId: 'p3',
+      urlMiniatura: _foto('p3'),
+    ),
     Actividad(
-        id: 'a2',
-        tipo: TipoActividad.procesamientoFallido,
-        fecha: DateTime.now().subtract(const Duration(days: 1)),
-        texto: 'No pudimos editar tu foto: supera 4096 px por lado.'),
+      id: 'a2',
+      tipo: TipoActividad.procesamientoFallido,
+      fecha: DateTime.now().subtract(const Duration(days: 1)),
+      texto: 'No pudimos editar tu foto: supera 4096 px por lado.',
+    ),
   ];
   var _contador = 0;
 
-  static String _foto(String id) => 'https://picsum.photos/seed/upsglam-$id/1080/1080';
+  static String _foto(String id) =>
+      'https://picsum.photos/seed/upsglam-$id/1080/1080';
 
-  Historia _historia(String id, Perfil autor, String filtro, int minutos,
-          {bool vista = false, int vistas = 0}) {
+  Historia _historia(
+    String id,
+    Perfil autor,
+    String filtro,
+    int minutos, {
+    bool vista = false,
+    int vistas = 0,
+  }) {
     final creada = DateTime.now().subtract(Duration(minutes: minutos));
     return Historia(
       id: id,
@@ -119,59 +166,80 @@ class RepositorioFalso implements Repositorio {
     );
   }
 
-  Publicacion _pub(String id, Perfil autor, String filtro, String texto, int likes, int coms,
-          int horas) =>
-      Publicacion(
-        id: id,
-        autor: autor,
-        procesamientoId: 'proc-$id',
-        urlImagen: _foto(id),
-        urlOriginal: _foto(id),
-        filtro: filtro,
-        descripcion: texto,
-        creada: DateTime.now().subtract(Duration(hours: horas)),
-        likes: likes,
-        comentarios: coms,
-        kernelMs: 0.2 + Random().nextDouble() * 1.3,
-        gpuTotalMs: 3.5 + Random().nextDouble() * 1.3,
-      );
+  Publicacion _pub(
+    String id,
+    Perfil autor,
+    String filtro,
+    String texto,
+    int likes,
+    int coms,
+    int horas,
+  ) => Publicacion(
+    id: id,
+    autor: autor,
+    procesamientoId: 'proc-$id',
+    urlImagen: _foto(id),
+    urlOriginal: _foto(id),
+    filtro: filtro,
+    descripcion: texto,
+    creada: DateTime.now().subtract(Duration(hours: horas)),
+    likes: likes,
+    comentarios: coms,
+    kernelMs: 0.2 + Random().nextDouble() * 1.3,
+    gpuTotalMs: 3.5 + Random().nextDouble() * 1.3,
+  );
 
-  Comentario _com(String id, String pub, Perfil autor, String texto, int minutos) => Comentario(
-      id: id,
-      publicacionId: pub,
-      autor: autor,
-      texto: texto,
-      creado: DateTime.now().subtract(Duration(minutes: minutos)));
+  Comentario _com(
+    String id,
+    String pub,
+    Perfil autor,
+    String texto,
+    int minutos,
+  ) => Comentario(
+    id: id,
+    publicacionId: pub,
+    autor: autor,
+    texto: texto,
+    creado: DateTime.now().subtract(Duration(minutes: minutos)),
+  );
 
   Future<void> _esperar() async {
     if (latencia > Duration.zero) await Future<void>.delayed(latencia);
     final f = fallarCon;
     if (f != null) {
-      throw ErrorApi(f,
-          codigoHttp: switch (f) {
-            TipoError.sesionExpirada => 401,
-            TipoError.imagenMuyGrande || TipoError.archivoMuyGrande => 413,
-            TipoError.colaLlena || TipoError.sinGpu => 503,
-            _ => null,
-          },
-          maxLado: f == TipoError.imagenMuyGrande ? AppConfig.maxLado : null);
+      throw ErrorApi(
+        f,
+        codigoHttp: switch (f) {
+          TipoError.sesionExpirada => 401,
+          TipoError.imagenMuyGrande || TipoError.archivoMuyGrande => 413,
+          TipoError.colaLlena || TipoError.sinGpu => 503,
+          _ => null,
+        },
+        maxLado: f == TipoError.imagenMuyGrande ? AppConfig.maxLado : null,
+      );
     }
   }
 
-  T _o404<T>(Iterable<T> it) =>
-      it.isEmpty ? throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404) : it.first;
+  T _o404<T>(Iterable<T> it) => it.isEmpty
+      ? throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404)
+      : it.first;
 
   Publicacion _buscar(String id) => _o404(_feed.where((p) => p.id == id));
 
-  void _reemplazar(Publicacion p) => _feed[_feed.indexWhere((x) => x.id == p.id)] = p;
+  void _reemplazar(Publicacion p) =>
+      _feed[_feed.indexWhere((x) => x.id == p.id)] = p;
 
-  int _cuenta(String usuarioId) => _feed.where((p) => p.autor.id == usuarioId).length;
+  int _cuenta(String usuarioId) =>
+      _feed.where((p) => p.autor.id == usuarioId).length;
 
   @override
   Future<EstadoServidor> salud() async {
     await _esperar();
     return const EstadoServidor(
-        gpuDisponible: true, latencia: Duration(milliseconds: 42), nombreGpu: 'GPU falsa');
+      gpuDisponible: true,
+      latencia: Duration(milliseconds: 42),
+      nombreGpu: 'GPU falsa',
+    );
   }
 
   @override
@@ -188,7 +256,10 @@ class RepositorioFalso implements Repositorio {
 
   /// Vacío a propósito: el carrusel usa una aproximación local hasta tener las de la GPU.
   @override
-  Future<Map<String, Uint8List>> vistasPrevias(List<int> bytes, String nombreArchivo) async {
+  Future<Map<String, Uint8List>> vistasPrevias(
+    List<int> bytes,
+    String nombreArchivo,
+  ) async {
     await _esperar();
     return const {};
   }
@@ -202,8 +273,11 @@ class RepositorioFalso implements Repositorio {
   }) async {
     await _esperar();
     if (!_filtros.any((f) => f.clave == filtro)) {
-      throw const ErrorApi(TipoError.parametroNoPermitido,
-          codigoHttp: 422, codigo: 'filtro_no_permitido');
+      throw const ErrorApi(
+        TipoError.parametroNoPermitido,
+        codigoHttp: 422,
+        codigo: 'filtro_no_permitido',
+      );
     }
     final id = 'proc-${++_contador}';
     // La foto se guarda en un archivo temporal para mostrarla como si viniera de Storage.
@@ -251,7 +325,23 @@ class RepositorioFalso implements Repositorio {
   }
 
   @override
-  Future<Publicacion> publicar({required String procesamientoId, required String descripcion}) async {
+  Future<EstadisticasUsuario> estadisticas() async {
+    await _esperar();
+    return const EstadisticasUsuario(
+      procesadas: 42,
+      publicadas: 18,
+      kernelMsTotal: 7.8,
+      gpuTotalMsTotal: 12.3,
+      filtroFavorito: 'neon',
+      likesRecibidos: 87,
+    );
+  }
+
+  @override
+  Future<Publicacion> publicar({
+    required String procesamientoId,
+    required String descripcion,
+  }) async {
     await _esperar();
     final i = _historial.indexWhere((p) => p.id == procesamientoId);
     if (i < 0) throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404);
@@ -274,13 +364,20 @@ class RepositorioFalso implements Repositorio {
   }
 
   @override
-  Future<List<Publicacion>> feed({DateTime? antes, String alcance = 'todos'}) async {
+  Future<List<Publicacion>> feed({
+    DateTime? antes,
+    String alcance = 'todos',
+  }) async {
     await _esperar();
     return _feed
         .where((p) => !_bloqueados.contains(p.autor.id))
         .where((p) {
-          if (alcance == 'sede' && _yo.sede != null) return p.autor.sede == _yo.sede;
-          if (alcance == 'carrera' && _yo.carrera != null) return p.autor.carrera == _yo.carrera;
+          if (alcance == 'sede' && _yo.sede != null) {
+            return p.autor.sede == _yo.sede;
+          }
+          if (alcance == 'carrera' && _yo.carrera != null) {
+            return p.autor.carrera == _yo.carrera;
+          }
           return true;
         })
         .where((p) => antes == null || p.creada.isBefore(antes))
@@ -310,7 +407,8 @@ class RepositorioFalso implements Repositorio {
       });
     return ids.map((id) {
       final autor = perfiles[id]!;
-      final stories = porAutor[id]!..sort((a, b) => b.creada.compareTo(a.creada));
+      final stories = porAutor[id]!
+        ..sort((a, b) => b.creada.compareTo(a.creada));
       return GrupoHistorias(
         autor: autor,
         todasVistas: id == yoId || stories.every((h) => h.vista),
@@ -396,7 +494,10 @@ class RepositorioFalso implements Repositorio {
   }
 
   @override
-  Future<void> editarDescripcion(String publicacionId, String descripcion) async {
+  Future<void> editarDescripcion(
+    String publicacionId,
+    String descripcion,
+  ) async {
     await _esperar();
     _reemplazar(_buscar(publicacionId).copyWith(descripcion: descripcion));
   }
@@ -436,11 +537,12 @@ class RepositorioFalso implements Repositorio {
     await _esperar();
     final p = _buscar(publicacionId);
     final c = Comentario(
-        id: 'c${_comentarios.length + 1}',
-        publicacionId: publicacionId,
-        autor: _yo,
-        texto: texto,
-        creado: DateTime.now());
+      id: 'c${_comentarios.length + 1}',
+      publicacionId: publicacionId,
+      autor: _yo,
+      texto: texto,
+      creado: DateTime.now(),
+    );
     _comentarios.add(c);
     _reemplazar(p.copyWith(comentarios: p.comentarios + 1));
     cambios.add('comentarios:$publicacionId');
@@ -451,7 +553,10 @@ class RepositorioFalso implements Repositorio {
   Future<Perfil> perfil(String id) async {
     await _esperar();
     final p = _o404([_yo, _michi, _jordy].where((p) => p.id == id));
-    return p.copyWith(publicaciones: _cuenta(id), bloqueado: _bloqueados.contains(id));
+    return p.copyWith(
+      publicaciones: _cuenta(id),
+      bloqueado: _bloqueados.contains(id),
+    );
   }
 
   @override
@@ -466,7 +571,9 @@ class RepositorioFalso implements Repositorio {
     await _esperar();
     String? avatarUrl;
     if (avatar != null) {
-      final f = File('${Directory.systemTemp.path}/upsglam-avatar-${++_contador}.jpg');
+      final f = File(
+        '${Directory.systemTemp.path}/upsglam-avatar-${++_contador}.jpg',
+      );
       await f.writeAsBytes(avatar);
       avatarUrl = f.uri.toString();
     }
@@ -476,30 +583,32 @@ class RepositorioFalso implements Repositorio {
         .toList();
     final nombreCarrera = nombresCarrera.isEmpty ? null : nombresCarrera.first;
     _yo = _yo.copyWith(
-        nombre: nombre,
-        usuario: usuario,
-        bio: bio,
-        avatarUrl: avatarUrl,
-        carrera: carrera,
-        carreraNombre: nombreCarrera,
-        sede: sede);
+      nombre: nombre,
+      usuario: usuario,
+      bio: bio,
+      avatarUrl: avatarUrl,
+      carrera: carrera,
+      carreraNombre: nombreCarrera,
+      sede: sede,
+    );
     for (var i = 0; i < _feed.length; i++) {
       if (_feed[i].autor.id == yoId) {
         final p = _feed[i];
         _feed[i] = Publicacion(
-            id: p.id,
-            autor: _yo,
-            procesamientoId: p.procesamientoId,
-            urlImagen: p.urlImagen,
-            urlOriginal: p.urlOriginal,
-            filtro: p.filtro,
-            descripcion: p.descripcion,
-            creada: p.creada,
-            likes: p.likes,
-            comentarios: p.comentarios,
-            meGusta: p.meGusta,
-            kernelMs: p.kernelMs,
-            gpuTotalMs: p.gpuTotalMs);
+          id: p.id,
+          autor: _yo,
+          procesamientoId: p.procesamientoId,
+          urlImagen: p.urlImagen,
+          urlOriginal: p.urlOriginal,
+          filtro: p.filtro,
+          descripcion: p.descripcion,
+          creada: p.creada,
+          likes: p.likes,
+          comentarios: p.comentarios,
+          meGusta: p.meGusta,
+          kernelMs: p.kernelMs,
+          gpuTotalMs: p.gpuTotalMs,
+        );
       }
     }
     return _yo.copyWith(publicaciones: _cuenta(yoId));
@@ -512,8 +621,11 @@ class RepositorioFalso implements Repositorio {
   }
 
   @override
-  Future<void> reportar({String? publicacionId, String? usuarioId, required String motivo}) =>
-      _esperar();
+  Future<void> reportar({
+    String? publicacionId,
+    String? usuarioId,
+    required String motivo,
+  }) => _esperar();
 
   @override
   Future<void> bloquear(String usuarioId) async {

@@ -4,6 +4,7 @@ import '../models/actividad.dart';
 import '../models/carrera.dart';
 import '../models/comentario.dart';
 import '../models/estado_servidor.dart';
+import '../models/estadisticas_usuario.dart';
 import '../models/filtro.dart';
 import '../models/historia.dart';
 import '../models/perfil.dart';
@@ -20,7 +21,10 @@ abstract class Repositorio {
   Future<List<Carrera>> carreras();
 
   /// Miniaturas de los 8 filtros para el carrusel (clave → JPEG). Puede venir vacío.
-  Future<Map<String, Uint8List>> vistasPrevias(List<int> bytes, String nombreArchivo);
+  Future<Map<String, Uint8List>> vistasPrevias(
+    List<int> bytes,
+    String nombreArchivo,
+  );
 
   // Procesamientos (historial)
   /// Sube la foto y la procesa. Lanza ErrorApi(imagenMuyGrande) con maxLado si pasa el límite.
@@ -32,9 +36,13 @@ abstract class Repositorio {
   });
   Future<Procesamiento> procesamiento(String id);
   Future<List<Procesamiento>> historial();
+  Future<EstadisticasUsuario> estadisticas();
 
   // Publicaciones
-  Future<Publicacion> publicar({required String procesamientoId, required String descripcion});
+  Future<Publicacion> publicar({
+    required String procesamientoId,
+    required String descripcion,
+  });
   Future<List<Publicacion>> feed({DateTime? antes, String alcance = 'todos'});
   Future<List<GrupoHistorias>> historias();
   Future<Historia> crearHistoria(String procesamientoId);
@@ -67,7 +75,11 @@ abstract class Repositorio {
 
   // Actividad, moderación y cuenta
   Future<List<Actividad>> actividad();
-  Future<void> reportar({String? publicacionId, String? usuarioId, required String motivo});
+  Future<void> reportar({
+    String? publicacionId,
+    String? usuarioId,
+    required String motivo,
+  });
   Future<void> bloquear(String usuarioId);
   Future<void> desbloquear(String usuarioId);
   Future<List<Perfil>> bloqueados();

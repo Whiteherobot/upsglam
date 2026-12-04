@@ -27,9 +27,10 @@ class CamaraScreen extends ConsumerStatefulWidget {
   ConsumerState<CamaraScreen> createState() => _CamaraScreenState();
 }
 
-class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBindingObserver {
+class _CamaraScreenState extends ConsumerState<CamaraScreen>
+    with WidgetsBindingObserver {
   // 5 burbujas a lo ancho, como en Instagram.
-  final _carrusel = PageController(viewportFraction: 0.2);
+  late final PageController _carrusel;
 
   List<CameraDescription> _camaras = const [];
   CameraController? _cam;
@@ -46,6 +47,10 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
   @override
   void initState() {
     super.initState();
+    _carrusel = PageController(
+      viewportFraction: 0.2,
+      initialPage: ref.read(camaraProvider).indice,
+    );
     WidgetsBinding.instance.addObserver(this);
     _iniciar();
   }
@@ -87,11 +92,16 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
       }
 
       enviar();
-      _relojPrueba = Timer.periodic(const Duration(milliseconds: 500), (_) => enviar());
+      _relojPrueba = Timer.periodic(
+        const Duration(milliseconds: 500),
+        (_) => enviar(),
+      );
       return;
     }
     // La trasera primero, como Instagram.
-    final trasera = _camaras.indexWhere((c) => c.lensDirection == CameraLensDirection.back);
+    final trasera = _camaras.indexWhere(
+      (c) => c.lensDirection == CameraLensDirection.back,
+    );
     _indiceCamara = trasera < 0 ? 0 : trasera;
     await _abrirCamara();
   }
@@ -102,7 +112,9 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
       desc,
       ResolutionPreset.high,
       enableAudio: false,
-      imageFormatGroup: Platform.isIOS ? ImageFormatGroup.bgra8888 : ImageFormatGroup.yuv420,
+      imageFormatGroup: Platform.isIOS
+          ? ImageFormatGroup.bgra8888
+          : ImageFormatGroup.yuv420,
     );
     try {
       await cam.initialize();
@@ -111,7 +123,10 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
     } on CameraException catch (e) {
       await cam.dispose();
       if (!mounted) return;
-      setState(() => _sinPermiso = e.code.contains('Access') || e.code.contains('ermission'));
+      setState(
+        () => _sinPermiso =
+            e.code.contains('Access') || e.code.contains('ermission'),
+      );
       return;
     }
     if (!mounted) {
@@ -140,18 +155,25 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
       // Copia: el búfer de la cámara se reutiliza en el siguiente fotograma.
       planos: [
         for (final p in im.planes)
-          PlanoCrudo(Uint8List.fromList(p.bytes), p.bytesPerRow, p.bytesPerPixel ?? 1),
+          PlanoCrudo(
+            Uint8List.fromList(p.bytes),
+            p.bytesPerRow,
+            p.bytesPerPixel ?? 1,
+          ),
       ],
       // El sensor entrega horizontal; la app va en vertical.
       rotacion: im.width > im.height ? desc.sensorOrientation : 0,
       espejo: desc.lensDirection == CameraLensDirection.front,
     );
-    fotogramaAJpeg(crudo).then((jpeg) {
-      _convirtiendo = false;
-      if (mounted) ref.read(camaraProvider.notifier).enviarFotograma(jpeg);
-    }, onError: (_) {
-      _convirtiendo = false;
-    });
+    fotogramaAJpeg(crudo).then(
+      (jpeg) {
+        _convirtiendo = false;
+        if (mounted) ref.read(camaraProvider.notifier).enviarFotograma(jpeg);
+      },
+      onError: (_) {
+        _convirtiendo = false;
+      },
+    );
   }
 
   Future<void> _girar() async {
@@ -161,7 +183,9 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
   }
 
   Future<void> _cambiarFlash() async {
-    final siguiente = _flash == FlashMode.off ? FlashMode.always : FlashMode.off;
+    final siguiente = _flash == FlashMode.off
+        ? FlashMode.always
+        : FlashMode.off;
     setState(() => _flash = siguiente);
     await _cam?.setFlashMode(siguiente);
   }
@@ -184,7 +208,9 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
     } finally {
       if (mounted) setState(() => _disparando = false);
       final cam = _cam;
-      if (cam != null && cam.value.isInitialized && !cam.value.isStreamingImages) {
+      if (cam != null &&
+          cam.value.isInitialized &&
+          !cam.value.isStreamingImages) {
         await cam.startImageStream(_alFotograma);
       }
     }
@@ -247,9 +273,16 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
                           top: 64,
                           left: 0,
                           right: 0,
-                          child: Center(child: _Chip(texto: l.camaraImagenPrueba)),
+                          child: Center(
+                            child: _Chip(texto: l.camaraImagenPrueba),
+                          ),
                         ),
-                      Positioned(left: 0, right: 0, bottom: 20, child: _carruselFiltros(l, e)),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 20,
+                        child: _carruselFiltros(l, e),
+                      ),
                     ],
                   ),
                 ),
@@ -268,12 +301,18 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
     final cam = _cam;
     if (_prueba != null) {
       vista = Image.memory(_prueba!, fit: BoxFit.cover, gaplessPlayback: true);
-    } else if (cam != null && cam.value.isInitialized && cam.value.previewSize != null) {
+    } else if (cam != null &&
+        cam.value.isInitialized &&
+        cam.value.previewSize != null) {
       // previewSize viene en horizontal; se invierte para llenar la pantalla vertical.
       final t = cam.value.previewSize!;
       vista = FittedBox(
         fit: BoxFit.cover,
-        child: SizedBox(width: t.height, height: t.width, child: CameraPreview(cam)),
+        child: SizedBox(
+          width: t.height,
+          height: t.width,
+          child: CameraPreview(cam),
+        ),
       );
     } else if (_sinPermiso) {
       return Center(
@@ -283,7 +322,11 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
-              const Icon(Icons.no_photography_outlined, color: Colors.white, size: 48),
+              const Icon(
+                Icons.no_photography_outlined,
+                color: Colors.white,
+                size: 48,
+              ),
               Text(
                 l.camaraSinPermisoTitulo,
                 textAlign: TextAlign.center,
@@ -307,10 +350,16 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
     if (vista == null) return const ColoredBox(color: Color(0xFF111111));
     // Parte "teléfono" del híbrido: se tiñe al instante; el resultado real lo da el GPU.
     final aprox = AppFiltros.aproximacion(filtro);
-    return aprox == null ? vista : ColorFiltered(colorFilter: aprox, child: vista);
+    return aprox == null
+        ? vista
+        : ColorFiltered(colorFilter: aprox, child: vista);
   }
 
-  Widget _barraSuperior(AppLocalizations l, EstadoCamara e, bool modoDev) => Positioned(
+  Widget _barraSuperior(
+    AppLocalizations l,
+    EstadoCamara e,
+    bool modoDev,
+  ) => Positioned(
     top: 8,
     left: 8,
     right: 8,
@@ -354,7 +403,8 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
 
   Widget _carruselFiltros(AppLocalizations l, EstadoCamara e) {
     final claves = CamaraController.claves;
-    String nombre(String c) => c == EstadoEditor.original ? l.camaraNormal : AppFiltros.nombre(c);
+    String nombre(String c) =>
+        c == EstadoEditor.original ? l.camaraNormal : AppFiltros.nombre(c);
     return Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 10,
@@ -449,7 +499,11 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen> with WidgetsBinding
                 border: Border.all(color: Colors.white, width: 2),
                 color: Colors.white12,
               ),
-              child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.photo_library_outlined,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
         ),
@@ -501,11 +555,21 @@ class _Burbuja extends StatelessWidget {
       // "Normal" es el disparador vacío de Instagram.
       contenido = const ColoredBox(color: Colors.white24);
     } else if (previaGpu != null) {
-      contenido = Image.memory(previaGpu!, fit: BoxFit.cover, gaplessPlayback: true);
+      contenido = Image.memory(
+        previaGpu!,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+      );
     } else if (fotograma != null) {
       final aprox = AppFiltros.aproximacion(clave);
-      final img = Image.memory(fotograma!, fit: BoxFit.cover, gaplessPlayback: true);
-      contenido = aprox == null ? img : ColorFiltered(colorFilter: aprox, child: img);
+      final img = Image.memory(
+        fotograma!,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+      );
+      contenido = aprox == null
+          ? img
+          : ColorFiltered(colorFilter: aprox, child: img);
     } else {
       contenido = const ColoredBox(color: Colors.white12);
     }
@@ -515,7 +579,9 @@ class _Burbuja extends StatelessWidget {
       height: tam,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: elegida || normal ? null : Border.all(color: Colors.white70, width: 1.5),
+        border: elegida || normal
+            ? null
+            : Border.all(color: Colors.white70, width: 1.5),
         boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black26)],
       ),
       child: Stack(
@@ -525,7 +591,10 @@ class _Burbuja extends StatelessWidget {
           if (cargando && !normal && previaGpu == null)
             const Padding(
               padding: EdgeInsets.all(2),
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
             ),
         ],
       ),
@@ -540,12 +609,19 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(
+      color: Colors.black45,
+      borderRadius: BorderRadius.circular(20),
+    ),
     child: Text(
       texto,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
     ),
   );
 }
@@ -564,7 +640,10 @@ class _Degradado extends StatelessWidget {
           gradient: LinearGradient(
             begin: arriba ? Alignment.topCenter : Alignment.bottomCenter,
             end: arriba ? Alignment.bottomCenter : Alignment.topCenter,
-            colors: [arriba ? Colors.black45 : Colors.black54, Colors.transparent],
+            colors: [
+              arriba ? Colors.black45 : Colors.black54,
+              Colors.transparent,
+            ],
           ),
         ),
       ),

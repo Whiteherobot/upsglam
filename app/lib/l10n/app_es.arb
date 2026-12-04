@@ -423,5 +423,35 @@
     }
   },
   "selloGpuPasoTelefono": "Vuelve al teléfono",
-  "selloGpuDetalleTecnico": "Ver detalle técnico"
+  "selloGpuDetalleTecnico": "Ver detalle técnico",
+  "tuGpu": "TU GPU",
+  "estadisticasResumen": "Has procesado {procesadas} fotos · {gpu} ms de GPU en total · Tu filtro favorito: {filtro} · {likes} likes recibidos",
+  "@estadisticasResumen": {
+    "placeholders": {
+      "procesadas": {
+        "type": "int"
+      },
+      "gpu": {
+        "type": "String"
+      },
+      "filtro": {
+        "type": "String"
+      },
+      "likes": {
+        "type": "int"
+      }
+    }
+  },
+  "estadisticasError": "No se pudieron cargar tus estadísticas.",
+  "sinFiltroFavorito": "aún sin filtro",
+  "filtroPredeterminado": "Filtro predeterminado",
+  "tema": "Tema",
+  "temaClaro": "Claro",
+  "temaOscuro": "Oscuro",
+  "temaSistema": "Del sistema",
+  "comoFunciona": "Cómo funciona",
+  "comoFuncionaPasoFoto": "Tu foto viaja al servidor.",
+  "comoFuncionaPasoGpu": "La GPU la divide en bloques de 16×16 y cada hilo calcula un píxel.",
+  "comoFuncionaPasoRegreso": "Vuelve a tu teléfono en milisegundos.",
+  "comoFuncionaCola": "Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin."
 }

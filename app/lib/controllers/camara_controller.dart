@@ -89,7 +89,10 @@ class CamaraController extends AutoDisposeNotifier<EstadoCamara> {
   EstadoCamara build() {
     _vivo = true;
     ref.onDispose(() => _vivo = false);
-    return const EstadoCamara();
+    final predeterminado = claves.indexOf(
+      ref.watch(filtroPredeterminadoProvider),
+    );
+    return EstadoCamara(indice: predeterminado < 0 ? 0 : predeterminado);
   }
 
   void elegir(int indice) {
@@ -102,7 +105,9 @@ class CamaraController extends AutoDisposeNotifier<EstadoCamara> {
     if (_enviando) return false;
     final u = _ultimoEnvio;
     if (u == null) return true;
-    final espera = state.gpu == EstadoGpu.noDisponible ? esperaSinGpu : intervalo;
+    final espera = state.gpu == EstadoGpu.noDisponible
+        ? esperaSinGpu
+        : intervalo;
     return (ahora ?? DateTime.now()).difference(u) >= espera;
   }
 
@@ -114,7 +119,9 @@ class CamaraController extends AutoDisposeNotifier<EstadoCamara> {
     state = state.copyWith(fotograma: jpeg);
     final cronometro = Stopwatch()..start();
     try {
-      final previas = await ref.read(repositorioProvider).vistasPrevias(jpeg, 'fotograma.jpg');
+      final previas = await ref
+          .read(repositorioProvider)
+          .vistasPrevias(jpeg, 'fotograma.jpg');
       if (!_vivo) return;
       // Mapa vacío = el backend aún no las genera (datos falsos o GPU sin el endpoint).
       state = previas.isEmpty
@@ -134,6 +141,7 @@ class CamaraController extends AutoDisposeNotifier<EstadoCamara> {
   }
 }
 
-final camaraProvider = AutoDisposeNotifierProvider<CamaraController, EstadoCamara>(
-  CamaraController.new,
-);
+final camaraProvider =
+    AutoDisposeNotifierProvider<CamaraController, EstadoCamara>(
+      CamaraController.new,
+    );

@@ -25,17 +25,24 @@ class _RepoLento extends RepositorioFalso {
     llamadas++;
     // Cede el turno: el segundo "aplicar" llega mientras este sigue en curso.
     await Future<void>.delayed(Duration.zero);
-    return super.procesar(bytes: bytes, nombreArchivo: nombreArchivo, filtro: filtro, nivel: nivel);
+    return super.procesar(
+      bytes: bytes,
+      nombreArchivo: nombreArchivo,
+      filtro: filtro,
+      nivel: nivel,
+    );
   }
 }
 
 Future<ProviderContainer> _contenedor(RepositorioFalso repo) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  final c = ProviderContainer(overrides: [
-    preferenciasProvider.overrideWithValue(prefs),
-    repositorioProvider.overrideWithValue(repo),
-  ]);
+  final c = ProviderContainer(
+    overrides: [
+      preferenciasProvider.overrideWithValue(prefs),
+      repositorioProvider.overrideWithValue(repo),
+    ],
+  );
   addTearDown(c.dispose);
   return c;
 }
@@ -43,7 +50,10 @@ Future<ProviderContainer> _contenedor(RepositorioFalso repo) async {
 /// El carrusel se desliza como el de Instagram: arrastra hasta ver el filtro y lo toca.
 Future<void> _elegirEnCarrusel(WidgetTester tester, String nombre) async {
   await tester.dragUntilVisible(
-      find.text(nombre), find.byType(ListView).last, const Offset(-150, 0));
+    find.text(nombre),
+    find.byType(ListView).last,
+    const Offset(-150, 0),
+  );
   await tester.pumpAndSettle();
   await tester.tap(find.text(nombre));
   await tester.pump();
@@ -85,84 +95,114 @@ void main() {
     expect(c.read(editorProvider).resultado, isNull);
   });
 
-  test('413 imagen_muy_grande: reducir y enviar deja la foto en el límite', () async {
-    final repo = RepositorioFalso(latencia: Duration.zero, fallarCon: TipoError.imagenMuyGrande);
-    final c = await _contenedor(repo);
-    final ed = c.read(editorProvider.notifier);
-    ed.elegirFoto(fotoDePrueba(lado: 300), 'grande.png');
-    ed.elegirFiltro('media');
-    await ed.aplicar();
-    final e = c.read(editorProvider);
-    expect(e.fase, FaseEditor.error);
-    expect(e.error!.maxLado, 4096);
+  test(
+    '413 imagen_muy_grande: reducir y enviar deja la foto en el límite',
+    () async {
+      final repo = RepositorioFalso(
+        latencia: Duration.zero,
+        fallarCon: TipoError.imagenMuyGrande,
+      );
+      final c = await _contenedor(repo);
+      final ed = c.read(editorProvider.notifier);
+      ed.elegirFoto(fotoDePrueba(lado: 300), 'grande.png');
+      ed.elegirFiltro('media');
+      await ed.aplicar();
+      final e = c.read(editorProvider);
+      expect(e.fase, FaseEditor.error);
+      expect(e.error!.maxLado, 4096);
 
-    repo.fallarCon = null;
-    await ed.reducirYAplicar();
-    expect(c.read(editorProvider).fase, FaseEditor.listo);
-  });
+      repo.fallarCon = null;
+      await ed.reducirYAplicar();
+      expect(c.read(editorProvider).fase, FaseEditor.listo);
+    },
+  );
 
-  test('publicar usa el procesamiento y borrar la publicación deja el historial', () async {
-    final repo = RepositorioFalso(latencia: Duration.zero);
-    final proc = await repo.procesar(
-        bytes: fotoDePrueba(), nombreArchivo: 'f.png', filtro: 'ups', nivel: 'medio');
-    final pub = await repo.publicar(procesamientoId: proc.id, descripcion: 'hola');
-    expect((await repo.historial()).single.publicacionId, pub.id);
-    await repo.eliminarPublicacion(pub.id);
-    final h = await repo.historial();
-    expect(h.single.id, proc.id);
-    expect(h.single.publicado, isFalse);
-  });
+  test(
+    'publicar usa el procesamiento y borrar la publicación deja el historial',
+    () async {
+      final repo = RepositorioFalso(latencia: Duration.zero);
+      final proc = await repo.procesar(
+        bytes: fotoDePrueba(),
+        nombreArchivo: 'f.png',
+        filtro: 'ups',
+        nivel: 'medio',
+      );
+      final pub = await repo.publicar(
+        procesamientoId: proc.id,
+        descripcion: 'hola',
+      );
+      expect((await repo.historial()).single.publicacionId, pub.id);
+      await repo.eliminarPublicacion(pub.id);
+      final h = await repo.historial();
+      expect(h.single.id, proc.id);
+      expect(h.single.publicado, isFalse);
+    },
+  );
 
-  testWidgets('pantalla de filtros: Aplicar → Listo → Siguiente → Compartir → feed',
-      (tester) async {
-    telefonoAlto(tester);
-    final (_, c) = await abrirApp(tester);
-    await entrar(tester);
-    c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
-    await tester.tap(find.byTooltip('Nueva publicación').first);
-    await tester.pumpAndSettle();
-    // Al abrir "Nueva" el editor se reinicia; se elige la foto como lo haría image_picker.
-    c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Siguiente'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'pantalla de filtros: Aplicar → Listo → Siguiente → Compartir → feed',
+    (tester) async {
+      telefonoAlto(tester);
+      final (_, c) = await abrirApp(tester);
+      await entrar(tester);
+      c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
+      await tester.tap(find.byTooltip('Nueva publicación').first);
+      await tester.pumpAndSettle();
+      // Al abrir "Nueva" el editor se reinicia; se elige la foto como lo haría image_picker.
+      c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
 
-    final aplicar = find.byKey(const Key('boton-aplicar'));
-    expect(tester.widget<FilledButton>(aplicar).onPressed, isNull); // Original: nada que aplicar
-    await _elegirEnCarrusel(tester, 'Neón');
-    expect(find.text('Toca Aplicar para procesarla en la GPU'), findsOneWidget);
-    await _tocarYEsperar(tester, aplicar);
-    expect(find.text('Listo'), findsOneWidget);
+      final aplicar = find.byKey(const Key('boton-aplicar'));
+      expect(
+        tester.widget<FilledButton>(aplicar).onPressed,
+        isNotNull,
+      ); // Filtro predeterminado
+      await _elegirEnCarrusel(tester, 'Neón');
+      expect(
+        find.text('Toca Aplicar para procesarla en la GPU'),
+        findsOneWidget,
+      );
+      await _tocarYEsperar(tester, aplicar);
+      expect(find.text('Listo'), findsOneWidget);
 
-    await tester.tap(find.text('Siguiente'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Campus con sello UPS');
-    // Guardar copia usa la galería real: se apaga en la prueba.
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
-    await tester.tap(find.text('Compartir'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Campus con sello UPS', findRichText: true), findsOneWidget);
-    expect(find.text('Neón'), findsOneWidget);
-  });
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Campus con sello UPS');
+      // Guardar copia usa la galería real: se apaga en la prueba.
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await tester.tap(find.text('Compartir'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Campus con sello UPS', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Neón'), findsOneWidget);
+    },
+  );
 
-  testWidgets('error de cola llena en filtros muestra la tarjeta con Reintentar', (tester) async {
-    telefonoAlto(tester);
-    final (repo, c) = await abrirApp(tester);
-    await entrar(tester);
-    await tester.tap(find.byTooltip('Nueva publicación').first);
-    await tester.pumpAndSettle();
-    c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Siguiente'));
-    await tester.pumpAndSettle();
-    await _elegirEnCarrusel(tester, 'Neón');
-    repo.fallarCon = TipoError.colaLlena;
-    await _tocarYEsperar(tester, find.byKey(const Key('boton-aplicar')));
-    expect(find.text('El servidor está ocupado'), findsWidgets);
-    expect(find.text('HTTP 503'), findsOneWidget);
-    repo.fallarCon = null;
-    await _tocarYEsperar(tester, find.text('Reintentar'));
-    expect(find.text('Listo'), findsOneWidget);
-  });
+  testWidgets(
+    'error de cola llena en filtros muestra la tarjeta con Reintentar',
+    (tester) async {
+      telefonoAlto(tester);
+      final (repo, c) = await abrirApp(tester);
+      await entrar(tester);
+      await tester.tap(find.byTooltip('Nueva publicación').first);
+      await tester.pumpAndSettle();
+      c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      await _elegirEnCarrusel(tester, 'Neón');
+      repo.fallarCon = TipoError.colaLlena;
+      await _tocarYEsperar(tester, find.byKey(const Key('boton-aplicar')));
+      expect(find.text('El servidor está ocupado'), findsWidgets);
+      expect(find.text('HTTP 503'), findsOneWidget);
+      repo.fallarCon = null;
+      await _tocarYEsperar(tester, find.text('Reintentar'));
+      expect(find.text('Listo'), findsOneWidget);
+    },
+  );
 }
