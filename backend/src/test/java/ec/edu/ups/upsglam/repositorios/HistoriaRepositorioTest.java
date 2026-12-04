@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.r2dbc.core.DatabaseClient;
 
+/** La base de datos se simula: solo se revisa que el SQL armado separe las columnas del perfil del "from". */
 class HistoriaRepositorioTest {
 
     private final DatabaseClient bd = mock(DatabaseClient.class, RETURNS_DEEP_STUBS);
