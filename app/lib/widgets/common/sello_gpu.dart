@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/publicacion.dart';
+import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
 import '../../utils/constants/app_filtros.dart';
 
-class SelloGpu extends StatelessWidget {
+class SelloGpu extends ConsumerWidget {
   const SelloGpu({super.key, required Publicacion publicacion})
       : publicacion = publicacion,
         _kernelMs = null,
         _filtro = null,
-        _procesamientoId = null;
+        _procesamientoId = null,
+        esMia = false,
+        envolver = null;
 
   const SelloGpu.historia({
     super.key,
     required double? kernelMs,
     required String filtro,
     required String procesamientoId,
+    required this.esMia,
+    this.envolver,
   })  : publicacion = null,
         _kernelMs = kernelMs,
         _filtro = filtro,
@@ -28,9 +34,13 @@ class SelloGpu extends StatelessWidget {
   final double? _kernelMs;
   final String? _filtro;
   final String? _procesamientoId;
+  final bool esMia;
+
+  /// Deja que quien muestra el sello haga algo antes y después de abrir la hoja.
+  final Future<void> Function(Future<void> Function())? envolver;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final kernelMs = _kernelMs ?? publicacion?.kernelMs;
     if (kernelMs == null) return const SizedBox.shrink();
 
@@ -45,7 +55,12 @@ class SelloGpu extends StatelessWidget {
       child: InkWell(
         key: const Key('sello-gpu'),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _mostrarRecorrido(context, l, kernel, gpuTotal, filtro),
+        onTap: () {
+          final autor = publicacion?.autor.id;
+          final propio = esMia || (autor != null && autor == ref.read(miIdProvider));
+          Future<void> abrir() => _mostrarRecorrido(context, l, kernel, gpuTotal, filtro, propio);
+          envolver == null ? abrir() : envolver!(abrir);
+        },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Text(
@@ -62,7 +77,8 @@ class SelloGpu extends StatelessWidget {
   }
 
   Future<void> _mostrarRecorrido(
-      BuildContext context, AppLocalizations l, String kernel, String gpuTotal, String filtro) {
+      BuildContext context, AppLocalizations l, String kernel, String gpuTotal, String filtro,
+      bool propio) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -94,15 +110,18 @@ class SelloGpu extends StatelessWidget {
               ),
               _PasoGpu(numero: '3', texto: l.selloGpuPasoMetricas(kernel, gpuTotal)),
               _PasoGpu(numero: '4', texto: l.selloGpuPasoTelefono),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => context.push(AppRoutes.procesamientoDe(
-                      _procesamientoId ?? publicacion?.procesamientoId ?? '')),
-                  child: Text(l.selloGpuDetalleTecnico),
+              // El detalle técnico solo existe para mis propios procesamientos.
+              if (propio) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => context.push(AppRoutes.procesamientoDe(
+                        _procesamientoId ?? publicacion?.procesamientoId ?? '')),
+                    child: Text(l.selloGpuDetalleTecnico),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -127,8 +146,9 @@ class _PasoGpu extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 13,
-              backgroundColor: AppColores.azul.withValues(alpha: 0.1),
-              child: Text(numero, style: const TextStyle(color: AppColores.azul)),
+              backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+              child: Text(numero,
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary)),
             ),
             const SizedBox(width: 12),
             Expanded(child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(texto))),

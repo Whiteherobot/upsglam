@@ -132,6 +132,13 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
     _progreso.forward();
   }
 
+  /// Mientras haya un diálogo u hoja encima, la historia no avanza.
+  Future<void> _conPausa(Future<void> Function() accion) async {
+    _pausar();
+    await accion();
+    if (mounted) _reanudar();
+  }
+
   Future<void> _mostrarVistas() async {
     final l = AppLocalizations.of(context);
     final futuras = ref.read(repositorioProvider).vistasDe(_historia.id);
@@ -185,6 +192,8 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
 
   Future<void> _borrar() async {
     final l = AppLocalizations.of(context);
+    final id = _historia.id;
+    _pausar();
     final borrar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -196,9 +205,13 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
         ],
       ),
     );
-    if (borrar != true || !mounted) return;
+    if (!mounted) return;
+    if (borrar != true) {
+      _reanudar();
+      return;
+    }
     try {
-      await ref.read(repositorioProvider).borrarHistoria(_historia.id);
+      await ref.read(repositorioProvider).borrarHistoria(id);
       ref.invalidate(historiasProvider);
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -210,6 +223,7 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(textosError(l, e).$1)),
         );
+        _reanudar();
       }
     }
   }
@@ -336,7 +350,8 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
                         const Spacer(),
                         if (esMia)
                           PopupMenuButton<String>(
-                            color: Colors.white,
+                            onOpened: _pausar,
+                            onCanceled: _reanudar,
                             onSelected: (_) => _borrar(),
                             itemBuilder: (_) => [
                               PopupMenuItem(
@@ -367,6 +382,8 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
                           kernelMs: historia.kernelMs,
                           filtro: historia.filtro,
                           procesamientoId: historia.procesamientoId,
+                          esMia: esMia,
+                          envolver: _conPausa,
                         ),
                       ],
                     ),
@@ -374,7 +391,7 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          onPressed: _mostrarVistas,
+                          onPressed: () => _conPausa(_mostrarVistas),
                           icon: const Icon(Icons.visibility_outlined, color: Colors.white),
                           label: Text(
                             l.historiaVistoPor(historia.vistas),

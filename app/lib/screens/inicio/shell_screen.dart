@@ -7,7 +7,6 @@ import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
-import '../../utils/constants/app_colores.dart';
 import '../../widgets/common/avatar_usuario.dart';
 
 /// Barra inferior como la de Instagram: solo íconos (Inicio, Nueva, Perfil).
@@ -28,9 +27,10 @@ class ShellScreen extends ConsumerWidget {
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColores.borde, width: 0.5)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant, width: 0.5)),
         ),
         child: SafeArea(
           top: false,
@@ -60,7 +60,8 @@ class ShellScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                          color: enPerfil ? AppColores.tinta : Colors.transparent, width: 1.5),
+                          color: enPerfil ? Theme.of(context).colorScheme.onSurface : Colors.transparent,
+                          width: 1.5),
                     ),
                     child: yo == null
                         ? const Icon(Icons.person_outline, size: 26)
