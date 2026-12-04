@@ -1593,6 +1593,95 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ver detalle técnico'**
   String get selloGpuDetalleTecnico;
+
+  /// No description provided for @tuGpu.
+  ///
+  /// In es, this message translates to:
+  /// **'TU GPU'**
+  String get tuGpu;
+
+  /// No description provided for @estadisticasResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Has procesado {procesadas} fotos · {gpu} ms de GPU en total · Tu filtro favorito: {filtro} · {likes} likes recibidos'**
+  String estadisticasResumen(
+    int procesadas,
+    String gpu,
+    String filtro,
+    int likes,
+  );
+
+  /// No description provided for @estadisticasError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar tus estadísticas.'**
+  String get estadisticasError;
+
+  /// No description provided for @sinFiltroFavorito.
+  ///
+  /// In es, this message translates to:
+  /// **'aún sin filtro'**
+  String get sinFiltroFavorito;
+
+  /// No description provided for @filtroPredeterminado.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtro predeterminado'**
+  String get filtroPredeterminado;
+
+  /// No description provided for @tema.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema'**
+  String get tema;
+
+  /// No description provided for @temaClaro.
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get temaClaro;
+
+  /// No description provided for @temaOscuro.
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get temaOscuro;
+
+  /// No description provided for @temaSistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Del sistema'**
+  String get temaSistema;
+
+  /// No description provided for @comoFunciona.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo funciona'**
+  String get comoFunciona;
+
+  /// No description provided for @comoFuncionaPasoFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu foto viaja al servidor.'**
+  String get comoFuncionaPasoFoto;
+
+  /// No description provided for @comoFuncionaPasoGpu.
+  ///
+  /// In es, this message translates to:
+  /// **'La GPU la divide en bloques de 16×16 y cada hilo calcula un píxel.'**
+  String get comoFuncionaPasoGpu;
+
+  /// No description provided for @comoFuncionaPasoRegreso.
+  ///
+  /// In es, this message translates to:
+  /// **'Vuelve a tu teléfono en milisegundos.'**
+  String get comoFuncionaPasoRegreso;
+
+  /// No description provided for @comoFuncionaCola.
+  ///
+  /// In es, this message translates to:
+  /// **'Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin.'**
+  String get comoFuncionaCola;
 }
 
 class _AppLocalizationsDelegate

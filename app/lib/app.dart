@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/tema.dart';
 import 'l10n/generado/app_localizations.dart';
+import 'providers/app_providers.dart';
 import 'routes/router.dart';
 
 class UpsglamApp extends ConsumerWidget {
@@ -15,6 +16,8 @@ class UpsglamApp extends ConsumerWidget {
       title: 'UPSGlam',
       debugShowCheckedModeBanner: false,
       theme: temaUpsglam(),
+      darkTheme: temaOscuro(),
+      themeMode: ref.watch(temaProvider),
       routerConfig: ref.watch(routerProvider),
       locale: const Locale('es'),
       supportedLocales: AppLocalizations.supportedLocales,

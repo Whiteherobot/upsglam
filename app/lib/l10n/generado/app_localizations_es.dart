@@ -863,4 +863,55 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get selloGpuDetalleTecnico => 'Ver detalle técnico';
+
+  @override
+  String get tuGpu => 'TU GPU';
+
+  @override
+  String estadisticasResumen(
+    int procesadas,
+    String gpu,
+    String filtro,
+    int likes,
+  ) {
+    return 'Has procesado $procesadas fotos · $gpu ms de GPU en total · Tu filtro favorito: $filtro · $likes likes recibidos';
+  }
+
+  @override
+  String get estadisticasError => 'No se pudieron cargar tus estadísticas.';
+
+  @override
+  String get sinFiltroFavorito => 'aún sin filtro';
+
+  @override
+  String get filtroPredeterminado => 'Filtro predeterminado';
+
+  @override
+  String get tema => 'Tema';
+
+  @override
+  String get temaClaro => 'Claro';
+
+  @override
+  String get temaOscuro => 'Oscuro';
+
+  @override
+  String get temaSistema => 'Del sistema';
+
+  @override
+  String get comoFunciona => 'Cómo funciona';
+
+  @override
+  String get comoFuncionaPasoFoto => 'Tu foto viaja al servidor.';
+
+  @override
+  String get comoFuncionaPasoGpu =>
+      'La GPU la divide en bloques de 16×16 y cada hilo calcula un píxel.';
+
+  @override
+  String get comoFuncionaPasoRegreso => 'Vuelve a tu teléfono en milisegundos.';
+
+  @override
+  String get comoFuncionaCola =>
+      'Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin.';
 }

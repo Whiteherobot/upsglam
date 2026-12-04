@@ -13,13 +13,15 @@ class AppRoutes {
 
   // Encima de las pestañas
   static const nueva = '/nueva'; // 3
-  static const camara = '/camara'; // cámara en vivo (deslizar el feed a la derecha)
+  static const camara =
+      '/camara'; // cámara en vivo (deslizar el feed a la derecha)
   static const filtros = '/nueva/filtros'; // 4
   static const compartir = '/nueva/compartir'; // 5
   static const comentarios = '/publicacion/:id/comentarios'; // 6
   static const perfilOtro = '/usuario/:id'; // 9
   static const configuracion = '/configuracion'; // 10
   static const bloqueados = '/configuracion/bloqueados';
+  static const comoFunciona = '/configuracion/como-funciona';
   static const editarPerfil = '/editar-perfil'; // 11
   static const carreraSede = '/tu-carrera-sede';
   static const carreraSedeInicio = '$carreraSede?inicio=1';

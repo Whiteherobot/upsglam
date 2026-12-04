@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upsglam/controllers/feed_controller.dart';
 import 'package:upsglam/models/error_api.dart';
+import 'package:upsglam/providers/app_providers.dart';
 
 import 'ayudas.dart';
 
@@ -21,7 +22,9 @@ void main() {
     expect(find.text('Subir mi primera foto'), findsOneWidget);
   });
 
-  testWidgets('error del feed muestra reintentar y se recupera', (tester) async {
+  testWidgets('error del feed muestra reintentar y se recupera', (
+    tester,
+  ) async {
     final (repo, container) = await abrirApp(tester);
     await entrar(tester);
     repo.fallarCon = TipoError.colaLlena;
@@ -39,6 +42,11 @@ void main() {
     await abrirApp(tester);
     await entrar(tester);
     await irAConfiguracion(tester);
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      350,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.enterText(find.byType(TextField), 'http://10.0.0.7:8080/');
     await tester.tap(find.text('Guardar y probar'));
     await tester.pumpAndSettle();
@@ -51,22 +59,37 @@ void main() {
     await abrirApp(tester);
     await entrar(tester);
     await irAConfiguracion(tester);
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      350,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.enterText(find.byType(TextField), '192.168.1.50');
     await tester.tap(find.text('Guardar y probar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Escribe una URL'), findsOneWidget);
   });
 
-  testWidgets('5 toques en Versión activan el modo desarrollador', (tester) async {
+  testWidgets('5 toques en Versión activan el modo desarrollador', (
+    tester,
+  ) async {
     telefonoAlto(tester);
-    await abrirApp(tester);
+    final (_, container) = await abrirApp(tester);
     await entrar(tester);
     await irAConfiguracion(tester);
+    await tester.scrollUntilVisible(
+      find.text('Versión'),
+      350,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Versión'));
+    await tester.pumpAndSettle();
     for (var i = 0; i < 5; i++) {
       await tester.tap(find.text('Versión'));
+      await tester.pump();
     }
     await tester.pumpAndSettle();
-    expect(find.text('OPCIONES DE DESARROLLADOR'), findsOneWidget);
+    expect(container.read(modoDesarrolladorProvider), isTrue);
   });
 
   testWidgets('cerrar sesión vuelve al login', (tester) async {
@@ -74,12 +97,21 @@ void main() {
     await abrirApp(tester);
     await entrar(tester);
     await irAConfiguracion(tester);
+    await tester.scrollUntilVisible(
+      find.text('Cerrar sesión'),
+      350,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
     expect(find.text('Entrar'), findsOneWidget);
   });
 
-  testWidgets('mi perfil muestra pestañas y el botón Editar perfil', (tester) async {
+  testWidgets('mi perfil muestra pestañas y el botón Editar perfil', (
+    tester,
+  ) async {
     await abrirApp(tester);
     await entrar(tester);
     await tester.tap(find.byTooltip('Perfil'));

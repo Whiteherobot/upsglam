@@ -35,6 +35,7 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 | `GET /perfiles/{id}/publicaciones?antes=<fecha>` | | La grilla del perfil, de 20 en 20, de la más nueva a la más vieja |
 | `PATCH /me/perfil` | `multipart`: `nombre`, `usuario`, `bio`, `carrera`, `sede` y `avatar` (todos opcionales; lo que no se manda queda igual) | Perfil actualizado. **409** `usuario_en_uso`, **422** `carrera_no_valida` / `sede_no_valida`, **415** si el avatar no es JPEG, PNG o WEBP, **413** si pasa de 2 MB |
 | `GET /me/actividad` | | Hasta 50 avisos, del más nuevo al más viejo: likes y comentarios de otros en mis fotos y el estado de mis procesamientos |
+| `GET /me/estadisticas` | | Estadísticas de la sesión actual: procesamientos completados, publicaciones, métricas GPU acumuladas, filtro más usado y likes recibidos |
 | `POST /reportes` | `{publicacion_id` **o** `usuario_id, motivo}` | **201**. **422** si falta el destino, vienen los dos, el motivo está vacío o es algo propio. **404** si no existe |
 | `POST /bloqueos/{usuario}` | | **204**. Repetirlo no hace nada. **422** si eres tú. **404** si no existe. Quien bloqueas deja de aparecer en tu feed y tu actividad y ya no puede dar like ni comentar tus publicaciones |
 | `DELETE /bloqueos/{usuario}` | | **204** |
@@ -82,6 +83,11 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 {"id": "…", "usuario": "ana", "nombre": "Ana", "bio": "", "avatar_url": null, "publicaciones": 4,
  "carrera": "computacion", "carrera_nombre": "Computación", "sede": "cuenca", "bloqueado": false}
 // bloqueado solo es true al ver el perfil de alguien que bloqueaste y en GET /me/bloqueos; en el resto va false.
+
+// Estadísticas de mi cuenta
+{"procesadas": 12, "publicadas": 4, "kernel_ms_total": 1.24, "gpu_total_ms_total": 28.7,
+ "filtro_favorito": "ups", "likes_recibidos": 9}
+// Las métricas se devuelven como 0 si no hay; filtro_favorito es null si no hay procesamientos.
 ```
 
 ## Errores

@@ -34,6 +34,13 @@ class SeguridadYValidacionTest {
     }
 
     @Test
+    void estadisticasDeMiCuentaSinTokenDevuelve401() {
+        cliente.get().uri("/api/me/estadisticas").exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody().jsonPath("$.error").isEqualTo("sesion_expirada");
+    }
+
+    @Test
     void tokenInvalidoDevuelve401() {
         cliente.get().uri("/api/feed").header("Authorization", "Bearer abc.def.ghi").exchange()
                 .expectStatus().isUnauthorized();

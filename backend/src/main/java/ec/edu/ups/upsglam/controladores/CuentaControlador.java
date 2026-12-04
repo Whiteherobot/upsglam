@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import ec.edu.ups.upsglam.modelos.Actividad;
+import ec.edu.ups.upsglam.modelos.EstadisticasUsuario;
 import ec.edu.ups.upsglam.modelos.Perfil;
 import ec.edu.ups.upsglam.repositorios.ActividadRepositorio;
 import ec.edu.ups.upsglam.servicios.CuentaServicio;
+import ec.edu.ups.upsglam.servicios.EstadisticasServicio;
 import ec.edu.ups.upsglam.servicios.PerfilServicio;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -31,11 +33,14 @@ public class CuentaControlador {
     private final PerfilServicio perfiles;
     private final ActividadRepositorio actividad;
     private final CuentaServicio cuenta;
+    private final EstadisticasServicio estadisticas;
 
-    public CuentaControlador(PerfilServicio perfiles, ActividadRepositorio actividad, CuentaServicio cuenta) {
+    public CuentaControlador(PerfilServicio perfiles, ActividadRepositorio actividad, CuentaServicio cuenta,
+                             EstadisticasServicio estadisticas) {
         this.perfiles = perfiles;
         this.actividad = actividad;
         this.cuenta = cuenta;
+        this.estadisticas = estadisticas;
     }
 
     /** Borra la cuenta, sus fotos, publicaciones, comentarios y likes. El token deja de servir al vencer. */
@@ -48,6 +53,11 @@ public class CuentaControlador {
     @GetMapping("/actividad")
     Flux<Actividad> actividad(@AuthenticationPrincipal Jwt jwt) {
         return actividad.deUsuario(Sesion.usuarioId(jwt));
+    }
+
+    @GetMapping("/estadisticas")
+    Mono<EstadisticasUsuario> estadisticas(@AuthenticationPrincipal Jwt jwt) {
+        return estadisticas.deUsuario(Sesion.usuarioId(jwt));
     }
 
     @PatchMapping(path = "/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
