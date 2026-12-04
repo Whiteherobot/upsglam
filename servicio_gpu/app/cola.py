@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image
 
+from .filtros import FILTROS
 from .gpu import MotorGPU, SinGPU
 
 ESTADOS = ("en_cola", "procesando", "completada", "fallida")
@@ -27,6 +28,8 @@ class Solicitud:
     ancho: int
     alto: int
     imagen: np.ndarray | None
+    tipo: str = "filtro"
+    lado: int | None = None
     estado: str = "en_cola"
     creada: float = field(default_factory=time.time)
     t_encolada: float = field(default_factory=time.perf_counter)
@@ -34,6 +37,7 @@ class Solicitud:
     tiempos_ms: dict = field(default_factory=dict)
     error: str | None = None
     resultado_jpeg: bytes | None = None
+    vistas: list[dict] | None = None
     terminada: threading.Event = field(default_factory=threading.Event)
 
     def vista(self) -> dict:
@@ -75,10 +79,11 @@ class GestorGPU:
     def hay_gpu(self) -> bool:
         return self.info_gpu is not None
 
-    def encolar(self, imagen: np.ndarray, filtro: str, nivel: str) -> Solicitud:
+    def encolar(self, imagen: np.ndarray, filtro: str, nivel: str, tipo: str = "filtro",
+                lado: int | None = None) -> Solicitud:
         alto, ancho, _ = imagen.shape
         s = Solicitud(id=uuid.uuid4().hex, filtro=filtro, nivel=nivel, ancho=ancho, alto=alto,
-                      imagen=imagen)
+                      imagen=imagen, tipo=tipo, lado=lado)
         try:
             self.cola.put_nowait(s)
         except queue.Full:
@@ -123,13 +128,39 @@ class GestorGPU:
             s.tiempos_ms["espera_cola"] = round((inicio - s.t_encolada) * 1000, 3)
             s.estado = "procesando"
             try:
-                salida, metricas = motor.procesar(s.imagen, s.filtro, s.nivel)
-                s.metricas = metricas.dict()
-                t = time.perf_counter()
-                buf = io.BytesIO()
-                Image.fromarray(salida).save(buf, format="JPEG", quality=92)
-                s.resultado_jpeg = buf.getvalue()
-                s.tiempos_ms["codificacion"] = round((time.perf_counter() - t) * 1000, 3)
+                if s.tipo == "vistas_previas":
+                    assert s.imagen is not None and s.lado is not None
+                    imagen = Image.fromarray(s.imagen)
+                    imagen.thumbnail((s.lado, s.lado), Image.Resampling.LANCZOS)
+                    reducida = np.ascontiguousarray(np.asarray(imagen, dtype=np.uint8))
+                    s.ancho, s.alto = imagen.size
+                    s.vistas = []
+                    por_filtro = {}
+                    lanzamientos_total = 0
+                    kernel_ms_total = 0.0
+                    gpu_total_ms = 0.0
+                    for clave, definicion in FILTROS.items():
+                        salida, metricas = motor.procesar(reducida, clave, "medio")
+                        por_filtro[clave] = metricas.kernel_ms
+                        lanzamientos_total += metricas.lanzamientos
+                        kernel_ms_total += metricas.kernel_ms
+                        gpu_total_ms += metricas.gpu_total_ms
+                        buf = io.BytesIO()
+                        Image.fromarray(salida).save(buf, format="JPEG", quality=80)
+                        s.vistas.append({"filtro": clave, "nombre_app": definicion.nombre_app,
+                                         "jpeg": buf.getvalue()})
+                    s.metricas = {"filtros": len(FILTROS), "lanzamientos_total": lanzamientos_total,
+                                  "kernel_ms_total": round(kernel_ms_total, 4),
+                                  "gpu_total_ms": round(gpu_total_ms, 4), "por_filtro": por_filtro}
+                else:
+                    assert s.imagen is not None
+                    salida, metricas = motor.procesar(s.imagen, s.filtro, s.nivel)
+                    s.metricas = metricas.dict()
+                    t = time.perf_counter()
+                    buf = io.BytesIO()
+                    Image.fromarray(salida).save(buf, format="JPEG", quality=92)
+                    s.resultado_jpeg = buf.getvalue()
+                    s.tiempos_ms["codificacion"] = round((time.perf_counter() - t) * 1000, 3)
                 s.tiempos_ms["servicio"] = round((time.perf_counter() - s.t_encolada) * 1000, 3)
                 s.estado = "completada"
                 self.procesadas += 1

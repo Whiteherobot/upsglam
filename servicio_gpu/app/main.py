@@ -4,6 +4,7 @@ Lo consume el backend WebFlux por nombre de servicio en Compose (http://servicio
 Arranque: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 (un solo proceso: el contexto CUDA vive en el hilo trabajador de la cola).
 """
+import base64
 import io
 import os
 import time
@@ -39,6 +40,29 @@ def sin_gpu() -> JSONResponse:
                  diagnostico=gestor.diagnostico)
 
 
+def leer_imagen(datos: bytes) -> np.ndarray | JSONResponse:
+    if not datos:
+        return error(422, "imagen_vacia", "No llegó ninguna imagen.")
+    if len(datos) > MAX_MB * 2**20:
+        return error(413, "archivo_muy_grande", f"La imagen supera {MAX_MB:g} MB.", max_mb=MAX_MB)
+    try:
+        with Image.open(io.BytesIO(datos)) as img:
+            if img.format not in FORMATOS:
+                return error(415, "formato_no_soportado", f"Formato {img.format} no soportado.",
+                             permitidos=sorted(FORMATOS))
+            if max(img.size) > MAX_LADO:
+                return error(413, "imagen_muy_grande",
+                             f"La imagen mide {img.width}x{img.height}; el máximo es {MAX_LADO} px por lado.",
+                             max_lado=MAX_LADO, ancho=img.width, alto=img.height)
+            img = ImageOps.exif_transpose(img).convert("RGB")
+            matriz = np.ascontiguousarray(np.asarray(img, dtype=np.uint8))
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError):
+        return error(415, "no_es_imagen", "El archivo no es una imagen válida.")
+    if min(matriz.shape[:2]) < MIN_LADO:
+        return error(422, "imagen_muy_chica", f"La imagen debe medir al menos {MIN_LADO} px por lado.")
+    return matriz
+
+
 @app.get("/api/v1/salud")
 def salud():
     if not gestor.hay_gpu:
@@ -68,25 +92,9 @@ def crear_solicitud(imagen: UploadFile = File(...), filtro: str = Form(...),
         return error(422, "nivel_no_permitido", f"Nivel '{nivel}' no existe.", permitidos=list(NIVELES))
 
     datos = imagen.file.read(int(MAX_MB * 2**20) + 1)
-    if not datos:
-        return error(422, "imagen_vacia", "No llegó ninguna imagen.")
-    if len(datos) > MAX_MB * 2**20:
-        return error(413, "archivo_muy_grande", f"La imagen supera {MAX_MB:g} MB.", max_mb=MAX_MB)
-    try:
-        with Image.open(io.BytesIO(datos)) as img:
-            if img.format not in FORMATOS:
-                return error(415, "formato_no_soportado", f"Formato {img.format} no soportado.",
-                             permitidos=sorted(FORMATOS))
-            if max(img.size) > MAX_LADO:
-                return error(413, "imagen_muy_grande",
-                             f"La imagen mide {img.width}x{img.height}; el máximo es {MAX_LADO} px por lado.",
-                             max_lado=MAX_LADO, ancho=img.width, alto=img.height)
-            img = ImageOps.exif_transpose(img).convert("RGB")  # fotos de celular giradas
-            matriz = np.ascontiguousarray(np.asarray(img, dtype=np.uint8))
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError):
-        return error(415, "no_es_imagen", "El archivo no es una imagen válida.")
-    if min(matriz.shape[:2]) < MIN_LADO:
-        return error(422, "imagen_muy_chica", f"La imagen debe medir al menos {MIN_LADO} px por lado.")
+    matriz = leer_imagen(datos)
+    if isinstance(matriz, JSONResponse):
+        return matriz
     t_decod = (time.perf_counter() - t0) * 1000
 
     try:
@@ -104,6 +112,41 @@ def crear_solicitud(imagen: UploadFile = File(...), filtro: str = Form(...),
         return JSONResponse(status_code=200 if s.estado == "completada" else 500, content=s.vista())
     return JSONResponse(status_code=202, content=s.vista(),
                         headers={"Location": f"/api/v1/solicitudes/{s.id}"})
+
+
+@app.post("/api/v1/vistas-previas")
+def vistas_previas(imagen: UploadFile = File(...), lado: int = Form(256)):
+    if not gestor.hay_gpu:
+        return sin_gpu()
+    if not 64 <= lado <= 512:
+        return error(422, "lado_no_permitido", "El lado debe estar entre 64 y 512 px.",
+                     lado_minimo=64, lado_maximo=512)
+    datos = imagen.file.read(int(MAX_MB * 2**20) + 1)
+    matriz = leer_imagen(datos)
+    if isinstance(matriz, JSONResponse):
+        return matriz
+    try:
+        s = gestor.encolar(matriz, "media", "medio", tipo="vistas_previas", lado=lado)
+    except ColaLlena:
+        return JSONResponse(status_code=503, headers={"Retry-After": "2"},
+                            content={"error": "cola_llena",
+                                     "mensaje": "La GPU está ocupada; reintentar en unos segundos.",
+                                     "cola": gestor.estado_cola()})
+    if not s.terminada.wait(ESPERA_MAX_S):
+        return error(504, "tiempo_agotado", "La GPU no terminó de procesar las vistas previas a tiempo.")
+    if s.estado != "completada":
+        return error(500, "fallo_gpu", s.error or "Falló el procesamiento en la GPU.")
+    vistas = [{"filtro": v["filtro"], "nombre": v["nombre_app"],
+               "imagen_base64": base64.b64encode(v["jpeg"]).decode("ascii")}
+              for v in s.vistas or []]
+    metricas = s.metricas or {}
+    cabeceras = {
+        "X-Kernel-ms": str(metricas["kernel_ms_total"]),
+        "X-GPU-Total-ms": str(metricas["gpu_total_ms"]),
+    }
+    if "servicio" in s.tiempos_ms:
+        cabeceras["X-Servicio-ms"] = str(s.tiempos_ms["servicio"])
+    return JSONResponse(status_code=200, content=vistas, headers=cabeceras)
 
 
 @app.get("/api/v1/solicitudes/{id_}")

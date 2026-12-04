@@ -1,5 +1,8 @@
-# UPSGlam. Por ahora solo el servicio GPU; el backend WebFlux se suma aquí y lo llama
-# por nombre de servicio: http://servicio-gpu:8000 (no localhost).
+# UPSGlam: servicio GPU + backend WebFlux. El backend llama al GPU por nombre de servicio:
+# http://servicio-gpu:8000 (no localhost). Supabase (Auth, Postgres, Storage) está en la nube.
+#   cp .env.example .env              (servicio GPU)
+#   cp backend/.env.example backend/.env   y completar las claves (backend)
+#   docker compose up --build
 services:
   servicio-gpu:
     build: ./servicio_gpu
@@ -14,4 +17,17 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: upsglam/backend:0.1
+    env_file: backend/.env
+    environment:
+      GPU_URL: http://servicio-gpu:8000
+    ports:
+      - "${PUERTO_BACKEND:-8080}:8080"
+    depends_on:
+      servicio-gpu:
+        condition: service_healthy
     restart: unless-stopped

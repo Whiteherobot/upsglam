@@ -1,6 +1,6 @@
 # Reparto del trabajo
 
-Avance 1 (hoy): el servicio GPU ya está listo (6 filtros en PyCUDA, API con ID y estado, cola, Docker
+Avance 1 (hoy): el servicio GPU ya está listo (8 filtros en PyCUDA, API con ID y estado, cola, Docker
 y pruebas). Lo que falta se divide en tres partes, una para cada uno:
 
 | Quién | Parte | Carpeta | Rúbrica que cubre |
@@ -12,6 +12,8 @@ y pruebas). Lo que falta se divide en tres partes, una para cada uno:
 La vista de referencia es la maqueta **UPSGlam — Vista de la app** (16 pantallas):
 https://claude.ai/artifact/Qu3KuNXcCymKumMJ8XmXS1
 
+**Segunda ronda:** los bloques finales para hacer única la app están en [BLOQUES.md](BLOQUES.md).
+
 Cada uno trabaja en su rama (`gpu/...`, `backend/...`, `app/...`) y entra a `main` con PR que revisa otro
 del grupo. Commits chicos, por tema.
 
@@ -19,9 +21,9 @@ del grupo. Commits chicos, por tema.
 
 ## Michael: servicio GPU, carga y despliegue
 
-1. **Vistas previas para el carrusel de filtros.** `POST /api/v1/vistas-previas`: recibe la foto, la
-   reduce a 256 px y devuelve los 6 filtros de una vez. Así el carrusel de la pantalla 4 muestra el
-   resultado real y no íconos fijos.
+1. **Vistas previas y cámara en vivo.** `POST /api/v1/vistas-previas`: recibe la foto, la reduce a
+   256 px y devuelve una lista con las 8 miniaturas reales. No hay WebSocket de cámara: la demo GPU
+   procesa cada fotograma JPEG de hasta 640 px con `POST /api/v1/solicitudes?esperar=true`, de uno en uno.
 2. **Recuperación en k6.** Agregar al script una fase después del estrés que baje la carga y compruebe
    que el servicio vuelve a responder 200 sin reiniciarlo.
 3. **Campaña de carga completa.** Correr bajo, medio, alto, estrés y recuperación. Dos veces:
@@ -41,7 +43,7 @@ del grupo. Commits chicos, por tema.
    Desactivar el correo de confirmación al registrarse.
 2. **Modelo en Postgres** (`supabase/migraciones/*.sql`, que se pueda volver a correr):
    - `perfiles` (id = usuario de Auth, usuario, nombre, bio, avatar)
-   - `filtros` (clave, nombre en la app, niveles): los 6 del README
+   - `filtros` (clave, nombre en la app, niveles): los 8 filtros actuales, en el orden de `filtros.py`
    - `procesamientos` = historial (usuario, filtro, nivel, ruta original, ruta resultado, estado, fecha)
    - `metricas` (procesamiento, bloque, grid, hilos, h2d, kernel, d2h, total GPU, tiempo de servicio)
    - `publicaciones` (usuario, procesamiento, descripción, fecha)
@@ -62,7 +64,7 @@ del grupo. Commits chicos, por tema.
 
 ## Andrés: app Flutter + APK
 
-1. **Proyecto Flutter** en `app/`, paleta UPS (azul `#0B2D5B` / `#002F6C`, amarillo `#FDB913`).
+1. **Proyecto Flutter** en `app/` con la paleta de la maqueta: azul `#0B2D5B`, oro `#F2B705` y `#8A6100` para texto dorado (contraste). El duotono del filtro `ups` sigue con `#002F6C` / `#FDB913` en el kernel.
 2. **Pantallas de la maqueta**, en este orden:
    1. Inicio de sesión, registro y recuperar contraseña (con `supabase_flutter`).
    2. Feed: fotos cuadradas, like con doble toque, comentarios.
@@ -107,8 +109,8 @@ servicio GPU: `{"error": "<codigo>", "mensaje": "…"}`.
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /salud` | Estado del backend y del servicio GPU (para "Probar" en Configuración) |
-| `GET /filtros` | Los 6 filtros con nombre y niveles |
-| `POST /vistas-previas` | Foto → las 6 miniaturas (pasa al servicio GPU) |
+| `GET /filtros` | Los 8 filtros con nombre y niveles |
+| `POST /vistas-previas` | Foto → lista JSON de las 8 miniaturas con `filtro`, `nombre` e `imagen_base64` |
 | `POST /procesamientos` | `multipart`: `imagen`, `filtro`, `nivel`. Guarda original y resultado, devuelve `id`, `url_resultado` y métricas |
 | `GET /procesamientos/{id}` | Estado y métricas (detalle de procesamiento) |
 | `GET /me/historial` | Mis procesamientos |

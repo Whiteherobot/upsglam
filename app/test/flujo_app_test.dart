@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:upsglam/models/error_api.dart';
+
+import 'ayudas.dart';
+
+void main() {
+  testWidgets('sin sesión abre el login y valida los campos', (tester) async {
+    await abrirApp(tester);
+    expect(find.text('Entrar'), findsOneWidget);
+    await tester.tap(find.text('Entrar'));
+    await tester.pump();
+    expect(find.text('Este campo es obligatorio'), findsNWidgets(2));
+  });
+
+  testWidgets('login con datos falsos lleva al feed vacío', (tester) async {
+    await abrirApp(tester);
+    await entrar(tester);
+    expect(find.text('Aún no hay fotos'), findsOneWidget);
+    expect(find.text('Subir mi primera foto'), findsOneWidget);
+  });
+
+  testWidgets('error del feed muestra reintentar y se recupera', (tester) async {
+    final (repo, _) = await abrirApp(tester);
+    repo.fallarCon = TipoError.colaLlena;
+    await entrar(tester);
+    expect(find.text('El servidor está ocupado'), findsOneWidget);
+    repo.fallarCon = null;
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aún no hay fotos'), findsOneWidget);
+  });
+
+  testWidgets('Configuración guarda la URL y la prueba', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+    await tester.enterText(find.byType(TextField), 'http://10.0.0.7:8080/');
+    await tester.tap(find.text('Guardar y probar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conectado · responde en 42 ms'), findsOneWidget);
+    expect(find.text('http://10.0.0.7:8080'), findsOneWidget);
+  });
+
+  testWidgets('URL inválida no se guarda', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+    await tester.enterText(find.byType(TextField), '192.168.1.50');
+    await tester.tap(find.text('Guardar y probar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe una URL'), findsOneWidget);
+  });
+
+  testWidgets('5 toques en Versión activan el modo desarrollador', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.text('Versión'));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('OPCIONES DE DESARROLLADOR'), findsOneWidget);
+  });
+
+  testWidgets('cerrar sesión vuelve al login', (tester) async {
+    telefonoAlto(tester);
+    await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entrar'), findsOneWidget);
+  });
+
+  testWidgets('mi perfil muestra pestañas y el botón Editar perfil', (tester) async {
+    await abrirApp(tester);
+    await entrar(tester);
+    await tester.tap(find.byTooltip('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('andres'), findsOneWidget);
+    expect(find.text('Editar perfil'), findsOneWidget);
+    expect(find.text('Aún no hay publicaciones'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    expect(find.text('Aún no hay ediciones'), findsOneWidget);
+  });
+}
