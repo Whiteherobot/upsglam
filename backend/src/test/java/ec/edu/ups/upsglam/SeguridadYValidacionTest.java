@@ -50,6 +50,15 @@ class SeguridadYValidacionTest {
     }
 
     @Test
+    void alcanceInvalidoDevuelve422() {
+        cliente.mutateWith(mockJwt().jwt(j -> j.subject(UUID.randomUUID().toString())))
+                .get().uri("/api/feed?alcance=campus")
+                .exchange()
+                .expectStatus().isEqualTo(422)
+                .expectBody().jsonPath("$.error").isEqualTo("alcance_no_valido");
+    }
+
+    @Test
     void idQueNoEsUuidDevuelve400() {
         cliente.mutateWith(mockJwt().jwt(j -> j.subject(UUID.randomUUID().toString())))
                 .post().uri("/api/publicaciones/no-es-uuid/like")

@@ -44,7 +44,8 @@ public class ActividadRepositorio {
               select 'procesamiento-' || pr.id,
                      case when pr.estado = 'completada' then 'procesamiento_listo' else 'procesamiento_fallido' end,
                      pr.creado, cast(null as uuid), cast(null as text), cast(null as text), cast(null as text),
-                     cast(null as text), cast(null as bigint), pr.error, cast(null as uuid), pr.id, pr.ruta_resultado
+                     cast(null as text), cast(null as text), cast(null as text), cast(null as text),
+                     cast(null as bigint), pr.error, cast(null as uuid), pr.id, pr.ruta_resultado
               from procesamientos pr
               where pr.usuario_id = :yo and pr.estado in ('completada', 'fallida')
             ) avisos

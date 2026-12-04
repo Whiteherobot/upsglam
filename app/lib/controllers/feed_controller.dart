@@ -6,19 +6,30 @@ import '../providers/app_providers.dart';
 /// Publicaciones por página que entrega `GET /feed` (PublicacionRepositorio.TAMANO_PAGINA).
 const tamanoPaginaFeed = 20;
 
+class AlcanceFeedNotifier extends Notifier<String> {
+  @override
+  String build() => 'todos';
+
+  void filtrar(String alcance) => state = alcance;
+}
+
+final alcanceFeedProvider = NotifierProvider<AlcanceFeedNotifier, String>(AlcanceFeedNotifier.new);
+
 class FeedController extends AsyncNotifier<List<Publicacion>> {
   bool _hayMas = true;
   bool _cargandoMas = false;
+  var _alcance = 'todos';
 
   bool get hayMas => _hayMas;
 
   @override
   Future<List<Publicacion>> build() {
+    _alcance = ref.watch(alcanceFeedProvider);
     _hayMas = true;
     // Likes en vivo: otro teléfono da like y aquí se actualiza el contador.
     final sub = ref.watch(tiempoRealProvider).likes().listen((_) => recargar());
     ref.onDispose(sub.cancel);
-    return ref.watch(repositorioProvider).feed().then((l) {
+    return ref.watch(repositorioProvider).feed(alcance: _alcance).then((l) {
       _hayMas = l.length >= tamanoPaginaFeed;
       return l;
     });
@@ -30,7 +41,9 @@ class FeedController extends AsyncNotifier<List<Publicacion>> {
     if (actual == null || actual.isEmpty || !_hayMas || _cargandoMas) return;
     _cargandoMas = true;
     try {
-      final mas = await ref.read(repositorioProvider).feed(antes: actual.last.creada);
+      final mas = await ref
+          .read(repositorioProvider)
+          .feed(antes: actual.last.creada, alcance: _alcance);
       _hayMas = mas.length >= tamanoPaginaFeed;
       final ids = actual.map((p) => p.id).toSet();
       state = AsyncData([...actual, ...mas.where((p) => !ids.contains(p.id))]);
@@ -42,7 +55,8 @@ class FeedController extends AsyncNotifier<List<Publicacion>> {
   }
 
   Future<void> recargar() async {
-    final r = await AsyncValue.guard(() => ref.read(repositorioProvider).feed());
+    final r = await AsyncValue.guard(
+        () => ref.read(repositorioProvider).feed(alcance: _alcance));
     // Si falla un refresco en segundo plano, se queda lo que ya se veía.
     if (r.hasValue) _hayMas = r.value!.length >= tamanoPaginaFeed;
     if (r.hasValue || !state.hasValue) state = r;

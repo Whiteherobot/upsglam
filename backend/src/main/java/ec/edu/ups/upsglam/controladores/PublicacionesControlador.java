@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import ec.edu.ups.upsglam.errores.ErrorApi;
 import ec.edu.ups.upsglam.modelos.Comentario;
 import ec.edu.ups.upsglam.modelos.Publicacion;
 import ec.edu.ups.upsglam.servicios.PublicacionServicio;
@@ -51,8 +52,13 @@ public class PublicacionesControlador {
     }
 
     @GetMapping("/feed")
-    Flux<Publicacion> feed(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Instant antes) {
-        return servicio.feed(Sesion.usuarioId(jwt), antes);
+    Flux<Publicacion> feed(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Instant antes,
+                           @RequestParam(defaultValue = "todos") String alcance) {
+        if (!java.util.Set.of("todos", "sede", "carrera").contains(alcance)) {
+            return Flux.error(new ErrorApi(HttpStatus.UNPROCESSABLE_CONTENT, "alcance_no_valido",
+                    "El alcance debe ser todos, sede o carrera."));
+        }
+        return servicio.feed(Sesion.usuarioId(jwt), antes, alcance);
     }
 
     @GetMapping("/publicaciones/{id}")

@@ -58,6 +58,7 @@ class AuthSupabase implements AuthServicio {
 
   String _traducir(sb.AuthException e) {
     final m = e.message.toLowerCase();
+    if (m.contains('correo_no_institucional')) return 'correo_no_institucional';
     if (m.contains('invalid login')) return 'Correo o contraseña incorrectos.';
     if (m.contains('already registered')) return 'Ese correo ya tiene una cuenta.';
     if (m.contains('password')) return 'La contraseña no cumple los requisitos.';

@@ -56,6 +56,14 @@ Content-Type: application/json
 GET {{base}}/feed
 Authorization: Bearer {{token}}
 
+###
+GET {{base}}/feed?alcance=sede
+Authorization: Bearer {{token}}
+
+### Carreras UPS
+GET {{base}}/carreras
+Authorization: Bearer {{token}}
+
 ### Historias vigentes (usa un procesamiento propio y completado)
 GET {{base}}/historias
 Authorization: Bearer {{token}}
@@ -111,6 +119,14 @@ Mi nombre
 Content-Disposition: form-data; name="bio"
 
 Hola, soy yo
+--limite
+Content-Disposition: form-data; name="carrera"
+
+computacion
+--limite
+Content-Disposition: form-data; name="sede"
+
+cuenca
 --limite
 Content-Disposition: form-data; name="avatar"; filename="avatar.jpg"
 Content-Type: image/jpeg

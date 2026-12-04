@@ -20,6 +20,8 @@ se piden a Jordy por privado.
 | `migraciones/003_storage.sql` | Buckets `originales` (privado), `resultados` y `avatares` y sus políticas |
 | `migraciones/004_reportes_de_perfiles.sql` | Permite reportar perfiles además de publicaciones |
 | `migraciones/005_filtros_creativos.sql` | Actualiza el catálogo a los 8 filtros actuales y retira filtros antiguos no referenciados |
+| `migraciones/006_historias.sql` | Añade historias y sus vistas |
+| `migraciones/007_comunidad.sql` | Verifica dominios de correo UPS y añade carreras y sedes a los perfiles |
 
 ## Aplicarlas
 

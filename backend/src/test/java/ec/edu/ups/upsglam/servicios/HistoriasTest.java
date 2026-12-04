@@ -54,7 +54,7 @@ class HistoriasTest {
     }
 
     private static Perfil perfil(UUID id, String usuario) {
-        return new Perfil(id, usuario, usuario, "", null, 0, false);
+        return new Perfil(id, usuario, usuario, "", null, 0, null, null, null, false);
     }
 
     private static EntradaHistoria entrada(Perfil autor, Instant creada, String filtro) {

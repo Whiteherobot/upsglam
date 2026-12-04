@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
+import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/constants/comunidad_ups.dart';
 import '../../utils/validadores.dart';
 import 'error_formulario.dart';
 
@@ -23,6 +25,8 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
   final _contrasena = TextEditingController();
   final _repetir = TextEditingController();
 
+  bool get _correoPermitido => correoInstitucionalUpsValido(_correo.text);
+
   @override
   void dispose() {
     for (final c in [_nombre, _usuario, _correo, _contrasena, _repetir]) {
@@ -34,11 +38,12 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
   Future<void> _registrar() async {
     if (!_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    await ref.read(authControllerProvider.notifier).registrar(
+    final registrado = await ref.read(authControllerProvider.notifier).registrar(
         nombre: _nombre.text,
         usuario: _usuario.text,
         correo: _correo.text,
         contrasena: _contrasena.text);
+    if (registrado && mounted) context.go(AppRoutes.carreraSedeInicio);
   }
 
   @override
@@ -77,15 +82,29 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
                 const SizedBox(height: 20),
                 campo(_nombre, l.nombreCompleto, (v) => validarObligatorio(l, v)),
                 campo(_usuario, l.nombreUsuario, (v) => validarUsuario(l, v)),
-                campo(_correo, l.correo, (v) => validarCorreo(l, v),
-                    teclado: TextInputType.emailAddress),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextFormField(
+                    controller: _correo,
+                    decoration: InputDecoration(
+                      labelText: l.correo,
+                      errorText: _correo.text.isNotEmpty && !_correoPermitido
+                          ? l.correoUpsNoInstitucional
+                          : null,
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    validator: (v) => validarCorreo(l, v),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
                 campo(_contrasena, l.contrasena, (v) => validarContrasena(l, v), oculto: true),
                 campo(_repetir, l.repetirContrasena,
                     (v) => v == _contrasena.text ? null : l.contrasenasDistintas,
                     oculto: true),
                 ErrorFormulario(estado: estado),
                 FilledButton(
-                  onPressed: estado.isLoading ? null : _registrar,
+                  onPressed: estado.isLoading || !_correoPermitido ? null : _registrar,
                   child: Text(l.registrarme),
                 ),
                 const SizedBox(height: 8),

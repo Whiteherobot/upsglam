@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import '../config/app_config.dart';
 import '../models/actividad.dart';
 import '../models/comentario.dart';
+import '../models/carrera.dart';
 import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
 import '../models/filtro.dart';
@@ -14,6 +15,7 @@ import '../models/metricas_gpu.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
 import '../models/publicacion.dart';
+import '../utils/constants/comunidad_ups.dart';
 import 'repositorio.dart';
 
 /// Datos en memoria con la misma forma que el contrato de WebFlux.
@@ -30,11 +32,29 @@ class RepositorioFalso implements Repositorio {
 
   static const yoId = 'yo';
   Perfil _yo = const Perfil(
-      id: yoId, usuario: 'andres', nombre: 'Andrés Morocho', bio: 'Computación · UPS Cuenca');
+      id: yoId,
+      usuario: 'andres',
+      nombre: 'Andrés Morocho',
+      bio: 'Computación · UPS Cuenca',
+      carrera: 'computacion',
+      carreraNombre: 'Computación',
+      sede: 'cuenca');
   static const _michi = Perfil(
-      id: 'u1', usuario: 'michi', nombre: 'Michael Lata', bio: 'Kernels 16×16 y café');
+      id: 'u1',
+      usuario: 'michi',
+      nombre: 'Michael Lata',
+      bio: 'Kernels 16×16 y café',
+      carrera: 'computacion',
+      carreraNombre: 'Computación',
+      sede: 'cuenca');
   static const _jordy = Perfil(
-      id: 'u2', usuario: 'jordy', nombre: 'Jordy Romero', bio: 'Backend reactivo');
+      id: 'u2',
+      usuario: 'jordy',
+      nombre: 'Jordy Romero',
+      bio: 'Backend reactivo',
+      carrera: 'electronica_automatizacion',
+      carreraNombre: 'Electrónica y Automatización',
+      sede: 'quito');
 
   static const _filtros = [
     Filtro(clave: 'media', nombre: 'Suave', descripcion: 'Suaviza la foto'),
@@ -160,6 +180,12 @@ class RepositorioFalso implements Repositorio {
     return _filtros;
   }
 
+  @override
+  Future<List<Carrera>> carreras() async {
+    await _esperar();
+    return carrerasUps;
+  }
+
   /// Vacío a propósito: el carrusel usa una aproximación local hasta tener las de la GPU.
   @override
   Future<Map<String, Uint8List>> vistasPrevias(List<int> bytes, String nombreArchivo) async {
@@ -248,10 +274,15 @@ class RepositorioFalso implements Repositorio {
   }
 
   @override
-  Future<List<Publicacion>> feed({DateTime? antes}) async {
+  Future<List<Publicacion>> feed({DateTime? antes, String alcance = 'todos'}) async {
     await _esperar();
     return _feed
         .where((p) => !_bloqueados.contains(p.autor.id))
+        .where((p) {
+          if (alcance == 'sede' && _yo.sede != null) return p.autor.sede == _yo.sede;
+          if (alcance == 'carrera' && _yo.carrera != null) return p.autor.carrera == _yo.carrera;
+          return true;
+        })
         .where((p) => antes == null || p.creada.isBefore(antes))
         .toList();
   }
@@ -428,6 +459,8 @@ class RepositorioFalso implements Repositorio {
     required String nombre,
     required String usuario,
     required String bio,
+    String? carrera,
+    String? sede,
     List<int>? avatar,
   }) async {
     await _esperar();
@@ -437,7 +470,19 @@ class RepositorioFalso implements Repositorio {
       await f.writeAsBytes(avatar);
       avatarUrl = f.uri.toString();
     }
-    _yo = _yo.copyWith(nombre: nombre, usuario: usuario, bio: bio, avatarUrl: avatarUrl);
+    final nombresCarrera = carrerasUps
+        .where((c) => c.clave == (carrera ?? _yo.carrera))
+        .map((c) => c.nombre)
+        .toList();
+    final nombreCarrera = nombresCarrera.isEmpty ? null : nombresCarrera.first;
+    _yo = _yo.copyWith(
+        nombre: nombre,
+        usuario: usuario,
+        bio: bio,
+        avatarUrl: avatarUrl,
+        carrera: carrera,
+        carreraNombre: nombreCarrera,
+        sede: sede);
     for (var i = 0; i < _feed.length; i++) {
       if (_feed[i].autor.id == yoId) {
         final p = _feed[i];

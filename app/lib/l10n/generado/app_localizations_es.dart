@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -59,7 +58,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get registrarme => 'Registrarme';
 
   @override
-  String get registroNota => 'Entrarás directo a UPSGlam al crear tu cuenta.';
+  String get registroNota =>
+      'Al crear tu cuenta, podrás completar tu carrera y sede.';
+
+  @override
+  String get correoUpsNoInstitucional =>
+      'Usa tu correo institucional de la UPS';
 
   @override
   String get recuperarTitulo => 'Recupera tu contraseña';
@@ -98,6 +102,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get subirPrimeraFoto => 'Subir mi primera foto';
+
+  @override
+  String get feedTodaUps => 'Toda la UPS';
+
+  @override
+  String get feedMiSede => 'Mi sede';
+
+  @override
+  String get feedMiCarrera => 'Mi carrera';
 
   @override
   String meGusta(int n) {
@@ -496,6 +509,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get editarPerfil => 'Editar perfil';
+
+  @override
+  String get tuCarreraSede => 'Tu carrera y sede';
+
+  @override
+  String get eligeCarrera => 'Elige tu carrera';
+
+  @override
+  String get buscarCarrera => 'Buscar carrera';
+
+  @override
+  String get sede => 'Sede';
+
+  @override
+  String get seleccionaSede => 'Selecciona tu sede';
+
+  @override
+  String get sedeCuenca => 'Cuenca';
+
+  @override
+  String get sedeQuito => 'Quito';
+
+  @override
+  String get sedeGuayaquil => 'Guayaquil';
+
+  @override
+  String get masTarde => 'Más tarde';
+
+  @override
+  String get guardando => 'Guardando…';
+
+  @override
+  String get editarCarreraSede => 'Editar carrera y sede';
 
   @override
   String get sinPublicacionesTitulo => 'Aún no hay publicaciones';

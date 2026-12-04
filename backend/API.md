@@ -12,12 +12,13 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 |---|---|---|
 | `GET /salud` | | **200** `{estado, gpu, cola, base_de_datos}`. **503** si falla el GPU o la base de datos |
 | `GET /filtros` | | Lista `[{clave, nombre, descripcion, niveles}]` |
+| `GET /carreras` | | Lista `[{clave, nombre}]` |
 | `POST /vistas-previas` | `multipart`: `imagen` | Lista de miniaturas del carrusel, `[{"filtro": "ups", "nombre": "Graduación UPS", "imagen_base64": "…"}]`, una por filtro en el orden del catálogo de 8 filtros. No se guardan. Las genera el servicio GPU (`POST /api/v1/vistas-previas`, mismo formato) y el backend las reenvía |
 | `POST /procesamientos` | `multipart`: `imagen`, `filtro`, `nivel` (por defecto `medio`) | **200** Procesamiento. Guarda original y resultado |
 | `GET /procesamientos/{id}` | | Procesamiento propio. **404** si no es tuyo |
 | `GET /me/historial` | | Mis últimos 100 procesamientos, del más nuevo al más viejo |
 | `POST /publicaciones` | `{procesamiento_id, descripcion}` | **201** Publicación. **409** `ya_publicada` / `no_terminada` |
-| `GET /feed?antes=<fecha>` | | 20 publicaciones, de la más nueva a la más vieja, sin las de usuarios bloqueados. `antes` trae las **anteriores** a esa fecha: para la página siguiente se manda la `creada` de la última recibida |
+| `GET /feed?alcance=todos|sede|carrera&antes=<fecha>` | | 20 publicaciones, de la más nueva a la más vieja, sin las de usuarios bloqueados. `alcance` por defecto es `todos`; `sede` y `carrera` filtran por los datos del perfil propio. Si falta ese dato, se comporta como `todos`. `antes` trae las **anteriores** a esa fecha |
 | `POST /historias` | `{procesamiento_id}` | **201** Historia propia. El procesamiento debe ser propio y estar completado; **404** si no existe o no es tuyo, **422** `no_terminada` si falló |
 | `GET /historias` | | Historias vigentes agrupadas por autor: primero las propias y luego por la más reciente. Excluye usuarios que bloqueaste y usuarios que te bloquearon |
 | `POST /historias/{id}/vista` | | **204**. Marca la historia como vista; repetirlo no duplica el registro |
@@ -32,7 +33,7 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 | `POST /publicaciones/{id}/comentarios` | `{texto}` (1 a 300) | **201** Comentario. **403** `no_permitido` si el dueño te bloqueó |
 | `GET /perfiles/{id}` | | Perfil. `bloqueado` indica si **tú** bloqueaste a ese usuario |
 | `GET /perfiles/{id}/publicaciones?antes=<fecha>` | | La grilla del perfil, de 20 en 20, de la más nueva a la más vieja |
-| `PATCH /me/perfil` | `multipart`: `nombre`, `usuario`, `bio` y `avatar` (todos opcionales; lo que no se manda queda igual) | Perfil actualizado. **409** `usuario_en_uso`, **415** si el avatar no es JPEG, PNG o WEBP, **413** si pasa de 2 MB |
+| `PATCH /me/perfil` | `multipart`: `nombre`, `usuario`, `bio`, `carrera`, `sede` y `avatar` (todos opcionales; lo que no se manda queda igual) | Perfil actualizado. **409** `usuario_en_uso`, **422** `carrera_no_valida` / `sede_no_valida`, **415** si el avatar no es JPEG, PNG o WEBP, **413** si pasa de 2 MB |
 | `GET /me/actividad` | | Hasta 50 avisos, del más nuevo al más viejo: likes y comentarios de otros en mis fotos y el estado de mis procesamientos |
 | `POST /reportes` | `{publicacion_id` **o** `usuario_id, motivo}` | **201**. **422** si falta el destino, vienen los dos, el motivo está vacío o es algo propio. **404** si no existe |
 | `POST /bloqueos/{usuario}` | | **204**. Repetirlo no hace nada. **422** si eres tú. **404** si no existe. Quien bloqueas deja de aparecer en tu feed y tu actividad y ya no puede dar like ni comentar tus publicaciones |
@@ -78,7 +79,8 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 // autor es null en los procesamientos; texto es el comentario o el motivo del fallo.
 
 // Perfil
-{"id": "…", "usuario": "ana", "nombre": "Ana", "bio": "", "avatar_url": null, "publicaciones": 4, "bloqueado": false}
+{"id": "…", "usuario": "ana", "nombre": "Ana", "bio": "", "avatar_url": null, "publicaciones": 4,
+ "carrera": "computacion", "carrera_nombre": "Computación", "sede": "cuenca", "bloqueado": false}
 // bloqueado solo es true al ver el perfil de alguien que bloqueaste y en GET /me/bloqueos; en el resto va false.
 ```
 
@@ -96,7 +98,7 @@ código HTTP y el mismo cuerpo (con `max_lado`, `permitidos`, `Retry-After`, etc
 | 409 | `ya_publicada` / `no_terminada` / `usuario_en_uso` | Publicar dos veces el mismo procesamiento o uno que falló; nombre de usuario ocupado |
 | 413 | `archivo_muy_grande` / `imagen_muy_grande` | Más de 15 MB, o más de `max_lado` px (viene del GPU) |
 | 415 | `no_es_imagen` / `formato_no_soportado` | Del servicio GPU, o un avatar que no es JPEG, PNG o WEBP |
-| 422 | `datos_invalidos` / `filtro_no_permitido` / `nivel_no_permitido` / `imagen_muy_chica` / `no_terminada` | Validación aquí o en el GPU; historia basada en un procesamiento fallido |
+| 422 | `datos_invalidos` / `filtro_no_permitido` / `nivel_no_permitido` / `imagen_muy_chica` / `no_terminada` / `alcance_no_valido` / `carrera_no_valida` / `sede_no_valida` | Validación aquí o en el GPU; historia basada en un procesamiento fallido |
 | 502 | `gpu_fallo` / `almacenamiento_no_disponible` / `auth_no_disponible` | El GPU falló al procesar; Storage no guardó o no borró la foto; Auth no borró la cuenta |
 | 503 | `cola_llena` / `sin_gpu` / `gpu_no_disponible` | GPU ocupado (con `Retry-After`), sin GPU o sin conexión |
 | 504 | `tiempo_agotado` | El GPU pasó de 25 s |

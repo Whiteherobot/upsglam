@@ -59,8 +59,8 @@ public class PublicacionServicio {
     // atrasado respecto al de la base de datos y ocultaría las publicaciones recién creadas.
     private static final Instant SIN_LIMITE = Instant.parse("9999-12-31T23:59:59Z");
 
-    public Flux<Publicacion> feed(UUID yo, Instant antes) {
-        return publicaciones.feed(yo, antes != null ? antes : SIN_LIMITE)
+    public Flux<Publicacion> feed(UUID yo, Instant antes, String alcance) {
+        return publicaciones.feed(yo, antes != null ? antes : SIN_LIMITE, alcance)
                 .collectList().flatMap(this::conUrlsOriginales).flatMapMany(Flux::fromIterable);
     }
 

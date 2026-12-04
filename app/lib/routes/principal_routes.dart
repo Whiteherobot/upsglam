@@ -13,6 +13,7 @@ import '../screens/inicio/shell_screen.dart';
 import '../screens/nueva/compartir_screen.dart';
 import '../screens/nueva/filtros_screen.dart';
 import '../screens/nueva/nueva_publicacion_screen.dart';
+import '../screens/perfil/carrera_sede_screen.dart';
 import '../screens/perfil/editar_perfil_screen.dart';
 import '../screens/perfil/perfil_screen.dart';
 import '../screens/procesamiento/detalle_procesamiento_screen.dart';
@@ -69,6 +70,12 @@ final principalRoutes = <RouteBase>[
   GoRoute(path: AppRoutes.configuracion, builder: (_, _) => const ConfiguracionScreen()),
   GoRoute(path: AppRoutes.bloqueados, builder: (_, _) => const BloqueadosScreen()),
   GoRoute(path: AppRoutes.editarPerfil, builder: (_, _) => const EditarPerfilScreen()),
+  GoRoute(
+    path: AppRoutes.carreraSede,
+    builder: (_, estado) => CarreraSedeScreen(
+      onboarding: estado.uri.queryParameters['inicio'] == '1',
+    ),
+  ),
   GoRoute(path: AppRoutes.actividad, builder: (_, _) => const ActividadScreen()),
   GoRoute(
     path: AppRoutes.historias,
