@@ -48,7 +48,7 @@ public class ProcesamientoServicio {
                         .then(Mono.error(new ErrorApi(HttpStatus.BAD_GATEWAY, "gpu_fallo", motivo)));
             }
             return Mono.when(
-                            storage.subir("originales", ruta, imagen, tipo),
+                            storage.subir("originales", ruta, UbicacionFoto.quitar(imagen), tipo),
                             storage.subir("resultados", ruta, resultado.jpeg(), MediaType.IMAGE_JPEG))
                     .then(repositorio.guardarCompletada(id, usuario, filtro, nivel, resultado.vista(), ruta))
                     .then(detalle(id, usuario));
