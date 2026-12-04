@@ -19,6 +19,7 @@ public class PublicacionRepositorio {
     // Trae todo lo que la app muestra en una tarjeta: autor, foto, conteos y si yo di like.
     private static final String SELECT = """
             select p.id, p.procesamiento_id, p.descripcion, p.creada, pr.filtro, pr.ruta_resultado,
+                   pr.ruta_original, m.kernel_ms, m.gpu_total_ms,
                    """ + PerfilRepositorio.COLUMNAS + """
                    ,
                    (select count(*) from likes l where l.publicacion_id = p.id) as likes,
@@ -26,6 +27,7 @@ public class PublicacionRepositorio {
                    exists (select 1 from likes l where l.publicacion_id = p.id and l.usuario_id = :yo) as me_gusta
             from publicaciones p
             join procesamientos pr on pr.id = p.procesamiento_id
+            left join metricas m on m.procesamiento_id = p.procesamiento_id
             join perfiles u on u.id = p.usuario_id
             """;
 

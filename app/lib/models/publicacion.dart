@@ -12,6 +12,9 @@ class Publicacion {
     this.likes = 0,
     this.comentarios = 0,
     this.meGusta = false,
+    this.kernelMs,
+    this.gpuTotalMs,
+    this.urlOriginal,
   });
 
   final String id;
@@ -24,6 +27,9 @@ class Publicacion {
   final int likes;
   final int comentarios;
   final bool meGusta;
+  final double? kernelMs;
+  final double? gpuTotalMs;
+  final String? urlOriginal;
 
   Publicacion copyWith({String? descripcion, int? likes, int? comentarios, bool? meGusta}) =>
       Publicacion(
@@ -37,6 +43,9 @@ class Publicacion {
         likes: likes ?? this.likes,
         comentarios: comentarios ?? this.comentarios,
         meGusta: meGusta ?? this.meGusta,
+        kernelMs: kernelMs,
+        gpuTotalMs: gpuTotalMs,
+        urlOriginal: urlOriginal,
       );
 
   factory Publicacion.fromJson(Map<String, dynamic> j) => Publicacion(
@@ -50,5 +59,8 @@ class Publicacion {
         likes: (j['likes'] as num?)?.toInt() ?? 0,
         comentarios: (j['comentarios'] as num?)?.toInt() ?? 0,
         meGusta: j['me_gusta'] as bool? ?? false,
+        kernelMs: (j['kernel_ms'] as num?)?.toDouble(),
+        gpuTotalMs: (j['gpu_total_ms'] as num?)?.toDouble(),
+        urlOriginal: j['url_original'] as String?,
       );
 }

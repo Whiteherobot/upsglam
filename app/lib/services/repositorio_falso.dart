@@ -83,11 +83,14 @@ class RepositorioFalso implements Repositorio {
         autor: autor,
         procesamientoId: 'proc-$id',
         urlImagen: _foto(id),
+        urlOriginal: _foto(id),
         filtro: filtro,
         descripcion: texto,
         creada: DateTime.now().subtract(Duration(hours: horas)),
         likes: likes,
         comentarios: coms,
+        kernelMs: 0.2 + Random().nextDouble() * 1.3,
+        gpuTotalMs: 3.5 + Random().nextDouble() * 1.3,
       );
 
   Comentario _com(String id, String pub, Perfil autor, String texto, int minutos) => Comentario(
@@ -209,9 +212,12 @@ class RepositorioFalso implements Repositorio {
       autor: _yo,
       procesamientoId: proc.id,
       urlImagen: proc.urlResultado!,
+      urlOriginal: proc.urlOriginal,
       filtro: proc.filtro,
       descripcion: descripcion,
       creada: DateTime.now(),
+      kernelMs: proc.metricas?.kernelMs,
+      gpuTotalMs: proc.metricas?.gpuTotalMs,
     );
     _feed.insert(0, pub);
     _historial[i] = proc.conPublicacion(pub.id);
@@ -321,12 +327,15 @@ class RepositorioFalso implements Repositorio {
             autor: _yo,
             procesamientoId: p.procesamientoId,
             urlImagen: p.urlImagen,
+            urlOriginal: p.urlOriginal,
             filtro: p.filtro,
             descripcion: p.descripcion,
             creada: p.creada,
             likes: p.likes,
             comentarios: p.comentarios,
-            meGusta: p.meGusta);
+            meGusta: p.meGusta,
+            kernelMs: p.kernelMs,
+            gpuTotalMs: p.gpuTotalMs);
       }
     }
     return _yo.copyWith(publicaciones: _cuenta(yoId));

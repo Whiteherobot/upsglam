@@ -357,5 +357,36 @@
     }
   },
   "camaraGpuEsperando": "GPU · cargando",
-  "camaraGpuNoDisponible": "Sin GPU · local"
+  "camaraGpuNoDisponible": "Sin GPU · local",
+  "selloGpu": "⚡ GPU · {ms} ms",
+  "@selloGpu": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "selloGpuTitulo": "Así se procesó tu foto",
+  "selloGpuPasoFoto": "La foto viaja al servicio GPU",
+  "selloGpuPasoKernel": "Filtro {filtro} en bloques de 16×16 (un hilo por píxel)",
+  "@selloGpuPasoKernel": {
+    "placeholders": {
+      "filtro": {
+        "type": "String"
+      }
+    }
+  },
+  "selloGpuPasoMetricas": "Kernel: {kernel} ms · GPU total: {gpuTotal} ms",
+  "@selloGpuPasoMetricas": {
+    "placeholders": {
+      "kernel": {
+        "type": "String"
+      },
+      "gpuTotal": {
+        "type": "String"
+      }
+    }
+  },
+  "selloGpuPasoTelefono": "Vuelve al teléfono",
+  "selloGpuDetalleTecnico": "Ver detalle técnico"
 }
