@@ -15,6 +15,8 @@ import reactor.core.publisher.Mono;
 @Repository
 public class HistoriaRepositorio {
 
+    // Trae la historia con su foto, si ya la vi, cuántas vistas tiene y el autor.
+    // La línea en blanco tras las columnas del perfil separa la última del "from".
     private static final String SELECT = """
             select h.id, h.usuario_id as historia_usuario_id, h.procesamiento_id,
                    p.ruta_resultado, p.filtro, m.kernel_ms, h.creada, h.expira,
@@ -23,6 +25,7 @@ public class HistoriaRepositorio {
                        where hv.historia_id = h.id and hv.usuario_id = :yo)) as vista,
                    (select count(*) from historias_vistas hv where hv.historia_id = h.id) as vistas,
                    """ + PerfilRepositorio.COLUMNAS + """
+
             from historias h
             join procesamientos p on p.id = h.procesamiento_id
             left join metricas m on m.procesamiento_id = p.id
@@ -93,6 +96,7 @@ public class HistoriaRepositorio {
 
     public Flux<Perfil> vistasDe(UUID id) {
         return bd.sql("select " + PerfilRepositorio.COLUMNAS + """
+
                         from historias_vistas hv
                         join perfiles u on u.id = hv.usuario_id
                         where hv.historia_id = :id

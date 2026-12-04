@@ -59,7 +59,9 @@ ThemeData temaOscuro() {
   final esquema = ColorScheme.fromSeed(
     seedColor: AppColores.azul,
     brightness: Brightness.dark,
-    primary: AppColores.azul,
+    // El azul UPS no se lee sobre fondo oscuro: se usa una versión clara.
+    primary: const Color(0xFF9DBBFF),
+    onPrimary: AppColores.azul,
     secondary: doradoUps,
     error: AppColores.error,
     surface: superficie,

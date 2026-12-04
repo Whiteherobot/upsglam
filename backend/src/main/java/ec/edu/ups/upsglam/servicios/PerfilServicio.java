@@ -86,7 +86,7 @@ public class PerfilServicio {
             return Mono.just("");
         }
         String ruta = yo + "/avatar";
-        return storage.subir("avatares", ruta, avatar, tipo, true)
+        return storage.subir("avatares", ruta, UbicacionFoto.quitar(avatar), tipo, true)
                 .thenReturn(propiedades.urlPublica("avatares", ruta) + "?v=" + Instant.now().getEpochSecond());
     }
 

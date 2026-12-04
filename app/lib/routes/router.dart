@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/error_api.dart';
 import '../providers/app_providers.dart';
 import 'auth_routes.dart';
 import 'app_routes.dart';
@@ -35,10 +36,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           estado.uri.queryParameters['inicio'] == '1';
       var gate = ref.read(perfilComunidadProvider);
       if (gate?.usuarioId != sesion.usuarioId) {
-        final perfil = await ref.read(repositorioProvider).perfil(sesion.usuarioId);
-        final incompleto = perfil.carrera == null || perfil.sede == null;
-        ref.read(perfilComunidadProvider.notifier).actualizar(sesion.usuarioId, incompleto);
-        gate = EstadoPerfilComunidad(sesion.usuarioId, incompleto);
+        try {
+          final perfil = await ref.read(repositorioProvider).perfil(sesion.usuarioId);
+          final incompleto = perfil.carrera == null || perfil.sede == null;
+          ref.read(perfilComunidadProvider.notifier).actualizar(sesion.usuarioId, incompleto);
+          gate = EstadoPerfilComunidad(sesion.usuarioId, incompleto);
+        } on ErrorApi {
+          // Sin servidor se deja entrar: las pantallas muestran el error y Configuración
+          // permite corregir la dirección. Se vuelve a comprobar en la próxima navegación.
+          return publica ? AppRoutes.feed : null;
+        }
       }
       if (gate!.incompleto && !editarComunidad) {
         if (estado.matchedLocation != AppRoutes.carreraSede) return AppRoutes.carreraSedeInicio;
