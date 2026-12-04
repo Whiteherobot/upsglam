@@ -13,6 +13,7 @@ import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/imagen_red.dart';
+import '../../widgets/common/insignia_ups.dart';
 
 /// Pantallas 7 y 9: mi perfil (con historial de ediciones) o el de otra persona.
 class PerfilScreen extends ConsumerWidget {
@@ -172,6 +173,7 @@ class _Cabecera extends ConsumerWidget {
             spacing: 2,
             children: [
               Text(perfil.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
+              InsigniaUps(perfil: perfil),
               if (perfil.bio.isNotEmpty) Text(perfil.bio),
             ],
           ),

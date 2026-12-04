@@ -55,9 +55,12 @@ public class CuentaControlador {
                               @RequestPart(name = "nombre", required = false) String nombre,
                               @RequestPart(name = "usuario", required = false) String usuario,
                               @RequestPart(name = "bio", required = false) String bio,
+                              @RequestPart(name = "carrera", required = false) String carrera,
+                              @RequestPart(name = "sede", required = false) String sede,
                               @RequestPart(name = "avatar", required = false) FilePart avatar) {
         var yo = Sesion.usuarioId(jwt);
         Mono<byte[]> bytes = avatar == null ? Mono.just(new byte[0]) : Archivos.bytes(avatar, MAX_AVATAR_BYTES);
-        return bytes.flatMap(foto -> perfiles.editar(yo, nombre, usuario, bio, foto.length == 0 ? null : foto));
+        return bytes.flatMap(foto -> perfiles.editar(yo, nombre, usuario, bio, foto.length == 0 ? null : foto,
+                carrera, sede));
     }
 }

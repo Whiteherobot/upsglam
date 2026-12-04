@@ -9,6 +9,7 @@ import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/perfil.dart';
 import '../../providers/app_providers.dart';
+import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
 import '../../utils/validadores.dart';
 import '../../widgets/common/avatar_usuario.dart';
@@ -148,6 +149,12 @@ class _FormularioState extends ConsumerState<_Formulario> {
             const SizedBox(height: 8),
             Text(l.correoNoEditable,
                 style: const TextStyle(fontSize: 12, color: AppColores.textoSecundario)),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.carreraSedeEditar),
+              icon: const Icon(Icons.school_outlined),
+              label: Text(l.editarCarreraSede),
+            ),
           ],
         ),
       ),

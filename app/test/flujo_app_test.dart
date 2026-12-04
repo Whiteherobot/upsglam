@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:upsglam/controllers/feed_controller.dart';
 import 'package:upsglam/models/error_api.dart';
 
 import 'ayudas.dart';
@@ -21,9 +22,11 @@ void main() {
   });
 
   testWidgets('error del feed muestra reintentar y se recupera', (tester) async {
-    final (repo, _) = await abrirApp(tester);
-    repo.fallarCon = TipoError.colaLlena;
+    final (repo, container) = await abrirApp(tester);
     await entrar(tester);
+    repo.fallarCon = TipoError.colaLlena;
+    container.invalidate(feedControllerProvider);
+    await tester.pumpAndSettle();
     expect(find.text('El servidor está ocupado'), findsOneWidget);
     repo.fallarCon = null;
     await tester.tap(find.text('Reintentar'));

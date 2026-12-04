@@ -129,6 +129,27 @@ final miIdProvider = Provider<String?>((ref) {
   return ref.watch(authProvider).actual?.usuarioId;
 });
 
+class EstadoPerfilComunidad {
+  const EstadoPerfilComunidad(this.usuarioId, this.incompleto);
+
+  final String usuarioId;
+  final bool incompleto;
+}
+
+class PerfilComunidadNotifier extends Notifier<EstadoPerfilComunidad?> {
+  @override
+  EstadoPerfilComunidad? build() => null;
+
+  void actualizar(String usuarioId, bool incompleto) {
+    state = EstadoPerfilComunidad(usuarioId, incompleto);
+  }
+
+  void limpiar() => state = null;
+}
+
+final perfilComunidadProvider =
+    NotifierProvider<PerfilComunidadNotifier, EstadoPerfilComunidad?>(PerfilComunidadNotifier.new);
+
 /// Para resolver URL relativas que devuelva el backend (Storage suele dar absolutas).
 final resolverUrlProvider = Provider<String Function(String)>((ref) {
   final base = ref.watch(urlApiProvider);

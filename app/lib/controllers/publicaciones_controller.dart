@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 
 import '../models/actividad.dart';
+import '../models/carrera.dart';
 import '../models/comentario.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
@@ -15,6 +16,9 @@ final publicacionProvider =
 
 final perfilProvider = FutureProvider.autoDispose.family<Perfil, String>((ref, id) =>
     ref.watch(repositorioProvider).perfil(id));
+
+final carrerasProvider = FutureProvider.autoDispose<List<Carrera>>(
+    (ref) => ref.watch(repositorioProvider).carreras());
 
 final publicacionesDeProvider = FutureProvider.autoDispose.family<List<Publicacion>, String>(
     (ref, id) => ref.watch(repositorioProvider).publicacionesDe(id));
@@ -110,10 +114,12 @@ class AccionesController {
   }
 
   Future<Perfil> editarPerfil(
-      {required String nombre, required String usuario, required String bio, List<int>? avatar}) async {
+      {required String nombre, required String usuario, required String bio, String? carrera,
+      String? sede, List<int>? avatar}) async {
     final p = await ref
         .read(repositorioProvider)
-        .editarPerfil(nombre: nombre.trim(), usuario: usuario.trim(), bio: bio.trim(), avatar: avatar);
+        .editarPerfil(nombre: nombre.trim(), usuario: usuario.trim(), bio: bio.trim(),
+            carrera: carrera, sede: sede, avatar: avatar);
     _refrescar(usuarioId: p.id);
     return p;
   }

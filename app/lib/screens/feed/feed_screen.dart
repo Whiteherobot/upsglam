@@ -19,6 +19,7 @@ class FeedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final feed = ref.watch(feedControllerProvider);
+    final alcance = ref.watch(alcanceFeedProvider);
     void nueva() {
       ref.read(editorProvider.notifier).reiniciar();
       context.push(AppRoutes.nueva);
@@ -50,6 +51,24 @@ class FeedScreen extends ConsumerWidget {
         children: [
           const AvisoDatosFalsos(),
           const FilaHistorias(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: 'todos', label: Text(l.feedTodaUps)),
+                  ButtonSegment(value: 'sede', label: Text(l.feedMiSede)),
+                  ButtonSegment(value: 'carrera', label: Text(l.feedMiCarrera)),
+                ],
+                selected: {alcance},
+                onSelectionChanged: (seleccion) => ref
+                    .read(alcanceFeedProvider.notifier)
+                    .filtrar(seleccion.first),
+              ),
+            ),
+          ),
           Expanded(
             child: feed.when(
               skipLoadingOnRefresh: true,

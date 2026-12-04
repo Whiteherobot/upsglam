@@ -1,6 +1,7 @@
 package ec.edu.ups.upsglam.servicios;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import ec.edu.ups.upsglam.config.Propiedades;
 import ec.edu.ups.upsglam.errores.ErrorApi;
 import ec.edu.ups.upsglam.modelos.Perfil;
+import ec.edu.ups.upsglam.repositorios.CarreraRepositorio;
 import ec.edu.ups.upsglam.repositorios.PerfilRepositorio;
 import reactor.core.publisher.Mono;
 
@@ -21,13 +23,17 @@ public class PerfilServicio {
     private static final Pattern USUARIO_VALIDO = Pattern.compile("^[a-z0-9_.]{3,30}$"); // igual que el check de la tabla
     private static final int MAX_NOMBRE = 60;
     private static final int MAX_BIO = 200;
+    private static final Set<String> SEDES = Set.of("cuenca", "quito", "guayaquil");
 
     private final PerfilRepositorio perfiles;
+    private final CarreraRepositorio carreras;
     private final StorageServicio storage;
     private final Propiedades propiedades;
 
-    public PerfilServicio(PerfilRepositorio perfiles, StorageServicio storage, Propiedades propiedades) {
+    public PerfilServicio(PerfilRepositorio perfiles, CarreraRepositorio carreras,
+                         StorageServicio storage, Propiedades propiedades) {
         this.perfiles = perfiles;
+        this.carreras = carreras;
         this.storage = storage;
         this.propiedades = propiedades;
     }
@@ -37,7 +43,8 @@ public class PerfilServicio {
     }
 
     /** Lo que no se manda se queda como estaba. El avatar es opcional (null = no cambiarlo). */
-    public Mono<Perfil> editar(UUID yo, String nombre, String usuario, String bio, byte[] avatar) {
+    public Mono<Perfil> editar(UUID yo, String nombre, String usuario, String bio, byte[] avatar,
+                               String carrera, String sede) {
         return ver(yo).flatMap(actual -> {
             String nuevoNombre = nombre != null ? nombre.trim() : actual.nombre();
             String nuevoUsuario = usuario != null ? usuario.trim() : actual.usuario();
@@ -49,11 +56,27 @@ public class PerfilServicio {
                 return Mono.error(new ErrorApi(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "formato_no_soportado",
                         "El avatar debe ser JPEG, PNG o WEBP."));
             }
-            return subirAvatar(yo, avatar, tipo)
-                    .flatMap(urlAvatar -> perfiles.actualizar(yo, nuevoUsuario, nuevoNombre, nuevaBio, urlAvatar))
-                    .onErrorMap(DuplicateKeyException.class, e -> new ErrorApi(HttpStatus.CONFLICT,
-                            "usuario_en_uso", "Ese nombre de usuario ya está ocupado."))
-                    .then(ver(yo));
+            String nuevaCarrera = carrera == null ? actual.carrera() : carrera.trim();
+            String nuevaSede = sede == null ? actual.sede() : sede.trim();
+            if (nuevaSede != null && !SEDES.contains(nuevaSede)) {
+                return Mono.error(new ErrorApi(HttpStatus.UNPROCESSABLE_CONTENT, "sede_no_valida",
+                        "Selecciona una sede válida."));
+            }
+            Mono<Boolean> carreraValida = carrera == null
+                    ? Mono.just(true)
+                    : carreras.existe(nuevaCarrera);
+            return carreraValida.flatMap(valida -> {
+                if (!valida) {
+                    return Mono.error(new ErrorApi(HttpStatus.UNPROCESSABLE_CONTENT, "carrera_no_valida",
+                            "Selecciona una carrera válida."));
+                }
+                return subirAvatar(yo, avatar, tipo)
+                        .flatMap(urlAvatar -> perfiles.actualizar(yo, nuevoUsuario, nuevoNombre, nuevaBio, urlAvatar,
+                                nuevaCarrera, nuevaSede))
+                        .onErrorMap(DuplicateKeyException.class, e -> new ErrorApi(HttpStatus.CONFLICT,
+                                "usuario_en_uso", "Ese nombre de usuario ya está ocupado."))
+                        .then(ver(yo));
+            });
         });
     }
 

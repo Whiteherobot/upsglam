@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
 import '../models/actividad.dart';
+import '../models/carrera.dart';
 import '../models/comentario.dart';
 import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
@@ -63,6 +64,11 @@ class RepositorioApi implements Repositorio {
   Future<List<Filtro>> filtros() async =>
       _lista(await _get('/filtros')).map(Filtro.fromJson).toList();
 
+  // GET /carreras
+  @override
+  Future<List<Carrera>> carreras() async =>
+      _lista(await _get('/carreras')).map(Carrera.fromJson).toList();
+
   // POST /vistas-previas (multipart `imagen`) → [{"filtro": "ups", "imagen_base64": "…"}]
   // Lo define Michael en el servicio GPU; WebFlux solo lo reenvía.
   @override
@@ -117,10 +123,13 @@ class RepositorioApi implements Repositorio {
         return Publicacion.fromJson(r.data!);
       });
 
-  // GET /feed?antes=<fecha ISO>
+  // GET /feed?alcance=todos|sede|carrera&antes=<fecha ISO>
   @override
-  Future<List<Publicacion>> feed({DateTime? antes}) async => _lista(await _get('/feed',
-          query: antes == null ? null : {'antes': antes.toUtc().toIso8601String()}))
+  Future<List<Publicacion>> feed({DateTime? antes, String alcance = 'todos'}) async =>
+      _lista(await _get('/feed', query: {
+        'alcance': alcance,
+        if (antes != null) 'antes': antes.toUtc().toIso8601String(),
+      }))
       .map(Publicacion.fromJson)
       .toList();
 
@@ -208,6 +217,8 @@ class RepositorioApi implements Repositorio {
     required String nombre,
     required String usuario,
     required String bio,
+    String? carrera,
+    String? sede,
     List<int>? avatar,
   }) =>
       _llamar(() async {
@@ -215,6 +226,8 @@ class RepositorioApi implements Repositorio {
           'nombre': nombre,
           'usuario': usuario,
           'bio': bio,
+          if (carrera != null) 'carrera': carrera,
+          if (sede != null) 'sede': sede,
           if (avatar != null) 'avatar': MultipartFile.fromBytes(avatar, filename: 'avatar.jpg'),
         });
         final r = await _dio.patch<Map<String, dynamic>>('/me/perfil', data: form);

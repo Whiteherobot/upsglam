@@ -193,8 +193,14 @@ abstract class AppLocalizations {
   /// No description provided for @registroNota.
   ///
   /// In es, this message translates to:
-  /// **'Entrarás directo a UPSGlam al crear tu cuenta.'**
+  /// **'Al crear tu cuenta, podrás completar tu carrera y sede.'**
   String get registroNota;
+
+  /// No description provided for @correoUpsNoInstitucional.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa tu correo institucional de la UPS'**
+  String get correoUpsNoInstitucional;
 
   /// No description provided for @recuperarTitulo.
   ///
@@ -267,6 +273,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Subir mi primera foto'**
   String get subirPrimeraFoto;
+
+  /// No description provided for @feedTodaUps.
+  ///
+  /// In es, this message translates to:
+  /// **'Toda la UPS'**
+  String get feedTodaUps;
+
+  /// No description provided for @feedMiSede.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi sede'**
+  String get feedMiSede;
+
+  /// No description provided for @feedMiCarrera.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi carrera'**
+  String get feedMiCarrera;
 
   /// No description provided for @meGusta.
   ///
@@ -939,6 +963,72 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Editar perfil'**
   String get editarPerfil;
+
+  /// No description provided for @tuCarreraSede.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu carrera y sede'**
+  String get tuCarreraSede;
+
+  /// No description provided for @eligeCarrera.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige tu carrera'**
+  String get eligeCarrera;
+
+  /// No description provided for @buscarCarrera.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar carrera'**
+  String get buscarCarrera;
+
+  /// No description provided for @sede.
+  ///
+  /// In es, this message translates to:
+  /// **'Sede'**
+  String get sede;
+
+  /// No description provided for @seleccionaSede.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona tu sede'**
+  String get seleccionaSede;
+
+  /// No description provided for @sedeCuenca.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenca'**
+  String get sedeCuenca;
+
+  /// No description provided for @sedeQuito.
+  ///
+  /// In es, this message translates to:
+  /// **'Quito'**
+  String get sedeQuito;
+
+  /// No description provided for @sedeGuayaquil.
+  ///
+  /// In es, this message translates to:
+  /// **'Guayaquil'**
+  String get sedeGuayaquil;
+
+  /// No description provided for @masTarde.
+  ///
+  /// In es, this message translates to:
+  /// **'Más tarde'**
+  String get masTarde;
+
+  /// No description provided for @guardando.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando…'**
+  String get guardando;
+
+  /// No description provided for @editarCarreraSede.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar carrera y sede'**
+  String get editarCarreraSede;
 
   /// No description provided for @sinPublicacionesTitulo.
   ///

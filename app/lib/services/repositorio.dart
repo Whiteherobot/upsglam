@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../models/actividad.dart';
+import '../models/carrera.dart';
 import '../models/comentario.dart';
 import '../models/estado_servidor.dart';
 import '../models/filtro.dart';
@@ -16,6 +17,7 @@ abstract class Repositorio {
   // Servidor y filtros
   Future<EstadoServidor> salud();
   Future<List<Filtro>> filtros();
+  Future<List<Carrera>> carreras();
 
   /// Miniaturas de los 8 filtros para el carrusel (clave → JPEG). Puede venir vacío.
   Future<Map<String, Uint8List>> vistasPrevias(List<int> bytes, String nombreArchivo);
@@ -33,7 +35,7 @@ abstract class Repositorio {
 
   // Publicaciones
   Future<Publicacion> publicar({required String procesamientoId, required String descripcion});
-  Future<List<Publicacion>> feed({DateTime? antes});
+  Future<List<Publicacion>> feed({DateTime? antes, String alcance = 'todos'});
   Future<List<GrupoHistorias>> historias();
   Future<Historia> crearHistoria(String procesamientoId);
   Future<void> marcarVista(String historiaId);
@@ -58,6 +60,8 @@ abstract class Repositorio {
     required String nombre,
     required String usuario,
     required String bio,
+    String? carrera,
+    String? sede,
     List<int>? avatar,
   });
 

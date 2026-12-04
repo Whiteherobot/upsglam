@@ -40,13 +40,24 @@ public class PublicacionRepositorio {
     }
 
     /** Feed cronológico, de lo más nuevo a lo más viejo, sin publicaciones de usuarios que bloqueé. */
-    public Flux<Publicacion> feed(UUID yo, Instant antes) {
+    public Flux<Publicacion> feed(UUID yo, Instant antes, String alcance) {
         return bd.sql(SELECT + """
                         where p.creada < :antes
                           and not exists (select 1 from bloqueos b
                                           where b.bloqueador_id = :yo and b.bloqueado_id = p.usuario_id)
+                          and (
+                            :alcance = 'todos'
+                            or (:alcance = 'sede' and (
+                              not exists (select 1 from perfiles mi where mi.id = :yo and mi.sede is not null)
+                              or exists (select 1 from perfiles mi where mi.id = :yo and mi.sede = u.sede)
+                            ))
+                            or (:alcance = 'carrera' and (
+                              not exists (select 1 from perfiles mi where mi.id = :yo and mi.carrera is not null)
+                              or exists (select 1 from perfiles mi where mi.id = :yo and mi.carrera = u.carrera)
+                            ))
+                          )
                         order by p.creada desc limit\s""" + TAMANO_PAGINA)
-                .bind("yo", yo).bind("antes", antes)
+                .bind("yo", yo).bind("antes", antes).bind("alcance", alcance)
                 .map((fila, meta) -> Publicacion.desde(fila, propiedades))
                 .all();
     }

@@ -6,6 +6,9 @@ class Perfil {
     this.bio = '',
     this.avatarUrl,
     this.publicaciones = 0,
+    this.carrera,
+    this.carreraNombre,
+    this.sede,
     this.bloqueado = false,
   });
 
@@ -15,12 +18,16 @@ class Perfil {
   final String bio;
   final String? avatarUrl;
   final int publicaciones;
+  final String? carrera;
+  final String? carreraNombre;
+  final String? sede;
 
   /// Yo bloqueé a este usuario (no veo sus publicaciones).
   final bool bloqueado;
 
   Perfil copyWith({String? usuario, String? nombre, String? bio, String? avatarUrl,
-          int? publicaciones, bool? bloqueado}) =>
+          int? publicaciones, String? carrera, String? carreraNombre, String? sede,
+          bool? bloqueado}) =>
       Perfil(
         id: id,
         usuario: usuario ?? this.usuario,
@@ -28,6 +35,9 @@ class Perfil {
         bio: bio ?? this.bio,
         avatarUrl: avatarUrl ?? this.avatarUrl,
         publicaciones: publicaciones ?? this.publicaciones,
+        carrera: carrera ?? this.carrera,
+        carreraNombre: carreraNombre ?? this.carreraNombre,
+        sede: sede ?? this.sede,
         bloqueado: bloqueado ?? this.bloqueado,
       );
 
@@ -44,6 +54,9 @@ class Perfil {
         bio: j['bio'] as String? ?? '',
         avatarUrl: j['avatar_url'] as String?,
         publicaciones: (j['publicaciones'] as num?)?.toInt() ?? 0,
+        carrera: j['carrera'] as String?,
+        carreraNombre: j['carrera_nombre'] as String?,
+        sede: j['sede'] as String?,
         bloqueado: j['bloqueado'] as bool? ?? false,
       );
 }

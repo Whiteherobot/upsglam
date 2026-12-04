@@ -13,6 +13,7 @@ import '../../utils/tiempo.dart';
 import '../common/avatar_usuario.dart';
 import '../common/hoja_opciones.dart';
 import '../common/imagen_red.dart';
+import '../common/insignia_ups.dart';
 import '../common/sello_gpu.dart';
 import 'editar_descripcion.dart';
 
@@ -126,6 +127,7 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
                     children: [
                       Text(p.autor.usuario,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      InsigniaUps(perfil: p.autor, compacta: true),
                       Text(AppFiltros.nombre(p.filtro),
                           style:
                               const TextStyle(fontSize: 11, color: AppColores.textoSecundario)),

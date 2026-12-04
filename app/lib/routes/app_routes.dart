@@ -21,6 +21,9 @@ class AppRoutes {
   static const configuracion = '/configuracion'; // 10
   static const bloqueados = '/configuracion/bloqueados';
   static const editarPerfil = '/editar-perfil'; // 11
+  static const carreraSede = '/tu-carrera-sede';
+  static const carreraSedeInicio = '$carreraSede?inicio=1';
+  static const carreraSedeEditar = '$carreraSede?editar=1';
   static const publicacion = '/publicacion/:id'; // 12
   static const procesamiento = '/procesamiento/:id'; // 13
   static const actividad = '/actividad'; // 14
