@@ -24,8 +24,10 @@ class AppRoutes {
   static const publicacion = '/publicacion/:id'; // 12
   static const procesamiento = '/procesamiento/:id'; // 13
   static const actividad = '/actividad'; // 14
+  static const historias = '/historias/:autorIndex';
 
   static String comentariosDe(String id) => '/publicacion/$id/comentarios';
+  static String historiasDe(int autorIndex) => '/historias/$autorIndex';
   static String perfilDe(String id) => '/usuario/$id';
   static String publicacionDe(String id) => '/publicacion/$id';
   static String procesamientoDe(String id) => '/procesamiento/$id';

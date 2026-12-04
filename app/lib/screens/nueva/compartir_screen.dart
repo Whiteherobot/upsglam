@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/app_config.dart';
 import '../../controllers/editor_controller.dart';
+import '../../controllers/historias_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/procesamiento.dart';
@@ -27,6 +28,7 @@ class CompartirScreen extends ConsumerStatefulWidget {
 class _CompartirScreenState extends ConsumerState<CompartirScreen> {
   final _descripcion = TextEditingController();
   bool _publicando = false;
+  bool _esHistoria = false;
 
   @override
   void dispose() {
@@ -37,10 +39,16 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
   Future<void> _publicar(Procesamiento proc) async {
     if (_publicando) return;
     final l = AppLocalizations.of(context);
+    final esHistoria = _esHistoria;
     setState(() => _publicando = true);
     try {
-      await ref.read(accionesProvider).publicar(proc.id, _descripcion.text);
-      if (ref.read(guardarCopiaProvider) && proc.urlResultado != null) {
+      if (esHistoria) {
+        await ref.read(repositorioProvider).crearHistoria(proc.id);
+        ref.invalidate(historiasProvider);
+      } else {
+        await ref.read(accionesProvider).publicar(proc.id, _descripcion.text);
+      }
+      if (!esHistoria && ref.read(guardarCopiaProvider) && proc.urlResultado != null) {
         // Si falla la copia, la publicación igual quedó hecha: solo se avisa.
         await ref
             .read(accionesProvider)
@@ -51,7 +59,7 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
       }
       if (!mounted) return;
       ref.read(editorProvider.notifier).reiniciar();
-      avisar(context, l.publicado);
+      avisar(context, esHistoria ? l.historiaCompartida : l.publicado);
       context.go(AppRoutes.feed);
     } catch (e) {
       if (!mounted) return;
@@ -84,6 +92,29 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
               child: ListView(
                 children: [
                   Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: SegmentedButton<String>(
+                      key: const Key('tipo-compartir'),
+                      segments: [
+                        ButtonSegment(
+                          value: 'publicacion',
+                          label: Text(l.tipoPublicacion),
+                          icon: const Icon(Icons.grid_on_outlined),
+                        ),
+                        ButtonSegment(
+                          value: 'historia',
+                          label: Text(l.tipoHistoria),
+                          icon: const Icon(Icons.circle_outlined),
+                        ),
+                      ],
+                      selected: {_esHistoria ? 'historia' : 'publicacion'},
+                      onSelectionChanged: _publicando
+                          ? null
+                          : (seleccion) =>
+                              setState(() => _esHistoria = seleccion.single == 'historia'),
+                    ),
+                  ),
+                  Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,21 +125,30 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
                           child: SizedBox.square(
                               dimension: 72, child: ImagenRed(proc.urlResultado ?? '')),
                         ),
-                        Expanded(
-                          child: TextField(
-                            controller: _descripcion,
-                            maxLines: 5,
-                            minLines: 3,
-                            maxLength: AppConfig.maxDescripcion,
-                            decoration: InputDecoration(
-                              hintText: l.descripcionHint,
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
+                        if (_esHistoria)
+                          Expanded(
+                            child: Text(
+                              l.tipoHistoria,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: TextField(
+                              controller: _descripcion,
+                              enabled: !_publicando,
+                              maxLines: 5,
+                              minLines: 3,
+                              maxLength: AppConfig.maxDescripcion,
+                              decoration: InputDecoration(
+                                hintText: l.descripcionHint,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -119,12 +159,13 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
                         style: const TextStyle(color: AppColores.textoSecundario)),
                   ),
                   const Divider(height: 1),
-                  SwitchListTile(
-                    title: Text(l.guardarCopia),
-                    value: guardarCopia,
-                    activeThumbColor: AppColores.azul,
-                    onChanged: (v) => ref.read(guardarCopiaProvider.notifier).poner(v),
-                  ),
+                  if (!_esHistoria)
+                    SwitchListTile(
+                      title: Text(l.guardarCopia),
+                      value: guardarCopia,
+                      activeThumbColor: AppColores.azul,
+                      onChanged: (v) => ref.read(guardarCopiaProvider.notifier).poner(v),
+                    ),
                   if (modoDev && proc.metricas != null) ...[
                     const Divider(height: 1),
                     ExpansionTile(
@@ -139,7 +180,8 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
               padding: const EdgeInsets.all(16),
               child: FilledButton(
                 onPressed: _publicando ? null : () => _publicar(proc),
-                child: Text(_publicando ? l.publicando : l.compartir),
+                child: Text(
+                    _publicando ? l.publicando : (_esHistoria ? l.publicarHistoria : l.compartir)),
               ),
             ),
           ],

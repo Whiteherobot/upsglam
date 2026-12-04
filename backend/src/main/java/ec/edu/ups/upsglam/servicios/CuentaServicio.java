@@ -19,7 +19,8 @@ public class CuentaServicio {
 
     /**
      * Borra las fotos del usuario y luego su usuario de Auth. Perfil, procesamientos, publicaciones,
-     * comentarios y likes se borran solos en cascada. Si Storage falla no se toca el usuario: se puede reintentar.
+     * historias, vistas, comentarios y likes se borran solos en cascada. Si Storage falla no se toca
+     * el usuario: se puede reintentar.
      */
     public Mono<Void> eliminar(UUID yo) {
         return Mono.when(

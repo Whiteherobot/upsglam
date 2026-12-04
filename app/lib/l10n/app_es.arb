@@ -164,6 +164,26 @@
   "compartir": "Compartir",
   "publicando": "Publicando…",
   "publicado": "Publicado",
+  "tipoPublicacion": "Publicación",
+  "tipoHistoria": "Tu historia",
+  "publicarHistoria": "Compartir en tu historia",
+  "historiaCompartida": "Añadido a tu historia",
+  "tuHistoria": "Tu historia",
+  "historiasError": "No se pudieron cargar las historias · Reintentar",
+  "historiaCerrar": "Cerrar historia",
+  "historiaSinVistas": "Aún nadie ha visto esta historia",
+  "historiaVistoPor": "{n, plural, =0{Visto por 0} =1{Visto por 1 persona} other{Visto por {n} personas}}",
+  "@historiaVistoPor": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "historiaEliminar": "Eliminar historia",
+  "historiaEliminarTitulo": "¿Eliminar esta historia?",
+  "historiaEliminarTexto": "Ya no estará disponible para tus seguidores.",
+  "historiaEliminada": "Historia eliminada",
   "comentarios": "Comentarios",
   "enVivo": "En vivo",
   "agregarComentario": "Agrega un comentario…",
