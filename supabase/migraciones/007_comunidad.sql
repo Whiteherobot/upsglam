@@ -3,7 +3,7 @@
 create table if not exists dominios_permitidos (
   dominio text primary key
 );
-comment on table dominios_permitidos is 'Confirmar los dominios institucionales con el equipo.';
+comment on table dominios_permitidos is 'Estudiantes: est.ups.edu.ec. Docentes y personal: ups.edu.ec.';
 insert into dominios_permitidos (dominio) values ('est.ups.edu.ec'), ('ups.edu.ec')
 on conflict (dominio) do nothing;
 
@@ -21,29 +21,56 @@ create table if not exists carreras (
   clave text primary key,
   nombre text not null
 );
-comment on table carreras is 'Lista de carreras de grado de la UPS; lista a revisar.';
+comment on table carreras is 'Carreras de grado de la UPS según su oferta académica, más las que aún tienen estudiantes.';
 insert into carreras (clave, nombre) values
-  ('computacion', 'Computación'),
-  ('electronica_automatizacion', 'Electrónica y Automatización'),
-  ('telecomunicaciones', 'Telecomunicaciones'),
-  ('electricidad', 'Electricidad'),
-  ('mecanica', 'Mecánica'),
-  ('mecanica_automotriz', 'Mecánica Automotriz'),
-  ('ingenieria_civil', 'Ingeniería Civil'),
-  ('ingenieria_industrial', 'Ingeniería Industrial'),
-  ('biotecnologia', 'Biotecnología'),
-  ('ingenieria_ambiental', 'Ingeniería Ambiental'),
-  ('biomedicina', 'Biomedicina'),
   ('administracion_empresas', 'Administración de Empresas'),
-  ('contabilidad_auditoria', 'Contabilidad y Auditoría'),
-  ('economia', 'Economía'),
+  ('agropecuaria', 'Agropecuaria'),
+  ('alimentos', 'Alimentos'),
+  ('antropologia', 'Antropología'),
+  ('arquitectura', 'Arquitectura'),
+  ('biomedicina', 'Biomedicina'),
+  ('bioquimica_farmacia', 'Bioquímica y Farmacia'),
+  ('biotecnologia', 'Biotecnología'),
+  ('ciencia_datos', 'Ciencia de Datos'),
+  ('ciencias_politicas', 'Ciencias Políticas'),
+  ('comercio_exterior', 'Comercio Exterior'),
+  ('computacion', 'Computación'),
   ('comunicacion', 'Comunicación'),
-  ('psicologia', 'Psicología'),
+  ('contabilidad_auditoria', 'Contabilidad y Auditoría'),
+  ('derecho', 'Derecho'),
+  ('diseno_multimedia', 'Diseño Multimedia'),
+  ('economia', 'Economía'),
+  ('educacion', 'Educación'),
   ('educacion_basica', 'Educación Básica'),
   ('educacion_inicial', 'Educación Inicial'),
-  ('pedagogia_actividad_fisica', 'Pedagogía de la Actividad Física'),
+  ('educacion_intercultural_bilingue', 'Educación Intercultural Bilingüe'),
+  ('electricidad', 'Electricidad'),
+  ('electronica_automatizacion', 'Electrónica y Automatización'),
+  ('enfermeria', 'Enfermería'),
+  ('finanzas', 'Finanzas'),
+  ('fisioterapia', 'Fisioterapia'),
+  ('gestion_ambiental', 'Gestión Ambiental'),
+  ('gestion_desarrollo_local', 'Gestión del Desarrollo Local'),
+  ('ingenieria_ambiental', 'Ingeniería Ambiental'),
+  ('ingenieria_automotriz', 'Ingeniería Automotriz'),
+  ('ingenieria_civil', 'Ingeniería Civil'),
+  ('ingenieria_produccion', 'Ingeniería de la Producción'),
+  ('redes_ciberseguridad', 'Ingeniería en Redes Inteligentes y Ciberseguridad'),
+  ('ingenieria_industrial', 'Ingeniería Industrial'),
+  ('marketing', 'Marketing e Inteligencia de Mercados'),
+  ('mecanica', 'Mecánica'),
+  ('mecatronica', 'Mecatrónica'),
+  ('medicina_veterinaria', 'Medicina Veterinaria'),
+  ('negocios_digitales', 'Negocios Digitales'),
+  ('odontologia', 'Odontología'),
+  ('pedagogia_actividad_fisica', 'Pedagogía de la Actividad Física y Deporte'),
+  ('psicologia', 'Psicología'),
+  ('psicologia_clinica', 'Psicología Clínica'),
+  ('seguridad_informacion', 'Seguridad de la Información'),
+  ('software', 'Software'),
+  ('telecomunicaciones', 'Telecomunicaciones'),
   ('teologia', 'Teología'),
-  ('gestion_desarrollo_local', 'Gestión del Desarrollo Local')
+  ('trabajo_social', 'Trabajo Social')
 on conflict (clave) do nothing;
 alter table carreras enable row level security;
 drop policy if exists carreras_lectura_publica on carreras;
