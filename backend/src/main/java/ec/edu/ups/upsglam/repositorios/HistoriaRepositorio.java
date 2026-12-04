@@ -23,6 +23,7 @@ public class HistoriaRepositorio {
                        where hv.historia_id = h.id and hv.usuario_id = :yo)) as vista,
                    (select count(*) from historias_vistas hv where hv.historia_id = h.id) as vistas,
                    """ + PerfilRepositorio.COLUMNAS + """
+
             from historias h
             join procesamientos p on p.id = h.procesamiento_id
             left join metricas m on m.procesamiento_id = p.id
@@ -93,6 +94,7 @@ public class HistoriaRepositorio {
 
     public Flux<Perfil> vistasDe(UUID id) {
         return bd.sql("select " + PerfilRepositorio.COLUMNAS + """
+
                         from historias_vistas hv
                         join perfiles u on u.id = hv.usuario_id
                         where hv.historia_id = :id
