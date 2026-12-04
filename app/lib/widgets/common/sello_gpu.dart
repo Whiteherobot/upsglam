@@ -8,25 +8,44 @@ import '../../utils/constants/app_colores.dart';
 import '../../utils/constants/app_filtros.dart';
 
 class SelloGpu extends StatelessWidget {
-  const SelloGpu({super.key, required this.publicacion});
+  const SelloGpu({super.key, required Publicacion publicacion})
+      : publicacion = publicacion,
+        _kernelMs = null,
+        _filtro = null,
+        _procesamientoId = null;
 
-  final Publicacion publicacion;
+  const SelloGpu.historia({
+    super.key,
+    required double? kernelMs,
+    required String filtro,
+    required String procesamientoId,
+  })  : publicacion = null,
+        _kernelMs = kernelMs,
+        _filtro = filtro,
+        _procesamientoId = procesamientoId;
+
+  final Publicacion? publicacion;
+  final double? _kernelMs;
+  final String? _filtro;
+  final String? _procesamientoId;
 
   @override
   Widget build(BuildContext context) {
-    final kernelMs = publicacion.kernelMs;
+    final kernelMs = _kernelMs ?? publicacion?.kernelMs;
     if (kernelMs == null) return const SizedBox.shrink();
 
     final l = AppLocalizations.of(context);
     final kernel = _ms(kernelMs);
-    final gpuTotal = publicacion.gpuTotalMs == null ? '—' : _ms(publicacion.gpuTotalMs!);
+    final gpuTotalMs = publicacion?.gpuTotalMs;
+    final gpuTotal = gpuTotalMs == null ? '—' : _ms(gpuTotalMs);
+    final filtro = _filtro ?? publicacion?.filtro ?? '';
     return Material(
       color: AppColores.azul.withValues(alpha: 0.86),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         key: const Key('sello-gpu'),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _mostrarRecorrido(context, l, kernel, gpuTotal),
+        onTap: () => _mostrarRecorrido(context, l, kernel, gpuTotal, filtro),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Text(
@@ -43,7 +62,7 @@ class SelloGpu extends StatelessWidget {
   }
 
   Future<void> _mostrarRecorrido(
-      BuildContext context, AppLocalizations l, String kernel, String gpuTotal) {
+      BuildContext context, AppLocalizations l, String kernel, String gpuTotal, String filtro) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -71,7 +90,7 @@ class SelloGpu extends StatelessWidget {
               _PasoGpu(numero: '1', texto: l.selloGpuPasoFoto),
               _PasoGpu(
                 numero: '2',
-                texto: l.selloGpuPasoKernel(AppFiltros.nombre(publicacion.filtro)),
+                texto: l.selloGpuPasoKernel(AppFiltros.nombre(filtro)),
               ),
               _PasoGpu(numero: '3', texto: l.selloGpuPasoMetricas(kernel, gpuTotal)),
               _PasoGpu(numero: '4', texto: l.selloGpuPasoTelefono),
@@ -79,8 +98,8 @@ class SelloGpu extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () =>
-                      context.push(AppRoutes.procesamientoDe(publicacion.procesamientoId)),
+                  onPressed: () => context.push(AppRoutes.procesamientoDe(
+                      _procesamientoId ?? publicacion?.procesamientoId ?? '')),
                   child: Text(l.selloGpuDetalleTecnico),
                 ),
               ),

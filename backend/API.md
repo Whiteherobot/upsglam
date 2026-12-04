@@ -18,6 +18,11 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 | `GET /me/historial` | | Mis últimos 100 procesamientos, del más nuevo al más viejo |
 | `POST /publicaciones` | `{procesamiento_id, descripcion}` | **201** Publicación. **409** `ya_publicada` / `no_terminada` |
 | `GET /feed?antes=<fecha>` | | 20 publicaciones, de la más nueva a la más vieja, sin las de usuarios bloqueados. `antes` trae las **anteriores** a esa fecha: para la página siguiente se manda la `creada` de la última recibida |
+| `POST /historias` | `{procesamiento_id}` | **201** Historia propia. El procesamiento debe ser propio y estar completado; **404** si no existe o no es tuyo, **422** `no_terminada` si falló |
+| `GET /historias` | | Historias vigentes agrupadas por autor: primero las propias y luego por la más reciente. Excluye usuarios que bloqueaste y usuarios que te bloquearon |
+| `POST /historias/{id}/vista` | | **204**. Marca la historia como vista; repetirlo no duplica el registro |
+| `DELETE /historias/{id}` | | **204**. Solo el dueño; **403** si pertenece a otra persona |
+| `GET /historias/{id}/vistas` | | Lista de perfiles que la vieron. Solo el dueño; **403** si pertenece a otra persona |
 | `GET /publicaciones/{id}` | | Una publicación. **404** si no existe |
 | `PATCH /publicaciones/{id}` | `{descripcion}` | Publicación editada. **403** si no es tuya |
 | `DELETE /publicaciones/{id}` | | **204**. El procesamiento queda en el historial. **403** si no es tuya |
@@ -33,7 +38,7 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 | `POST /bloqueos/{usuario}` | | **204**. Repetirlo no hace nada. **422** si eres tú. **404** si no existe. Quien bloqueas deja de aparecer en tu feed y tu actividad y ya no puede dar like ni comentar tus publicaciones |
 | `DELETE /bloqueos/{usuario}` | | **204** |
 | `GET /me/bloqueos` | | Lista `[Perfil]` de los usuarios que bloqueé |
-| `DELETE /me` | | **204**. Borra mis fotos de Storage, mi usuario de Auth y, en cascada, perfil, procesamientos, publicaciones, comentarios y likes |
+| `DELETE /me` | | **204**. Borra mis fotos de Storage, mi usuario de Auth y, en cascada, perfil, procesamientos, publicaciones, historias, vistas, comentarios y likes |
 
 ## Objetos
 
@@ -57,6 +62,13 @@ Los nombres de los campos van en `snake_case`. Las fechas son ISO 8601 en UTC.
 // kernel_ms y gpu_total_ms son null si no hay métricas; url_original es una URL firmada
 // que caduca en 1 hora y puede ser null si no hay una ruta original disponible.
 
+// Grupo de historias. La imagen reutiliza la URL pública del resultado del procesamiento.
+{"autor": {Perfil}, "todas_vistas": false, "historias": [
+ {"id": "…", "procesamiento_id": "…", "url_imagen": "…", "filtro": "ups", "kernel_ms": 0.04,
+  "creada": "2026-12-01T19:55:44Z", "expira": "2026-12-02T19:55:44Z", "vista": false, "vistas": 3}
+]}
+// `vista` indica si la sesión actual ya vio esa historia. `vistas` es el contador para el botón del dueño.
+
 // Comentario
 {"id": "…", "publicacion_id": "…", "autor": {Perfil}, "texto": "…", "creado": "…"}
 
@@ -79,12 +91,12 @@ código HTTP y el mismo cuerpo (con `max_lado`, `permitidos`, `Retry-After`, etc
 |---|---|---|
 | 400 | `peticion_invalida` | JSON roto, falta la `imagen` o un id que no es UUID |
 | 401 | `sesion_expirada` | Falta el JWT, venció o es inválido |
-| 403 | `no_permitido` | Editar o borrar la publicación de otra persona |
+| 403 | `no_permitido` | Editar o borrar la publicación o historia de otra persona, o consultar sus vistas |
 | 404 | `no_encontrada` | No existe (o no es tuyo, en procesamientos) |
 | 409 | `ya_publicada` / `no_terminada` / `usuario_en_uso` | Publicar dos veces el mismo procesamiento o uno que falló; nombre de usuario ocupado |
 | 413 | `archivo_muy_grande` / `imagen_muy_grande` | Más de 15 MB, o más de `max_lado` px (viene del GPU) |
 | 415 | `no_es_imagen` / `formato_no_soportado` | Del servicio GPU, o un avatar que no es JPEG, PNG o WEBP |
-| 422 | `datos_invalidos` / `filtro_no_permitido` / `nivel_no_permitido` / `imagen_muy_chica` | Validación aquí o en el GPU |
+| 422 | `datos_invalidos` / `filtro_no_permitido` / `nivel_no_permitido` / `imagen_muy_chica` / `no_terminada` | Validación aquí o en el GPU; historia basada en un procesamiento fallido |
 | 502 | `gpu_fallo` / `almacenamiento_no_disponible` / `auth_no_disponible` | El GPU falló al procesar; Storage no guardó o no borró la foto; Auth no borró la cuenta |
 | 503 | `cola_llena` / `sin_gpu` / `gpu_no_disponible` | GPU ocupado (con `Retry-After`), sin GPU o sin conexión |
 | 504 | `tiempo_agotado` | El GPU pasó de 25 s |

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -404,6 +405,56 @@ class AppLocalizationsEs extends AppLocalizations {
   String get publicado => 'Publicado';
 
   @override
+  String get tipoPublicacion => 'Publicación';
+
+  @override
+  String get tipoHistoria => 'Tu historia';
+
+  @override
+  String get publicarHistoria => 'Compartir en tu historia';
+
+  @override
+  String get historiaCompartida => 'Añadido a tu historia';
+
+  @override
+  String get tuHistoria => 'Tu historia';
+
+  @override
+  String get historiasError =>
+      'No se pudieron cargar las historias · Reintentar';
+
+  @override
+  String get historiaCerrar => 'Cerrar historia';
+
+  @override
+  String get historiaSinVistas => 'Aún nadie ha visto esta historia';
+
+  @override
+  String historiaVistoPor(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Visto por $n personas',
+      one: 'Visto por 1 persona',
+      zero: 'Visto por 0',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historiaEliminar => 'Eliminar historia';
+
+  @override
+  String get historiaEliminarTitulo => '¿Eliminar esta historia?';
+
+  @override
+  String get historiaEliminarTexto =>
+      'Ya no estará disponible para tus seguidores.';
+
+  @override
+  String get historiaEliminada => 'Historia eliminada';
+
+  @override
   String get comentarios => 'Comentarios';
 
   @override
@@ -739,4 +790,31 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get camaraGpuNoDisponible => 'Sin GPU · local';
+
+  @override
+  String selloGpu(String ms) {
+    return '⚡ GPU · $ms ms';
+  }
+
+  @override
+  String get selloGpuTitulo => 'Así se procesó tu foto';
+
+  @override
+  String get selloGpuPasoFoto => 'La foto viaja al servicio GPU';
+
+  @override
+  String selloGpuPasoKernel(String filtro) {
+    return 'Filtro $filtro en bloques de 16×16 (un hilo por píxel)';
+  }
+
+  @override
+  String selloGpuPasoMetricas(String kernel, String gpuTotal) {
+    return 'Kernel: $kernel ms · GPU total: $gpuTotal ms';
+  }
+
+  @override
+  String get selloGpuPasoTelefono => 'Vuelve al teléfono';
+
+  @override
+  String get selloGpuDetalleTecnico => 'Ver detalle técnico';
 }

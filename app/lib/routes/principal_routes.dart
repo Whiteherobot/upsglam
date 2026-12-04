@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../models/historia.dart';
 import '../screens/actividad/actividad_screen.dart';
 import '../screens/camara/camara_screen.dart';
 import '../screens/comentarios/comentarios_screen.dart';
 import '../screens/configuracion/bloqueados_screen.dart';
 import '../screens/configuracion/configuracion_screen.dart';
 import '../screens/feed/feed_screen.dart';
+import '../screens/historias/visor_historias_screen.dart';
 import '../screens/inicio/shell_screen.dart';
 import '../screens/nueva/compartir_screen.dart';
 import '../screens/nueva/filtros_screen.dart';
@@ -68,4 +70,13 @@ final principalRoutes = <RouteBase>[
   GoRoute(path: AppRoutes.bloqueados, builder: (_, _) => const BloqueadosScreen()),
   GoRoute(path: AppRoutes.editarPerfil, builder: (_, _) => const EditarPerfilScreen()),
   GoRoute(path: AppRoutes.actividad, builder: (_, _) => const ActividadScreen()),
+  GoRoute(
+    path: AppRoutes.historias,
+    builder: (_, estado) => VisorHistoriasScreen(
+      grupos: estado.extra is List<GrupoHistorias>
+          ? estado.extra! as List<GrupoHistorias>
+          : const [],
+      autorIndex: int.parse(estado.pathParameters['autorIndex']!),
+    ),
+  ),
 ];

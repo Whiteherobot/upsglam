@@ -30,7 +30,12 @@ void main() {
     await entrar(tester);
 
     expect(find.textContaining('GPU ·'), findsWidgets);
-    await tester.tap(find.byKey(const Key('sello-gpu')).first);
+    final sello = find.byKey(const Key('sello-gpu')).first;
+    await tester.ensureVisible(sello);
+    await tester.pumpAndSettle();
+    await tester.tap(sello);
+    // La foto escucha el doble toque (like): el toque simple se resuelve al vencer esa espera.
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('Así se procesó tu foto'), findsOneWidget);
   });

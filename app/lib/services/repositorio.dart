@@ -4,6 +4,7 @@ import '../models/actividad.dart';
 import '../models/comentario.dart';
 import '../models/estado_servidor.dart';
 import '../models/filtro.dart';
+import '../models/historia.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
 import '../models/publicacion.dart';
@@ -33,6 +34,11 @@ abstract class Repositorio {
   // Publicaciones
   Future<Publicacion> publicar({required String procesamientoId, required String descripcion});
   Future<List<Publicacion>> feed({DateTime? antes});
+  Future<List<GrupoHistorias>> historias();
+  Future<Historia> crearHistoria(String procesamientoId);
+  Future<void> marcarVista(String historiaId);
+  Future<void> borrarHistoria(String historiaId);
+  Future<List<Perfil>> vistasDe(String historiaId);
   Future<Publicacion> publicacion(String id);
   Future<List<Publicacion>> publicacionesDe(String usuarioId);
   Future<void> editarDescripcion(String publicacionId, String descripcion);

@@ -9,6 +9,7 @@ import '../models/comentario.dart';
 import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
 import '../models/filtro.dart';
+import '../models/historia.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
 import '../models/publicacion.dart';
@@ -122,6 +123,34 @@ class RepositorioApi implements Repositorio {
           query: antes == null ? null : {'antes': antes.toUtc().toIso8601String()}))
       .map(Publicacion.fromJson)
       .toList();
+
+  // GET /historias
+  @override
+  Future<List<GrupoHistorias>> historias() async =>
+      _lista(await _get('/historias')).map(GrupoHistorias.fromJson).toList();
+
+  // POST /historias {procesamiento_id}
+  @override
+  Future<Historia> crearHistoria(String procesamientoId) => _llamar(() async {
+        final r = await _dio.post<Map<String, dynamic>>('/historias',
+            data: {'procesamiento_id': procesamientoId});
+        return Historia.fromJson(r.data!);
+      });
+
+  // POST /historias/{id}/vista
+  @override
+  Future<void> marcarVista(String historiaId) =>
+      _llamar(() => _dio.post<void>('/historias/$historiaId/vista'));
+
+  // DELETE /historias/{id}
+  @override
+  Future<void> borrarHistoria(String historiaId) =>
+      _llamar(() => _dio.delete<void>('/historias/$historiaId'));
+
+  // GET /historias/{id}/vistas
+  @override
+  Future<List<Perfil>> vistasDe(String historiaId) async =>
+      _lista(await _get('/historias/$historiaId/vistas')).map(Perfil.fromJson).toList();
 
   // GET /publicaciones/{id} (propuesta)
   @override

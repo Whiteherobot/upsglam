@@ -808,6 +808,84 @@ abstract class AppLocalizations {
   /// **'Publicado'**
   String get publicado;
 
+  /// No description provided for @tipoPublicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicación'**
+  String get tipoPublicacion;
+
+  /// No description provided for @tipoHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu historia'**
+  String get tipoHistoria;
+
+  /// No description provided for @publicarHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir en tu historia'**
+  String get publicarHistoria;
+
+  /// No description provided for @historiaCompartida.
+  ///
+  /// In es, this message translates to:
+  /// **'Añadido a tu historia'**
+  String get historiaCompartida;
+
+  /// No description provided for @tuHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu historia'**
+  String get tuHistoria;
+
+  /// No description provided for @historiasError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las historias · Reintentar'**
+  String get historiasError;
+
+  /// No description provided for @historiaCerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar historia'**
+  String get historiaCerrar;
+
+  /// No description provided for @historiaSinVistas.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún nadie ha visto esta historia'**
+  String get historiaSinVistas;
+
+  /// No description provided for @historiaVistoPor.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{Visto por 0} =1{Visto por 1 persona} other{Visto por {n} personas}}'**
+  String historiaVistoPor(int n);
+
+  /// No description provided for @historiaEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar historia'**
+  String get historiaEliminar;
+
+  /// No description provided for @historiaEliminarTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar esta historia?'**
+  String get historiaEliminarTitulo;
+
+  /// No description provided for @historiaEliminarTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya no estará disponible para tus seguidores.'**
+  String get historiaEliminarTexto;
+
+  /// No description provided for @historiaEliminada.
+  ///
+  /// In es, this message translates to:
+  /// **'Historia eliminada'**
+  String get historiaEliminada;
+
   /// No description provided for @comentarios.
   ///
   /// In es, this message translates to:
@@ -1383,6 +1461,48 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Sin GPU · local'**
   String get camaraGpuNoDisponible;
+
+  /// No description provided for @selloGpu.
+  ///
+  /// In es, this message translates to:
+  /// **'⚡ GPU · {ms} ms'**
+  String selloGpu(String ms);
+
+  /// No description provided for @selloGpuTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Así se procesó tu foto'**
+  String get selloGpuTitulo;
+
+  /// No description provided for @selloGpuPasoFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto viaja al servicio GPU'**
+  String get selloGpuPasoFoto;
+
+  /// No description provided for @selloGpuPasoKernel.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtro {filtro} en bloques de 16×16 (un hilo por píxel)'**
+  String selloGpuPasoKernel(String filtro);
+
+  /// No description provided for @selloGpuPasoMetricas.
+  ///
+  /// In es, this message translates to:
+  /// **'Kernel: {kernel} ms · GPU total: {gpuTotal} ms'**
+  String selloGpuPasoMetricas(String kernel, String gpuTotal);
+
+  /// No description provided for @selloGpuPasoTelefono.
+  ///
+  /// In es, this message translates to:
+  /// **'Vuelve al teléfono'**
+  String get selloGpuPasoTelefono;
+
+  /// No description provided for @selloGpuDetalleTecnico.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver detalle técnico'**
+  String get selloGpuDetalleTecnico;
 }
 
 class _AppLocalizationsDelegate

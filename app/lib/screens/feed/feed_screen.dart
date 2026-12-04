@@ -9,6 +9,7 @@ import '../../routes/app_routes.dart';
 import '../../widgets/common/aviso_datos_falsos.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/logo_upsglam.dart';
+import '../../widgets/historias/fila_historias.dart';
 import '../../widgets/publicacion/tarjeta_publicacion.dart';
 
 class FeedScreen extends ConsumerWidget {
@@ -48,6 +49,7 @@ class FeedScreen extends ConsumerWidget {
         child: Column(
         children: [
           const AvisoDatosFalsos(),
+          const FilaHistorias(),
           Expanded(
             child: feed.when(
               skipLoadingOnRefresh: true,

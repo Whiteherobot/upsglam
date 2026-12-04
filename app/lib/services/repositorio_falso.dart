@@ -9,6 +9,7 @@ import '../models/comentario.dart';
 import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
 import '../models/filtro.dart';
+import '../models/historia.dart';
 import '../models/metricas_gpu.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
@@ -48,6 +49,12 @@ class RepositorioFalso implements Repositorio {
 
   final _historial = <Procesamiento>[];
   final _bloqueados = <String>{};
+  late final Map<String, (Perfil, Historia)> _historias = {
+    'h1': (_michi, _historia('h1', _michi, 'ups', 18, vistas: 2)),
+    'h2': (_michi, _historia('h2', _michi, 'neon', 8, vistas: 1)),
+    'h3': (_jordy, _historia('h3', _jordy, 'acuarela', 35, vista: true, vistas: 3)),
+  };
+  final Map<String, List<Perfil>> _vistasHistorias = {};
   late final List<Comentario> _comentarios = [
     _com('c1', 'p1', _jordy, 'Brutal cómo quedó el duotono', 50),
     _com('c2', 'p1', _yo, '¿Cuánto tardó en la GPU?', 40),
@@ -75,6 +82,22 @@ class RepositorioFalso implements Repositorio {
   var _contador = 0;
 
   static String _foto(String id) => 'https://picsum.photos/seed/upsglam-$id/1080/1080';
+
+  Historia _historia(String id, Perfil autor, String filtro, int minutos,
+          {bool vista = false, int vistas = 0}) {
+    final creada = DateTime.now().subtract(Duration(minutes: minutos));
+    return Historia(
+      id: id,
+      procesamientoId: 'proc-${autor.id}-$id',
+      urlImagen: _foto(id),
+      filtro: filtro,
+      creada: creada,
+      expira: creada.add(const Duration(hours: 24)),
+      kernelMs: 0.2 + Random().nextDouble(),
+      vista: vista,
+      vistas: vistas,
+    );
+  }
 
   Publicacion _pub(String id, Perfil autor, String filtro, String texto, int likes, int coms,
           int horas) =>
@@ -231,6 +254,102 @@ class RepositorioFalso implements Repositorio {
         .where((p) => !_bloqueados.contains(p.autor.id))
         .where((p) => antes == null || p.creada.isBefore(antes))
         .toList();
+  }
+
+  @override
+  Future<List<GrupoHistorias>> historias() async {
+    await _esperar();
+    final porAutor = <String, List<Historia>>{};
+    for (final (autor, historia) in _historias.values) {
+      final autorActual = autor.id == yoId ? _yo : autor;
+      if (!_bloqueados.contains(autorActual.id)) {
+        porAutor.putIfAbsent(autorActual.id, () => []).add(historia);
+      }
+    }
+    porAutor.putIfAbsent(yoId, () => []);
+    for (final historias in porAutor.values) {
+      historias.sort((a, b) => b.creada.compareTo(a.creada));
+    }
+    final perfiles = {yoId: _yo, _michi.id: _michi, _jordy.id: _jordy};
+    final ids = porAutor.keys.toList()
+      ..sort((a, b) {
+        if (a == yoId) return -1;
+        if (b == yoId) return 1;
+        return porAutor[b]!.first.creada.compareTo(porAutor[a]!.first.creada);
+      });
+    return ids.map((id) {
+      final autor = perfiles[id]!;
+      final stories = porAutor[id]!..sort((a, b) => b.creada.compareTo(a.creada));
+      return GrupoHistorias(
+        autor: autor,
+        todasVistas: id == yoId || stories.every((h) => h.vista),
+        historias: List.unmodifiable(stories),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<Historia> crearHistoria(String procesamientoId) async {
+    await _esperar();
+    final procesamientos = _historial.where((p) => p.id == procesamientoId);
+    if (procesamientos.isEmpty) {
+      throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404);
+    }
+    final proc = procesamientos.first;
+    if (proc.estado != EstadoProcesamiento.completada) {
+      throw const ErrorApi(TipoError.noPermitido, codigoHttp: 422);
+    }
+    final id = 'h-nueva-${++_contador}';
+    final historia = Historia(
+      id: id,
+      procesamientoId: proc.id,
+      urlImagen: proc.urlResultado!,
+      filtro: proc.filtro,
+      kernelMs: proc.metricas?.kernelMs,
+      creada: DateTime.now(),
+      expira: DateTime.now().add(const Duration(hours: 24)),
+      vista: true,
+    );
+    _historias[id] = (_yo, historia);
+    return historia;
+  }
+
+  @override
+  Future<void> marcarVista(String historiaId) async {
+    await _esperar();
+    final existente = _historias[historiaId];
+    if (existente == null) {
+      throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404);
+    }
+    final (autor, historia) = existente;
+    _historias[historiaId] = (autor, historia.copyWith(vista: true));
+  }
+
+  @override
+  Future<void> borrarHistoria(String historiaId) async {
+    await _esperar();
+    final existente = _historias[historiaId];
+    if (existente == null) {
+      throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404);
+    }
+    if (existente.$1.id != yoId) {
+      throw const ErrorApi(TipoError.noPermitido, codigoHttp: 403);
+    }
+    _historias.remove(historiaId);
+    _vistasHistorias.remove(historiaId);
+  }
+
+  @override
+  Future<List<Perfil>> vistasDe(String historiaId) async {
+    await _esperar();
+    final existente = _historias[historiaId];
+    if (existente == null) {
+      throw const ErrorApi(TipoError.noEncontrado, codigoHttp: 404);
+    }
+    if (existente.$1.id != yoId) {
+      throw const ErrorApi(TipoError.noPermitido, codigoHttp: 403);
+    }
+    return List.unmodifiable(_vistasHistorias[historiaId] ?? const []);
   }
 
   @override
