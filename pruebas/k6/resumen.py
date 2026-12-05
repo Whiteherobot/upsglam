@@ -94,6 +94,26 @@ def guardar_tablas(carpeta: Path, filas: list[dict]) -> None:
         lineas.append(f"Recuperación después del estrés (2 usuarios, 1 min): {estres['recuperacion_ok_pct']} % "
                       f"de respuestas 200, p95 = {estres['recuperacion_p95_ms']} ms, sin reiniciar el servicio.")
     (carpeta / "tabla.md").write_text("\n".join(lineas) + "\n")
+    guardar_tex(carpeta, filas)
+
+
+def num(v) -> str:
+    """Número con coma decimal para el informe."""
+    return str(v).replace(".", ",")
+
+
+def guardar_tex(carpeta: Path, filas: list[dict]) -> None:
+    """Cuerpo de tabla booktabs para \\input en el informe (sin entorno table)."""
+    lineas = [r"\begin{tabular}{lrrrrrrr}", r"\toprule",
+              r"Nivel & Usuarios & Solicitudes & Procesadas/s & Mediana (ms) & p95 (ms) & Rechazos 503 & Errores \\",
+              r"\midrule"]
+    for f in filas:
+        usuarios = f["usuarios"].replace("→", r"$\to$")
+        lineas.append(f"{f['nivel']} & {usuarios} & {f['solicitudes']} & {num(f['procesadas_por_s'])} & "
+                      f"{num(f['lat_mediana_ms'])} & {num(f['lat_p95_ms'])} & {f['rechazos_503']} & "
+                      f"{num(f['errores_pct'])}\\,\\% \\\\")
+    lineas += [r"\bottomrule", r"\end{tabular}"]
+    (carpeta / "tabla.tex").write_text("\n".join(lineas) + "\n")
 
 
 # Bloque 3 - Gráficas
@@ -143,6 +163,13 @@ def guardar_repeticiones(carpeta: Path, por_rep: list[list[dict]]) -> None:
         lineas.append(f"| {nivel} | {ms(col('procesadas_por_s'))} | {ms(col('lat_mediana_ms'))} | "
                       f"{ms(col('lat_p95_ms'))} | {ms(col('rechazos_503'))} | {ms(col('errores_pct'))} |")
     (carpeta / "repeticiones.md").write_text("\n".join(lineas) + "\n")
+    tex = [r"\begin{tabular}{lrrrrr}", r"\toprule",
+           r"Nivel & Procesadas/s & Mediana (ms) & p95 (ms) & Rechazos 503 & Errores (\%) \\", r"\midrule"]
+    for linea in lineas[4:]:
+        celdas = [c.strip().replace("±", r"$\pm$").replace(".", ",") for c in linea.strip("|").split("|")]
+        tex.append(" & ".join(celdas) + r" \\")
+    tex += [r"\bottomrule", r"\end{tabular}"]
+    (carpeta / "repeticiones.tex").write_text("\n".join(tex) + "\n")
 
 
 def resumir(carpeta: Path) -> list[dict]:

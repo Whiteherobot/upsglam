@@ -64,3 +64,5 @@ done
 
 # Bloque 4 - Tablas y gráficas de cada repetición y la tabla con media ± desviación
 "${PYTHON:-python3}" resumen.py "$RAIZ"   # necesita matplotlib
+# Enlace fijo que usa el informe: resultados/ultima-directo o resultados/ultima-backend
+ln -sfn "$(basename "$RAIZ")" "../../resultados/ultima-$MODO"
