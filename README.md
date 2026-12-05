@@ -117,6 +117,7 @@ docker compose up --build
 ```
 
 Detalles del backend y de Supabase: [backend/README.md](backend/README.md) y [supabase/README.md](supabase/README.md).
+Equipo de despliegue, versiones, variables de entorno y diagrama de la base: [DESPLIEGUE.md](DESPLIEGUE.md).
 
 Sin Docker (CUDA Toolkit y PyCUDA instalados):
 
@@ -138,6 +139,10 @@ Cubren: los filtros con su bloque y grid, equivalencia con NumPy (máximo 1 nive
 diferencia para convolución y tolerancia de 2 para efectos), entradas inválidas, imagen más grande
 que el límite, ID inexistente y una ráfaga de 24 solicitudes de 2000×2000 (solo 200 o 503, y el
 servicio sigue vivo).
+
+Campaña completa, directa y a través de WebFlux con usuarios autenticados, repetida 3 veces: ver
+[pruebas/GUIA_SERVIDOR.md](pruebas/GUIA_SERVIDOR.md). Validación funcional con evidencias:
+[pruebas/VALIDACION.md](pruebas/VALIDACION.md).
 
 Carga con k6 (calentamiento de 20 s fuera de la medición; reporta mediana, p95, procesamientos por
 segundo, rechazos y errores):

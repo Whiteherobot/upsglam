@@ -5,3 +5,5 @@ __pycache__/
 resultados/*
 !resultados/.gitkeep
 .pytest_cache/
+.DS_Store
+pruebas/k6/cuentas.json
