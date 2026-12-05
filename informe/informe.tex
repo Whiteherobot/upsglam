@@ -42,16 +42,17 @@
 % Lo marcado con \pendiente{} se completa antes de la entrega.
 \newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
 % Tablas generadas por pruebas/k6/resumen.py. resultados/ultima-<modo> apunta a la última campaña.
-\newcommand{\tabla}[1]{%
-  \IfFileExists{../resultados/#1}{\input{../resultados/#1}}{%
-  \IfFileExists{images/#1}{\input{images/#1}}{\pendiente{falta #1}}}}
+% En el repo los resultados están en ../resultados/; en Overleaf, en resultados/ dentro del proyecto.
+\IfFileExists{../resultados/.gitkeep}{\def\resdir{../resultados}}{\def\resdir{resultados}}
+\newcommand{\res}[1]{\resdir/#1}
 % Con repeticiones se usa la tabla de media y desviación; si no, la de una sola corrida.
 \newcommand{\tablacarga}[1]{%
-  \IfFileExists{../resultados/#1/repeticiones.tex}{\input{../resultados/#1/repeticiones.tex}}{%
-  \IfFileExists{../resultados/#1/tabla.tex}{\input{../resultados/#1/tabla.tex}}{\pendiente{falta la campaña #1}}}}
+  \IfFileExists{\res{#1/repeticiones.tex}}{\input{\res{#1/repeticiones.tex}}}{%
+  \IfFileExists{\res{#1/tabla.tex}}{\input{\res{#1/tabla.tex}}}{\pendiente{falta la campaña #1}}}}
 \newcommand{\figura}[2]{%
-  \IfFileExists{../resultados/#1}{\includegraphics[width=#2]{../resultados/#1}}{\pendiente{falta #1}}}
+  \IfFileExists{\res{#1}}{\includegraphics[width=#2]{\res{#1}}}{\pendiente{falta #1}}}
 \newcommand{\repo}{\url{https://github.com/Whiteherobot/upsglam}}
+\newcommand{\video}{\url{https://youtu.be/oK7z7ulK4kM}}
 
 \lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, breaklines=true,
         keywordstyle=\bfseries, language=C++, literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1
@@ -85,7 +86,7 @@
 
   \begin{flushleft} \normalsize
     Repositorio: \repo\\
-    Video de demostración: \pendiente{enlace de YouTube}\\
+    Video de demostración: \video\\
     Commit de entrega: \pendiente{commit final}
   \end{flushleft}
 
@@ -109,6 +110,37 @@ lanzados desde Python con PyCUDA \citep{pycuda,cudaguide}.
 (Spring WebFlux), un servicio de procesamiento en GPU (FastAPI + PyCUDA) y una base de datos con
 almacenamiento (Supabase), y validar el sistema con pruebas funcionales y con pruebas automatizadas de
 carga, estrés y recuperación sobre los endpoints que usa la app.
+
+\section{Entregables y acceso}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Dónde está cada entregable.}
+\label{tab:entregables}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Entregable & Acceso \\
+\midrule
+Código fuente & \repo{} (rama \texttt{main}): \texttt{app/} (Flutter), \texttt{backend/} (WebFlux),
+  \texttt{servicio\_gpu/} (FastAPI, PyCUDA y kernels), \texttt{supabase/} (migraciones SQL) y \texttt{pruebas/}.
+  El repositorio es privado: el docente fue agregado como colaborador \pendiente{agregarlo} \\
+Video de demostración & \video{} (dos teléfonos Android: filtros, publicación, historias, likes y comentarios en vivo) \\
+APK & \texttt{app-release.apk}, subida al AVAC. Se compila con
+  \texttt{flutter build apk --release --dart-define-from-file=config/dev.json}; la URL del backend se
+  configura en \texttt{API\_URL} de ese archivo (ver \texttt{app/README.md}) \\
+Despliegue & \texttt{docker-compose.yml}, Dockerfiles, \texttt{.env.example}, \texttt{README.md} y
+  \texttt{DESPLIEGUE.md} (equipo, versiones, variables y pasos) \\
+Base de datos & \texttt{supabase/migraciones/001}--\texttt{008} y diagrama de la Figura~\ref{fig:modelo} \\
+Filtros & \texttt{servicio\_gpu/FILTROS.md} y \texttt{servicio\_gpu/app/kernels/filtros.cu} \\
+Evidencias & \texttt{resultados/} (CSV, JSON, tablas y gráficas de k6, uso de la GPU, logs del servicio),
+  \texttt{pruebas/VALIDACION.md} (pruebas funcionales) y \texttt{pruebas/GUIA\_SERVIDOR.md} (cómo repetir la carga) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Para reproducir el sistema: \texttt{cp .env.example .env}, completar \texttt{backend/.env} con las claves de
+Supabase y ejecutar \texttt{docker compose up --build} en un equipo con GPU NVIDIA y NVIDIA Container Toolkit.
 
 \section{Arquitectura}
 
@@ -290,7 +322,7 @@ RAM & 15 GiB \\
 GPU & NVIDIA GeForce RTX 4060 Laptop, 8 GB, CC 8.9, 24 SM, 256 GB/s pico \\
 Controlador & 620.70.06 (CUDA 13.5 del controlador) \\
 Sistema operativo & Omarchy (Arch Linux), kernel 7.3.3-1-cachyos \\
-Docker y NVIDIA Container Toolkit & \IfFileExists{../resultados/entorno.txt}{ver \texttt{resultados/entorno.txt}}{\pendiente{versiones}} \\
+Docker y NVIDIA Container Toolkit & \IfFileExists{\res{entorno.txt}}{ver \texttt{resultados/entorno.txt}}{\pendiente{versiones}} \\
 \midrule
 Imagen del servicio GPU & \texttt{nvidia/cuda:12.8.1-devel-ubuntu24.04}, Python 3.12, PyCUDA 2026.1, NumPy 2.5.5 \\
 Backend & Java 21 (Temurin), Spring Boot 4.2.0 (WebFlux), Maven 3.10.2 \\
@@ -310,7 +342,7 @@ y \texttt{README.md}. Los dos servicios se comunican por nombre de servicio
 
 La Tabla~\ref{tab:funcional} resume las pruebas (detalle en \texttt{pruebas/VALIDACION.md}). La
 demostración con dos teléfonos Android, A (usuario \texttt{morocho}) y B (\texttt{fernando}), quedó
-grabada en video y la Figura~\ref{fig:evidencias} muestra cuadros de esa grabación.
+grabada en video (\video) y la Figura~\ref{fig:evidencias} muestra cuadros de esa grabación.
 
 \begin{table}[H]
 \centering
@@ -389,7 +421,7 @@ WebFlux}, que es la API que usa la app, con usuarios autenticados.
 \resizebox{\linewidth}{!}{\tablacarga{ultima-directo}}
 \end{table}
 
-\IfFileExists{../resultados/ultima-directo/repeticiones.tex}{}{\pendiente{la tabla es de una sola corrida
+\IfFileExists{\res{ultima-directo/repeticiones.tex}}{}{\pendiente{la tabla es de una sola corrida
 (3 de diciembre); falta la campaña con 3 repeticiones}}
 
 \begin{figure}[H]
