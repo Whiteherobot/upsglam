@@ -35,6 +35,16 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # Filtros en vivo del visor de la cámara (vista previa en la GPU del teléfono).
+  shaders:
+    - shaders/media.frag
+    - shaders/nitidez.frag
+    - shaders/laplaciano.frag
+    - shaders/ups.frag
+    - shaders/acuarela.frag
+    - shaders/pelicula.frag
+    - shaders/glitch.frag
+    - shaders/neon.frag
 
 # Ícono y pantalla de carga (tablero 16). Regenerar con:
 #   dart run flutter_launcher_icons && dart run flutter_native_splash:create

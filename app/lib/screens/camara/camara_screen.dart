@@ -16,6 +16,7 @@ import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_filtros.dart';
 import '../../utils/fotogramas.dart';
+import 'vista_filtrada.dart';
 
 /// Cámara en vivo al estilo de las Historias de Instagram: se abre deslizando el feed
 /// hacia la derecha, los filtros pasan por dentro del aro del disparador y tocar el
@@ -377,11 +378,8 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       );
     }
     if (vista == null) return const ColoredBox(color: Color(0xFF111111));
-    // Parte "teléfono" del híbrido: se tiñe al instante; el resultado real lo da el GPU.
-    final aprox = AppFiltros.aproximacion(filtro);
-    return aprox == null
-        ? vista
-        : ColorFiltered(colorFilter: aprox, child: vista);
+    // Visor en vivo con shaders en la GPU del teléfono; la foto la procesa PyCUDA.
+    return VistaFiltrada(filtro: filtro, child: vista);
   }
 
   Widget _barraSuperior(
