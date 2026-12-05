@@ -1,0 +1,34 @@
+digraph G {
+graph [rankdir=LR, splines=true, nodesep=0.35, ranksep=0.9, fontname="Helvetica"];
+node [shape=plain, fontname="Helvetica", fontsize=11];
+edge [color="#5B6B85", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+perfiles [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>perfiles</b></font></td></tr><tr><td align="left">id uuid PK FK→auth.users</td></tr><tr><td align="left">usuario text UK</td></tr><tr><td align="left">nombre text</td></tr><tr><td align="left">bio text (≤200)</td></tr><tr><td align="left">avatar_url text</td></tr><tr><td align="left">carrera text FK</td></tr><tr><td align="left">sede text</td></tr><tr><td align="left">creado timestamptz</td></tr></table>>];
+carreras [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>carreras</b></font></td></tr><tr><td align="left">clave text PK</td></tr><tr><td align="left">nombre text</td></tr></table>>];
+filtros [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>filtros</b></font></td></tr><tr><td align="left">clave text PK</td></tr><tr><td align="left">nombre text</td></tr><tr><td align="left">descripcion text</td></tr><tr><td align="left">niveles text[]</td></tr></table>>];
+procesamientos [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>procesamientos</b></font></td></tr><tr><td align="left">id uuid PK</td></tr><tr><td align="left">usuario_id uuid FK</td></tr><tr><td align="left">filtro text FK</td></tr><tr><td align="left">nivel text</td></tr><tr><td align="left">estado text</td></tr><tr><td align="left">ancho int</td></tr><tr><td align="left">alto int</td></tr><tr><td align="left">ruta_original text</td></tr><tr><td align="left">ruta_resultado text</td></tr><tr><td align="left">error text</td></tr><tr><td align="left">creado timestamptz</td></tr></table>>];
+metricas [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>metricas</b></font></td></tr><tr><td align="left">procesamiento_id uuid PK FK</td></tr><tr><td align="left">bloque_x, bloque_y int</td></tr><tr><td align="left">grid_x, grid_y int</td></tr><tr><td align="left">hilos_por_bloque int</td></tr><tr><td align="left">hilos_totales int</td></tr><tr><td align="left">pixeles int</td></tr><tr><td align="left">kernel_ms float8</td></tr><tr><td align="left">gpu_total_ms float8</td></tr><tr><td align="left">servicio_ms float8</td></tr></table>>];
+publicaciones [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>publicaciones</b></font></td></tr><tr><td align="left">id uuid PK</td></tr><tr><td align="left">usuario_id uuid FK</td></tr><tr><td align="left">procesamiento_id uuid FK UK</td></tr><tr><td align="left">descripcion text (≤500)</td></tr><tr><td align="left">creada timestamptz</td></tr></table>>];
+comentarios [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>comentarios</b></font></td></tr><tr><td align="left">id uuid PK</td></tr><tr><td align="left">publicacion_id uuid FK</td></tr><tr><td align="left">usuario_id uuid FK</td></tr><tr><td align="left">texto text (1–300)</td></tr><tr><td align="left">creado timestamptz</td></tr></table>>];
+likes [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>likes</b></font></td></tr><tr><td align="left">usuario_id uuid PK FK</td></tr><tr><td align="left">publicacion_id uuid PK FK</td></tr><tr><td align="left">creado timestamptz</td></tr></table>>];
+reportes [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>reportes</b></font></td></tr><tr><td align="left">id uuid PK</td></tr><tr><td align="left">usuario_id uuid FK</td></tr><tr><td align="left">publicacion_id uuid FK ?</td></tr><tr><td align="left">usuario_reportado_id uuid FK ?</td></tr><tr><td align="left">motivo text (1–300)</td></tr><tr><td align="left">creado timestamptz</td></tr></table>>];
+bloqueos [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>bloqueos</b></font></td></tr><tr><td align="left">bloqueador_id uuid PK FK</td></tr><tr><td align="left">bloqueado_id uuid PK FK</td></tr><tr><td align="left">creado timestamptz</td></tr></table>>];
+historias [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>historias</b></font></td></tr><tr><td align="left">id uuid PK</td></tr><tr><td align="left">usuario_id uuid FK</td></tr><tr><td align="left">procesamiento_id uuid FK</td></tr><tr><td align="left">creada timestamptz</td></tr><tr><td align="left">expira timestamptz (+24 h)</td></tr></table>>];
+historias_vistas [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#1F4E8C"><tr><td bgcolor="#1F4E8C"><font color="white"><b>historias_vistas</b></font></td></tr><tr><td align="left">historia_id uuid PK FK</td></tr><tr><td align="left">usuario_id uuid PK FK</td></tr><tr><td align="left">vista timestamptz</td></tr></table>>];
+perfiles -> carreras [label="N:1"];
+procesamientos -> perfiles [label="N:1"];
+procesamientos -> filtros [label="N:1"];
+metricas -> procesamientos [label="1:1"];
+publicaciones -> procesamientos [label="1:1"];
+publicaciones -> perfiles [label="N:1"];
+comentarios -> publicaciones [label="N:1"];
+comentarios -> perfiles [label="N:1"];
+likes -> publicaciones [label="N:1"];
+likes -> perfiles [label="N:1"];
+reportes -> perfiles [label="N:1"];
+reportes -> publicaciones [label="N:1"];
+bloqueos -> perfiles [label="N:2"];
+historias -> perfiles [label="N:1"];
+historias -> procesamientos [label="N:1"];
+historias_vistas -> historias [label="N:1"];
+historias_vistas -> perfiles [label="N:1"];
+}

@@ -1,0 +1,499 @@
+\documentclass[12pt]{article}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage{natbib}
+\usepackage{url}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\graphicspath{{images/}{../resultados/}}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\usepackage{vmargin}
+\setmarginsrb{3 cm}{2.5 cm}{2.5 cm}{2.5 cm}{1 cm}{1.5 cm}{1 cm}{1.5 cm}
+
+\title{UPSGlam: red social de fotos con filtros procesados en GPU con PyCUDA}
+\author{Michael Lata \\ Jordy Romero \\ Andrés Morocho}
+\date{\today}
+
+\makeatletter
+\let\thetitle\@title
+\let\theauthor\@author
+\let\thedate\@date
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{UPSGlam: filtros en GPU con PyCUDA}
+\cfoot{\thepage}
+
+% Lo marcado con \pendiente{} se completa antes de la entrega.
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
+% Tablas generadas por pruebas/k6/resumen.py. resultados/ultima-<modo> apunta a la última campaña.
+\newcommand{\tabla}[1]{%
+  \IfFileExists{../resultados/#1}{\input{../resultados/#1}}{%
+  \IfFileExists{images/#1}{\input{images/#1}}{\pendiente{falta #1}}}}
+% Con repeticiones se usa la tabla de media y desviación; si no, la de una sola corrida.
+\newcommand{\tablacarga}[1]{%
+  \IfFileExists{../resultados/#1/repeticiones.tex}{\input{../resultados/#1/repeticiones.tex}}{%
+  \IfFileExists{../resultados/#1/tabla.tex}{\input{../resultados/#1/tabla.tex}}{\pendiente{falta la campaña #1}}}}
+\newcommand{\figura}[2]{%
+  \IfFileExists{../resultados/#1}{\includegraphics[width=#2]{../resultados/#1}}{\pendiente{falta #1}}}
+\newcommand{\repo}{\url{https://github.com/Whiteherobot/upsglam}}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, breaklines=true,
+        keywordstyle=\bfseries, language=C++, literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1
+        {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+\begin{document}
+
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  PORTADA  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{titlepage}
+    \centering
+    \IfFileExists{images/logo.png}{\includegraphics[width=0.5\linewidth]{logo.png}}{}\\[1.0 cm]
+    \textsc{\LARGE Universidad Politécnica Salesiana}\\[2.0 cm]
+    \textsc{\Large CP}\\[0.5 cm]
+    \textsc{\large Computación Paralela · Proyecto interciclo}\\[0.5 cm]
+    \rule{\linewidth}{0.2 mm} \\[0.4 cm]
+    { \huge \bfseries \thetitle}\\
+    \rule{\linewidth}{0.2 mm} \\[1.5 cm]
+
+ \begin{flushleft} \large
+    \emph{Autores:}\\
+    \theauthor
+ \end{flushleft}
+
+  \begin{flushleft} \large
+    \emph{Profesor:}\\
+    Ing. Gabriel León \\
+  \end{flushleft}
+
+  \begin{flushleft} \normalsize
+    Repositorio: \repo\\
+    Video de demostración: \pendiente{enlace de YouTube}\\
+    Commit de entrega: \pendiente{commit final}
+  \end{flushleft}
+
+  \vfill
+  {\large \thedate}
+\end{titlepage}
+
+\tableofcontents
+\pagebreak
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  TEXTO  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introducción y objetivo}
+
+UPSGlam es una red social de fotos para la comunidad de la Universidad Politécnica Salesiana. Los
+usuarios inician sesión con su correo institucional, toman o eligen una foto, le aplican uno de ocho
+filtros y la publican en un feed con likes y comentarios en tiempo real, o la comparten como historia
+de 24 horas. Los filtros se calculan en la GPU del servidor con kernels propios escritos en CUDA C y
+lanzados desde Python con PyCUDA \citep{pycuda,cudaguide}.
+
+\textbf{Objetivo.} Construir e integrar una aplicación móvil (Flutter), un backend reactivo
+(Spring WebFlux), un servicio de procesamiento en GPU (FastAPI + PyCUDA) y una base de datos con
+almacenamiento (Supabase), y validar el sistema con pruebas funcionales y con pruebas automatizadas de
+carga, estrés y recuperación sobre los endpoints que usa la app.
+
+\section{Arquitectura}
+
+La Figura~\ref{fig:arquitectura} muestra los componentes. La app nunca llama al servicio GPU: todas
+las solicitudes pasan por el backend, que verifica el token de Supabase Auth, coordina el
+procesamiento y guarda los resultados.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  caja/.style={draw=blue!60!black, fill=blue!8, rounded corners, align=center, minimum height=1.2cm, text width=2.6cm, font=\small},
+  flecha/.style={-{Latex[length=2mm]}, thick}]
+  \node[caja] (app) {App Flutter\\(APK Android)};
+  \node[caja, right=0.9cm of app] (be) {Backend\\Spring WebFlux};
+  \node[caja, right=0.9cm of be] (gpu) {Servicio GPU\\FastAPI + PyCUDA};
+  \node[caja, below=1.1cm of be] (sb) {Supabase\\Auth · Postgres · Storage · Realtime};
+  \node[caja, right=0.9cm of gpu, text width=1.8cm] (rtx) {RTX 4060};
+  \draw[flecha] (app) -- node[above, font=\scriptsize]{HTTPS} (be);
+  \draw[flecha] (be) -- node[above, font=\scriptsize]{HTTP} (gpu);
+  \draw[flecha] (gpu) -- (rtx);
+  \draw[flecha] (be) -- node[right, font=\scriptsize]{R2DBC / REST} (sb);
+  \draw[flecha] (app) |- node[pos=0.25, left, font=\scriptsize]{login, Realtime} (sb);
+\end{tikzpicture}
+\caption{Componentes de UPSGlam. El backend y el servicio GPU corren con \texttt{docker compose} en la
+laptop con GPU; la app los alcanza por un túnel HTTPS.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Flujo de una solicitud}
+
+\begin{enumerate}
+  \item La app envía \texttt{POST /api/procesamientos} (multipart: imagen, filtro y nivel) con el JWT
+        de Supabase.
+  \item WebFlux verifica el token, lee la foto en memoria (máximo 15~MB) y llama al servicio GPU con
+        \texttt{POST /api/v1/solicitudes?esperar=true}, sin bloquear hilos (WebClient, \citealp{webflux}).
+  \item El servicio GPU valida la imagen, la encola y su único hilo trabajador la procesa: copia a la
+        GPU, lanza los kernels, copia de vuelta y codifica el JPEG. Devuelve las métricas de la GPU.
+  \item El backend sube original y resultado a Storage en paralelo y guarda el procesamiento y sus
+        métricas en una sola transacción. Responde con el resultado y su URL.
+  \item La publicación, el feed, los likes y los comentarios usan el mismo backend; los comentarios
+        y likes llegan a las otras sesiones con Supabase Realtime \citep{supabase}.
+\end{enumerate}
+
+\subsection{Concurrencia y gestión de recursos}
+
+El contexto CUDA pertenece al hilo que lo crea, así que el servicio GPU tiene \textbf{un solo hilo
+trabajador} dueño del contexto y una \textbf{cola FIFO acotada} (\texttt{COLA\_MAX}~=~8). Si la cola
+está llena, la solicitud se rechaza al instante con 503 y \texttt{Retry-After}, en vez de acumular
+esperas sin límite. Sin GPU, el servicio responde 503 con un diagnóstico y nunca procesa en CPU. La
+memoria de la GPU se libera en un bloque \texttt{finally} aunque un kernel falle.
+
+\textbf{Cámara con filtros en vivo.} El visor de la cámara muestra los ocho filtros a pantalla completa
+con shaders en la GPU del teléfono, porque enviar cada cuadro al servidor tardaría entre 200 y 500~ms.
+Es solo una vista previa: la foto que se guarda, se mide y se publica la procesa siempre PyCUDA.
+
+\section{Modelo relacional}
+
+La Figura~\ref{fig:modelo} sale de las migraciones \texttt{supabase/migraciones/001} a \texttt{008}.
+Todas las tablas tienen RLS y, desde la migración 008, la API REST de Supabase queda en solo lectura:
+toda escritura pasa por el backend, que comprueba el dueño de cada recurso.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{modelo_relacional.png}
+\caption{Modelo relacional de UPSGlam (fuente: \texttt{informe/images/modelo\_relacional.dot}).}
+\label{fig:modelo}
+\end{figure}
+
+Restricciones relevantes: una publicación apunta a un único procesamiento (\texttt{unique}), así que la
+imagen publicada es siempre la procesada por PyCUDA; las métricas cuelgan 1 a 1 del procesamiento;
+un reporte apunta a una publicación o a un perfil, nunca a los dos
+(\texttt{check num\_nonnulls(...) = 1}); y borrar un perfil borra en cascada todo lo suyo. El bucket
+\texttt{originales} es privado; \texttt{resultados} y \texttt{avatares} son de lectura pública.
+
+\section{Filtros y efecto UPS}
+
+Se implementaron ocho filtros propios (Tabla~\ref{tab:filtros}). El nivel (bajo, medio, alto) solo
+cambia el parámetro, no el filtro. El detalle de cada fórmula está en
+\texttt{servicio\_gpu/FILTROS.md} y los kernels en \texttt{servicio\_gpu/app/kernels/filtros.cu}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Filtros implementados. \emph{Convolución}: suma ponderada de vecinos con una máscara;
+\emph{composición}: fórmula por píxel que mezcla la foto con algo calculado.}
+\label{tab:filtros}
+\begin{tabularx}{\linewidth}{lXcl}
+\toprule
+Filtro (app) & Tipo y kernels & Lanz. & Bajo / medio / alto \\
+\midrule
+Suave & Convolución $k\times k$ (\texttt{convolucion\_rgb}) & 1 & $k$ = 3 / 7 / 15 \\
+Nítido & Convolución $3\times3$, centro $1+4a$ (\texttt{convolucion\_rgb}) & 1 & $a$ = 0,5 / 1 / 2 \\
+Contornos & Laplaciano $3\times3$ de la luminancia (\texttt{laplaciano\_gris}) & 1 & ganancia 1 / 2 / 4 \\
+Graduación UPS & Composición: tono azul y dorado + confeti, birretes y bokeh (\texttt{graduacion\_ups}) & 1 & densidad 0,6 / 1 / 1,5 \\
+Acuarela & Bilateral en memoria compartida iterado + composición & $n+1$ & $n$ = 2 / 3 / 5 \\
+Película & Luces, gaussiana separable (H y V) y composición & 4 & intensidad 0,5 / 0,8 / 1 \\
+Glitch VHS & Composición con muestreo desplazado (\texttt{glitch\_vhs}) & 1 & intensidad 0,5 / 1 / 1,6 \\
+Neón & Sobel, gaussiana separable y composición & 4 & ganancia 1,5 / 2,5 / 4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Efecto UPS.} Primero se calcula un tono base
+$0{,}8\,p + 0{,}2\,(\text{azul}\,(1-t) + \text{dorado}\,t)$, con $t$ la luminancia normalizada y los
+colores institucionales (Pantone 281 y 130). Encima se dibujan tres capas de figuras (confeti, birretes
+y bokeh) con funciones de distancia y se mezclan con $\text{res}\,(1-\alpha) + \text{color}\,\alpha$.
+La imagen se divide en celdas y un \emph{hash} determinista decide qué celdas tienen figura; cada hilo
+revisa su celda y las ocho vecinas para que una figura no se corte en el borde. Sobre una imagen negra
+de $512\times512$, el 93~\% de los píxeles queda con el tono base exacto y el resto lo ocupan figuras
+(simulación en NumPy del mismo kernel; la prueba en la GPU está en \texttt{test\_valores\_conocidos.py}).
+
+\section{Paralelización en la GPU}
+
+\subsection{Reparto del trabajo}
+
+Un hilo calcula un píxel de salida y sus tres canales \citep{sanders2010}. Los bloques son de
+$16\times16 = 256$ hilos (8 warps completos) y el grid 2D tiene
+$\lceil \text{ancho}/16\rceil \times \lceil \text{alto}/16\rceil$ bloques. El índice global es
+$x = \text{blockIdx.x}\cdot16 + \text{threadIdx.x}$ (igual en $y$) y el píxel está en
+$3\,(y\cdot\text{ancho} + x)$. Los hilos que caen fuera de la imagen salen con
+\texttt{if (x >= ancho || y >= alto) return;} sin leer ni escribir. Los vecinos fuera de la imagen
+toman el píxel más cercano (\emph{clamp}). La Tabla~\ref{tab:sobrantes} muestra cuántos hilos sobran.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Grid e hilos sobrantes para algunos tamaños.}
+\label{tab:sobrantes}
+\begin{tabular}{lrrrr}
+\toprule
+Imagen & Grid & Hilos lanzados & Píxeles & Sobrantes \\
+\midrule
+$17\times17$ (prueba) & $2\times2$ & 1\,024 & 289 & 735 (72~\%) \\
+$1400\times741$ (foto de la campaña) & $88\times47$ & 1\,058\,816 & 1\,037\,400 & 21\,416 (2,0~\%) \\
+$1080\times1080$ & $68\times68$ & 1\,183\,744 & 1\,166\,400 & 17\,344 (1,5~\%) \\
+$4032\times3024$ (foto de celular) & $252\times189$ & 12\,192\,768 & 12\,192\,768 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tipos, memoria y transferencias}
+
+\begin{itemize}
+  \item \textbf{Tipos:} entrada y salida \texttt{uint8} RGB intercalado; todo el cálculo en
+        \texttt{float32}; al final \texttt{a\_byte()} recorta a $[0,255]$ y redondea.
+  \item \textbf{Memoria constante:} las máscaras de convolución (hasta $15\times15$) y los pesos
+        gaussianos. Todos los hilos de un warp leen el mismo coeficiente a la vez (\emph{broadcast}).
+  \item \textbf{Memoria compartida:} en Acuarela, cada bloque copia su tile de $16\times16$ más un halo
+        de 4 píxeles ($24\times24\times3$ = 1\,728 bytes); los 256 hilos cargan los 576 píxeles en tres
+        vueltas y esperan en \texttt{\_\_syncthreads()}. Los hilos sobrantes ayudan a cargar antes de salir.
+  \item \textbf{Convolución separable:} Película y Neón usan una gaussiana horizontal y otra vertical:
+        $2(2r+1)$ lecturas por píxel en vez de $(2r+1)^2$; con $r = 24$, 98 en vez de 2\,401.
+  \item \textbf{Transferencias:} una copia de ida (la imagen, más la máscara o los pesos) y una de vuelta
+        (la imagen final) por solicitud. Los resultados intermedios de los pipelines se quedan en la GPU.
+\end{itemize}
+
+\subsection{Medición en la GPU}
+
+Cada solicitud se mide con cuatro eventos CUDA: \texttt{h2d\_ms}, \texttt{kernel\_ms} (todos los
+lanzamientos), \texttt{d2h\_ms} y \texttt{gpu\_total\_ms}, sincronizando con el último evento antes de
+leerlos. Junto con el bloque, el grid, los hilos lanzados y los píxeles, se guardan en la tabla
+\texttt{metricas} y la app los muestra en cada foto (etiqueta ``GPU''). Si falla antes del kernel, la app
+muestra ``no disponible''.
+
+\section{Entorno de ejecución}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Equipo de despliegue y medición (laptop de Michael, ficha de la práctica 02 y
+\texttt{GET /api/salud}).}
+\label{tab:equipo}
+\begin{tabular}{ll}
+\toprule
+Componente & Valor \\
+\midrule
+CPU & Intel Core i7-13650HX, 14 núcleos físicos, 20 hilos \\
+RAM & 15 GiB \\
+GPU & NVIDIA GeForce RTX 4060 Laptop, 8 GB, CC 8.9, 24 SM, 256 GB/s pico \\
+Controlador & 620.70.06 (CUDA 13.5 del controlador) \\
+Sistema operativo & Omarchy (Arch Linux), kernel 7.3.3-1-cachyos \\
+Docker y NVIDIA Container Toolkit & \IfFileExists{../resultados/entorno.txt}{ver \texttt{resultados/entorno.txt}}{\pendiente{versiones}} \\
+\midrule
+Imagen del servicio GPU & \texttt{nvidia/cuda:12.8.1-devel-ubuntu24.04}, Python 3.12, PyCUDA 2026.1, NumPy 2.5.5 \\
+Backend & Java 21 (Temurin), Spring Boot 4.2.0 (WebFlux), Maven 3.10.2 \\
+App & Flutter 3.44.9, Riverpod 2, GoRouter 18 \\
+Base de datos & Supabase (Postgres administrado, plan Free, \texttt{us-east-2}) \\
+Generador de carga & k6, en la misma laptop, contra \texttt{localhost} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El despliegue, las variables de entorno y los pasos para reproducirlo están en \texttt{DESPLIEGUE.md}
+y \texttt{README.md}. Los dos servicios se comunican por nombre de servicio
+(\texttt{http://servicio-gpu:8000}) y el compose reserva la GPU con
+\texttt{deploy.resources.reservations.devices}.
+
+\section{Validación funcional}
+
+La Tabla~\ref{tab:funcional} resume las pruebas (detalle en \texttt{pruebas/VALIDACION.md}). La
+demostración con dos teléfonos Android, A (usuario \texttt{morocho}) y B (\texttt{fernando}), quedó
+grabada en video y la Figura~\ref{fig:evidencias} muestra cuadros de esa grabación.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Pruebas funcionales. Sí: pasó con evidencia; P: pendiente.}
+\label{tab:funcional}
+\begin{tabularx}{\linewidth}{lXXc}
+\toprule
+\# & Prueba & Resultado obtenido & Estado \\
+\midrule
+V01 & Filtros con valores calculados a mano y equivalencia con NumPy & \pendiente{salida de pytest en la GPU} & P \\
+V02 & Graduación UPS: región y mezcla & La historia de A con Graduación UPS se ve en B con su tiempo de GPU & Sí \\
+V03 & Uso real de la GPU por solicitud & \pendiente{log del servicio con el id} & P \\
+V04 & Flujo completo desde la APK & A y B inician sesión, toman la foto, la procesan, la publican y la ven en el feed (video) & Sí \\
+V05 & Aislamiento entre dos usuarios a la vez & \pendiente{prueba simultánea y campaña k6} & P \\
+V10 & Permisos sobre publicaciones ajenas & \pendiente{captura} & P \\
+V11 & Likes y comentarios en tiempo real & Los comentarios de A aparecen en B y viceversa sin recargar; el like de A se ve en B (video) & Sí \\
+V12 & Historial con métricas & \pendiente{captura} & P \\
+V07, V13 & Entrada inválida y recuperación & \pendiente{captura} & P \\
+V14 & Recuperación tras el estrés & 100~\% de respuestas 200 en la fase de recuperación (directo) & Sí \\
+V15 & Acceso desde otro dispositivo & Los dos teléfonos usan el servidor por el túnel HTTPS (video) & Sí \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{evid_camara.jpg}
+\caption{Cámara con Neón en vivo (A) y publicación (B).}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{evid_gpu.jpg}
+\caption{``Aplicando filtro en la GPU'' (A) y feed de B.}\end{subfigure}\\[0.3cm]
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{evid_comentarios.jpg}
+\caption{Los mismos comentarios en A y en B, en vivo.}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{evid_historia.jpg}
+\caption{A ve la historia nueva de B (anillo dorado).}\end{subfigure}
+\caption{Cuadros del video de demostración con los dos teléfonos (izquierda A, derecha B).}
+\label{fig:evidencias}
+\end{figure}
+
+\section{Pruebas de carga, estrés y recuperación}
+
+\subsection{Metodología}
+
+Se usó k6 \citep{k6} con el script \texttt{pruebas/k6/carga.js} y la campaña
+\texttt{pruebas/k6/campana.sh}, en dos modos: \textbf{directo} al servicio GPU y \textbf{a través de
+WebFlux}, que es la API que usa la app, con usuarios autenticados.
+
+\begin{itemize}
+  \item \textbf{Escenario fijo:} filtro Suave en nivel medio (máscara $7\times7$). En modo directo, foto
+        de $1400\times741$; por WebFlux, la misma foto reducida a $320\times169$, porque cada
+        procesamiento sube original y resultado a Storage (plan Free de 1~GB).
+  \item \textbf{Niveles:} bajo (2 usuarios, 1~min), medio (8, 1~min), alto (16, 1~min) y estrés
+        (sube a 16 en 30~s, a 48 en 1~min y baja en 15~s), seguido de 1~min de recuperación con 2 usuarios.
+  \item \textbf{Calentamiento:} 20~s con 1 usuario al inicio de cada nivel, fuera de la medición.
+  \item \textbf{Repeticiones:} la campaña completa se repite 3 veces y se reporta media $\pm$ desviación.
+  \item \textbf{Qué se mide:} en modo directo, desde el envío hasta recibir la respuesta completada
+        (\texttt{?esperar=true}). Por WebFlux, el \textbf{procesamiento completo}: el POST más la descarga
+        del resultado desde Storage; el tiempo HTTP del POST se reporta aparte.
+  \item \textbf{Conteo:} las latencias y los procesamientos por segundo son solo de respuestas 200. Los 503
+        de cola llena se cuentan como rechazos (política de carga), y cualquier otro código como error.
+  \item \textbf{Verificación automática (WebFlux):} cada respuesta debe estar completada con el filtro
+        pedido, guardada en la carpeta del usuario que la pidió (\texttt{resultados/<usuario>/<id>}), con
+        un JPEG válido igual al de una referencia procesada en el \emph{setup}; y cada 5 iteraciones otra
+        cuenta debe recibir 404 al consultar ese procesamiento.
+  \item \textbf{Condiciones:} k6 en la misma laptop contra \texttt{localhost}, para no medir internet;
+        nadie usa la app durante la campaña; se guarda el uso de la GPU cada segundo.
+\end{itemize}
+
+\subsection{Resultados directos al servicio GPU}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Campaña directa al servicio GPU (\texttt{resultados/ultima-directo}).}
+\label{tab:directo}
+\resizebox{\linewidth}{!}{\tablacarga{ultima-directo}}
+\end{table}
+
+\IfFileExists{../resultados/ultima-directo/repeticiones.tex}{}{\pendiente{la tabla es de una sola corrida
+(3 de diciembre); falta la campaña con 3 repeticiones}}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}\figura{ultima-directo/latencia.png}{\linewidth}\caption{Latencia.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\figura{ultima-directo/rendimiento.png}{\linewidth}\caption{Rendimiento y rechazos.}\end{subfigure}
+\caption{Campaña directa: latencia, procesamientos por segundo y rechazos por nivel.}
+\label{fig:directo}
+\end{figure}
+
+\subsection{Resultados a través de WebFlux}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Campaña a través de WebFlux con usuarios autenticados (\texttt{resultados/ultima-backend}).}
+\label{tab:backend}
+\resizebox{\linewidth}{!}{\tablacarga{ultima-backend}}
+\end{table}
+
+\pendiente{verificación solicitud--usuario--resultado, JPEG válido, igual a la referencia y aislamiento,
+desde \texttt{resultados/ultima-backend/rep*/tabla.md}}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}\figura{ultima-backend/rep1/latencia.png}{\linewidth}\caption{Latencia.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\figura{ultima-backend/rep1/rendimiento.png}{\linewidth}\caption{Rendimiento y rechazos.}\end{subfigure}
+\caption{Campaña por WebFlux (primera repetición).}
+\label{fig:backend}
+\end{figure}
+
+\section{Análisis}
+
+\textbf{1. ¿Cómo cambian la latencia, el p95, los éxitos por segundo y los errores con la carga?}
+En la campaña directa (Tabla~\ref{tab:directo}), al pasar de 2 a 8 usuarios los procesamientos por
+segundo suben de 83,6 a 135,8 y la mediana de 11,6 a 28,0~ms. Con 16 usuarios el rendimiento ya no sube
+(126,2/s), el p95 llega a 113~ms y aparecen 1\,375 rechazos 503. En estrés baja a 79,9/s con p95 de
+284,3~ms y 14\,697 rechazos. No hubo errores distintos de 503 en ningún nivel.
+\pendiente{comparar con la campaña por WebFlux}
+
+\textbf{2. ¿Qué límite se vio y qué lo explica?} El rendimiento se satura entre 8 y 16 usuarios, que es
+justo la capacidad de la cola (\texttt{COLA\_MAX} = 8): con más usuarios que lugares en la cola, el
+servicio rechaza con 503 en vez de dejar crecer la espera. \emph{Hipótesis:} el límite es el único hilo
+trabajador (decodificar, copiar, ejecutar y codificar en serie) y no el cálculo en la GPU, porque la
+mediana del kernel se mantiene en 0,24--0,28~ms en todos los niveles mientras el tiempo en el servicio
+crece. \pendiente{confirmar con \texttt{gpu\_uso.csv}: si la GPU está lejos del 100~\%, la hipótesis se sostiene}
+
+\textbf{3. ¿Cómo se relaciona el tiempo de GPU con el tiempo completo y con la cola?} El tiempo en el
+servicio (desde que la solicitud entra a la cola hasta que el JPEG está listo) tiene medianas de 4,27,
+11,56, 37,2 y 79,87~ms en los cuatro niveles, frente a un kernel de 0,24--0,28~ms. El kernel es menos del
+6~\% del tiempo en el servicio incluso sin carga; lo que crece con la carga es la espera en la cola.
+\pendiente{por WebFlux, separar procesamiento, subida a Storage y descarga}
+
+\textbf{4. ¿Se recupera al bajar la carga y mantiene la correspondencia usuario--resultado?} En modo
+directo, tras el estrés, el 100~\% de las respuestas fue 200 con p95 de 18,5~ms, sin reiniciar el
+servicio. \pendiente{correspondencia y aislamiento de la campaña por WebFlux}
+
+\textbf{5. Mejora propuesta y limitaciones.} Superponer etapas del hilo trabajador: decodificar y
+codificar el JPEG en otros hilos y usar \emph{streams} CUDA con memoria fijada para solapar
+transferencias y kernels, sin cambiar la política de cola acotada.
+
+\section{Limitaciones}
+
+\begin{itemize}
+  \item El generador de carga corre en la misma laptop que el servidor y comparte su CPU.
+  \item Supabase está en la nube (plan Free, \texttt{us-east-2}): la subida y la descarga por WebFlux
+        incluyen la latencia de internet y los límites del plan, no solo los del sistema.
+  \item La campaña por WebFlux usa una foto más chica que la directa para no llenar el Storage, así
+        que sus tiempos no se comparan uno a uno con la campaña directa.
+  \item La app se accede por un túnel temporal: la URL cambia cada vez que se levanta el servidor.
+\end{itemize}
+
+\section{Conclusiones}
+
+\begin{itemize}
+  \item Los ocho filtros, incluido el efecto UPS, corren en kernels propios con un hilo por píxel, bloques
+        de 256 hilos y grid ajustado a la imagen; los hilos sobrantes se descartan sin escribir.
+  \item El tiempo de kernel es una fracción mínima del tiempo de servicio: el sistema está limitado por
+        la organización alrededor de la GPU (cola y un solo hilo trabajador), no por el cálculo.
+  \item La cola acotada mantiene el servicio estable bajo estrés: rechaza con 503 en vez de colapsar y se
+        recupera sola al bajar la carga.
+  \item La aplicación integra la APK, WebFlux, PyCUDA y Supabase: dos usuarios en teléfonos distintos
+        publican, comentan y comparten historias que el otro ve en tiempo real.
+  \item \pendiente{conclusión de la campaña por WebFlux}
+\end{itemize}
+
+\section{Contribución de cada integrante}
+
+\begin{itemize}
+  \item \textbf{Michael Lata:} servicio GPU (kernels CUDA, PyCUDA, cola y métricas), pruebas pytest,
+        script k6 y campañas de carga, \texttt{docker-compose} y despliegue en su laptop con GPU.
+  \item \textbf{Jordy Romero:} backend Spring WebFlux (rutas, verificación de JWT, R2DBC, Storage),
+        modelo relacional y migraciones de Supabase con RLS.
+  \item \textbf{Andrés Morocho:} app Flutter y APK (autenticación, feed, publicaciones, historias, likes
+        y comentarios en tiempo real, cámara con filtros en vivo), documentación de despliegue y de los
+        filtros, verificación automática de la campaña por WebFlux y validación funcional con dos teléfonos.
+\end{itemize}
+\pendiente{cada integrante revisa su descripción}
+
+\section{Uso de IA y limitaciones}
+
+\pendiente{el equipo declara aquí cómo usó herramientas de IA, si la guía lo pide}
+
+\bibliographystyle{plainnat}
+\bibliography{biblist}
+
+\end{document}
