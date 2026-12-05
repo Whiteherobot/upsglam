@@ -38,6 +38,9 @@ otro filtro.
 | `glitch` | Glitch VHS | `glitch_vhs` | Cinta VHS dañada: canales RGB corridos, franjas desplazadas, bloques corruptos, estática, color corrido y scanlines | intensidad = 0.5 / 1 / 1.6 |
 | `neon` | Neón | `neon` | Bordes Sobel coloreados por dirección y brillo difuso | ganancia = 1.5 / 2.5 / 4.0 |
 
+Detalle por filtro (convolución o composición, resultado esperado, grid, hilos sobrantes, tipos y
+transferencias): [servicio_gpu/FILTROS.md](servicio_gpu/FILTROS.md).
+
 Las máscaras de `convolucion_rgb` van a **memoria constante** (`__constant__ float c_mascara[15*15]`):
 todos los hilos de un warp leen el mismo coeficiente a la vez. Kernels en
 [`servicio_gpu/app/kernels/filtros.cu`](servicio_gpu/app/kernels/filtros.cu).

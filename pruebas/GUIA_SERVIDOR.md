@@ -35,6 +35,15 @@ scripts/info_entorno.sh > resultados/entorno.txt
 
 Con esto se completa la fila de Docker y NVIDIA Container Toolkit en `DESPLIEGUE.md`.
 
+## 1b. Pruebas de los filtros (2 min)
+
+```bash
+.venv/bin/pytest -q pruebas 2>&1 | tee resultados/pytest.txt
+```
+
+Incluye `test_valores_conocidos.py`: valores calculados a mano para Suave, Nítido, Contornos, Neón y UPS, con una
+imagen de 17×17 que deja hilos sobrantes. Si alguna falla, mandar `resultados/pytest.txt`.
+
 ## 2. Prueba corta por WebFlux antes de la campaña (2 min)
 
 ```bash
@@ -88,7 +97,7 @@ docker compose logs --no-color backend      > resultados/logs_backend.txt
 
 ```bash
 git checkout -b pruebas/campanas
-git add -f resultados/entorno.txt resultados/*-directo resultados/*-backend resultados/logs_*.txt
+git add -f resultados/entorno.txt resultados/pytest.txt resultados/*-directo resultados/*-backend resultados/logs_*.txt
 git commit -m "test: campañas k6 directa y por WebFlux con 3 repeticiones"
 git push -u origin pruebas/campanas
 ```
