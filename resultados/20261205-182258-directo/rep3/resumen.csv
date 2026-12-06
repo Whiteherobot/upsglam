@@ -1,0 +1,5 @@
+nivel,usuarios,solicitudes,procesadas_200,rechazos_503,errores_pct,procesadas_por_s,lat_mediana_ms,lat_p95_ms,http_procesar_mediana_ms,http_procesar_p95_ms,descarga_mediana_ms,servicio_mediana_ms,kernel_mediana_ms,recuperacion_ok_pct,recuperacion_p95_ms
+bajo,2,4677,4677,0,0,78.0,12.3,14.5,12.3,14.5,0.0,4.6,0.239,,
+medio,8,7609,7609,0,0,126.8,30.2,51.2,30.2,51.2,0.0,12.69,0.276,,
+alto,16,8622,7231,1391,0,120.5,48.4,122.6,48.4,122.6,0.0,38.68,0.278,,
+estres,16 → 48,21693,7761,13932,0,73.9,97.5,298.5,97.5,298.5,0.0,90.55,0.279,100,19.6

@@ -1,0 +1,16 @@
+backend-1  | 
+backend-1  |   .   ____          _            __ _ _
+backend-1  |  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+backend-1  | ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+backend-1  |  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+backend-1  |   '  |____| .__|_| |_|_| |_\__, | / / / /
+backend-1  |  =========|_|==============|___/=/_/_/_/
+backend-1  | 
+backend-1  |  :: Spring Boot ::                (v4.2.0)
+backend-1  | 
+backend-1  | 2026-12-05T23:48:46.114Z  INFO 1 --- [upsglam] [           main] ec.edu.ups.upsglam.UpsglamApplication    : Starting UpsglamApplication v0.0.1-SNAPSHOT using Java 21.0.13.1 with PID 1 (/app/app.jar started by upsglam in /app)
+backend-1  | 2026-12-05T23:48:46.117Z  INFO 1 --- [upsglam] [           main] ec.edu.ups.upsglam.UpsglamApplication    : No active profile set, falling back to 1 default profile: "default"
+backend-1  | 2026-12-05T23:48:46.468Z  INFO 1 --- [upsglam] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data R2DBC repositories in DEFAULT mode.
+backend-1  | 2026-12-05T23:48:46.487Z  INFO 1 --- [upsglam] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 15 ms. Found 0 R2DBC repository interfaces.
+backend-1  | 2026-12-05T23:48:47.447Z  INFO 1 --- [upsglam] [           main] o.s.boot.reactor.netty.NettyWebServer    : Netty started on port 8080 (http)
+backend-1  | 2026-12-05T23:48:47.456Z  INFO 1 --- [upsglam] [           main] ec.edu.ups.upsglam.UpsglamApplication    : Started UpsglamApplication in 1.548 seconds (process running for 1.786)

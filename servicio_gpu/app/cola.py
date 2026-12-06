@@ -5,6 +5,7 @@ del contexto CUDA. Si la cola está llena, la solicitud se rechaza de inmediato 
 en lugar de quedar esperando sin límite.
 """
 import io
+import logging
 import queue
 import threading
 import time
@@ -16,6 +17,9 @@ from PIL import Image
 
 from .filtros import FILTROS
 from .gpu import MotorGPU, SinGPU
+
+# Registro por solicitud: sale en los logs de uvicorn (y de `docker compose logs servicio-gpu`).
+log = logging.getLogger("uvicorn.error")
 
 ESTADOS = ("en_cola", "procesando", "completada", "fallida")
 
@@ -164,10 +168,20 @@ class GestorGPU:
                 s.tiempos_ms["servicio"] = round((time.perf_counter() - s.t_encolada) * 1000, 3)
                 s.estado = "completada"
                 self.procesadas += 1
+                # Un registro por solicitud identificable con los kernels lanzados (cruzable por id).
+                m = s.metricas or {}
+                log.info("solicitud completada id=%s filtro=%s nivel=%s dim=%sx%s kernels=%s "
+                         "bloque=%s grid=%s kernel_ms=%s gpu_total_ms=%s",
+                         s.id, s.filtro, s.nivel, s.ancho, s.alto,
+                         m.get("lanzamientos", m.get("lanzamientos_total")),
+                         m.get("bloque"), m.get("grid"),
+                         m.get("kernel_ms", m.get("kernel_ms_total")), m.get("gpu_total_ms"))
             except Exception as e:  # un error de una solicitud no tumba el trabajador
                 s.estado = "fallida"
                 s.error = f"Fallo en la GPU: {e}"
                 self.fallidas += 1
+                log.warning("solicitud fallida id=%s filtro=%s nivel=%s error=%s",
+                            s.id, s.filtro, s.nivel, e)
             finally:
                 s.imagen = None
                 s.terminada.set()

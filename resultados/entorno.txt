@@ -1,0 +1,42 @@
+
+== Fecha ==
+2026-12-05 18:22:34 -0500
+
+== Sistema operativo ==
+PRETTY_NAME="Omarchy"
+Linux 7.3.4-1-cachyos x86_64
+
+== CPU ==
+CPU(s):                                  20
+Model name:                              13th Gen Intel(R) Core(TM) i7-13650HX
+Thread(s) per core:                      2
+Core(s) per socket:                      14
+CPU(s) scaling MHz:                      44%
+
+== RAM ==
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       7,8Gi       4,9Gi       419Mi       3,9Gi       7,4Gi
+
+== GPU ==
+NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 620.70.06, 8.9
+
+== CUDA del anfitrión ==
+nvcc: NVIDIA (R) Cuda compiler driver
+
+== Docker ==
+Docker version 29.9.3, build 5457199aa5
+Docker Compose version 5.7.1
+
+== NVIDIA Container Toolkit ==
+NVIDIA Container Toolkit CLI version 1.20.1
+
+== cloudflared ==
+cloudflared version 2026.10.0 (built 2026-10-05-17:37 UTC)
+
+== Dentro de los contenedores ==
+Python 3.12.3
+PyCUDA 2026.1 | NumPy 2.5.5
+service "backend" is not running
+
+== Commit ==
+e12e3ec

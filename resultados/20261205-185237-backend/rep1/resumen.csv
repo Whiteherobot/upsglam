@@ -1,0 +1,5 @@
+nivel,usuarios,solicitudes,procesadas_200,rechazos_503,errores_pct,procesadas_por_s,lat_mediana_ms,lat_p95_ms,http_procesar_mediana_ms,http_procesar_p95_ms,descarga_mediana_ms,servicio_mediana_ms,kernel_mediana_ms,verificacion_ok_pct,aislamiento_ok_pct,imagen_valida_pct,igual_referencia_pct,recuperacion_ok_pct,recuperacion_p95_ms
+bajo,2,36,36,0,0,0.6,1686.1,1831.9,880.8,1034.4,819.5,0.81,0.017,100,100,100,100,,
+medio,8,145,145,0,0,2.4,1686.9,1927.6,869.4,1043.9,810.8,0.81,0.017,100,100,100,100,,
+alto,16,274,274,0,0,4.6,1729.4,2358.2,873.2,1434.1,836.7,0.86,0.017,100,100,100,100,,
+estres,16 → 48,1262,1262,0,0,12.0,1822.8,2526.9,1045.3,1705.0,826.4,0.89,0.017,100,100,100,100,100,1034.2

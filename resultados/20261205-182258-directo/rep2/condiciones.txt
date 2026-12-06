@@ -1,0 +1,9 @@
+fecha: 2026-12-05T18:30:50-05:00
+modo: directo
+base: http://localhost:8000
+foto: foto.jpg
+repeticion: 2 de 3
+commit: e12e3ec
+NVIDIA GeForce RTX 4060 Laptop GPU, 620.70.06, 6520 MiB, 5 %
+/opt/venv/bin/python3, 96 MiB
+/home/ing_michi/.local/share/ollama-app/lib/ollama/llama-server, 6368 MiB
