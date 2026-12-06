@@ -7,3 +7,4 @@ resultados/*
 .pytest_cache/
 .DS_Store
 pruebas/k6/cuentas.json
+app/config/dev.json
