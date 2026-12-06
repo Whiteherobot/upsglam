@@ -1,0 +1,8 @@
+fecha: 2026-12-05T18:22:58-05:00
+modo: directo
+base: http://localhost:8000
+foto: foto.jpg
+repeticion: 1 de 3
+commit: e12e3ec
+NVIDIA GeForce RTX 4060 Laptop GPU, 620.70.06, 149 MiB, 47 %
+/opt/venv/bin/python3, 96 MiB

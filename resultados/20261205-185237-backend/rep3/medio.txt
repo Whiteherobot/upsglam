@@ -1,0 +1,100 @@
+
+
+  █ THRESHOLDS 
+
+    aislamiento_entre_usuarios
+    ✓ 'rate>0.999' rate=100.00%
+
+    errores_no_503{fase:medicion}
+    ✓ 'rate<0.01' rate=0.00%
+
+    gpu_kernel_ms{fase:medicion}
+    ✓ 'med>=0' med=17.39µs
+
+    igual_a_referencia
+    ✓ 'rate>=0' rate=100.00%
+
+    imagen_valida
+    ✓ 'rate>0.999' rate=100.00%
+
+    intentos_procesar{fase:medicion}
+    ✓ 'count>=0' count=145
+
+    lat_completo_ms{fase:medicion}
+    ✓ 'p(95)<5000' p(95)=1.92s
+
+    lat_descarga_ms{fase:medicion}
+    ✓ 'med>=0' med=820.27ms
+
+    lat_procesar_ms{fase:medicion}
+    ✓ 'p(95)<5000' p(95)=1.06s
+
+    procesadas_200{fase:medicion}
+    ✓ 'count>=0' count=145
+
+    rechazos_cola_503{fase:medicion}
+    ✓ 'count>=0' count=0
+
+    servicio_ms{fase:medicion}
+    ✓ 'med>=0' med=850µs
+
+    verificacion_usuario_resultado
+    ✓ 'rate>0.999' rate=100.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 857     10.176009/s
+    checks_succeeded...: 100.00% 857 out of 857
+    checks_failed......: 0.00%   0 out of 857
+
+    ✓ 200 completada
+    ✓ resultado descargado y es JPEG
+    ✓ resultado completado con el filtro pedido
+    ✓ resultado guardado en la carpeta del usuario
+    ✓ métricas GPU presentes
+    ✓ el dueño ve su procesamiento
+    ✓ otra cuenta recibe 404
+
+    CUSTOM
+    aislamiento_entre_usuarios.......: 100.00% 36 out of 36
+    errores_no_503...................: 0.00%   0 out of 157
+      { fase:medicion }..............: 0.00%   0 out of 145
+    gpu_kernel_ms....................: med=17.39µs  p(95)=20.89µs  avg=18.63µs  min=16.4µs   max=94.2µs
+      { fase:medicion }..............: med=17.39µs  p(95)=22.09µs  avg=18.73µs  min=16.4µs   max=94.2µs
+    igual_a_referencia...............: 100.00% 157 out of 157
+    imagen_valida....................: 100.00% 157 out of 157
+    intentos_procesar................: 157     1.864216/s
+      { fase:medicion }..............: 145     1.721728/s
+    lat_completo_ms..................: med=1.69s    p(95)=1.93s    avg=1.63s    min=1.29s    max=2.07s 
+      { fase:medicion }..............: med=1.68s    p(95)=1.92s    avg=1.63s    min=1.29s    max=2.07s 
+    lat_descarga_ms..................: med=823.65ms p(95)=927.95ms avg=745.21ms min=422.05ms max=1.07s 
+      { fase:medicion }..............: med=820.27ms p(95)=937.9ms  avg=741.14ms min=422.05ms max=1.07s 
+    lat_procesar_ms..................: med=873.4ms  p(95)=1.06s    avg=890.79ms min=812.6ms  max=1.13s 
+      { fase:medicion }..............: med=872.37ms p(95)=1.06s    avg=889.99ms min=812.6ms  max=1.13s 
+    procesadas_200...................: 157     1.864216/s
+      { fase:medicion }..............: 145     1.721728/s
+    rechazos_cola_503................: 0       0/s
+      { fase:medicion }..............: 0       0/s
+    servicio_ms......................: med=850µs    p(95)=1.23ms   avg=909.52µs min=743µs    max=1.68ms
+      { fase:medicion }..............: med=850µs    p(95)=1.23ms   avg=909.21µs min=743µs    max=1.68ms
+    verificacion_usuario_resultado...: 100.00% 157 out of 157
+
+    HTTP
+    http_req_duration................: med=850.79ms p(95)=985.82ms avg=696.69ms min=102.07ms max=1.13s 
+      { expected_response:true }.....: med=856.73ms p(95)=1s       avg=756.14ms min=203.85ms max=1.13s 
+    http_req_failed..................: 9.23%   36 out of 390
+    http_reqs........................: 390     4.630856/s
+
+    EXECUTION
+    iteration_duration...............: med=1.73s    p(95)=2.16s    avg=1.71s    min=1.29s    max=2.39s 
+    iterations.......................: 157     1.864216/s
+    vus..............................: 1       min=0          max=7
+    vus_max..........................: 8       min=8          max=8
+
+    NETWORK
+    data_received....................: 2.4 MB  28 kB/s
+    data_sent........................: 4.0 MB  48 kB/s
+
+
+

@@ -1,0 +1,68 @@
+
+
+  █ THRESHOLDS 
+
+    errores_no_503{fase:medicion}
+    ✓ 'rate<0.01' rate=0.00%
+
+    gpu_kernel_ms{fase:medicion}
+    ✓ 'med>=0' med=276.5µs
+
+    intentos_procesar{fase:medicion}
+    ✓ 'count>=0' count=7659
+
+    lat_procesar_ms{fase:medicion}
+    ✓ 'p(95)<5000' p(95)=51.11ms
+
+    procesadas_200{fase:medicion}
+    ✓ 'count>=0' count=7659
+
+    rechazos_cola_503{fase:medicion}
+    ✓ 'count>=0' count=0
+
+    servicio_ms{fase:medicion}
+    ✓ 'med>=0' med=12.67ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 9170    114.574321/s
+    checks_succeeded...: 100.00% 9170 out of 9170
+    checks_failed......: 0.00%   0 out of 9170
+
+    ✓ 200 completada
+
+    CUSTOM
+    errores_no_503.................: 0.00%  0 out of 9170
+      { fase:medicion }............: 0.00%  0 out of 7659
+    gpu_kernel_ms..................: med=274.39µs p(95)=302.09µs avg=270.26µs min=237.6µs max=1.45ms 
+      { fase:medicion }............: med=276.5µs  p(95)=304.09µs avg=274.31µs min=237.6µs max=1.45ms 
+    intentos_procesar..............: 9170   114.574321/s
+      { fase:medicion }............: 7659   95.695172/s
+    lat_procesar_ms................: med=26.58ms  p(95)=50.67ms  avg=27.99ms  min=9.48ms  max=62.52ms
+      { fase:medicion }............: med=29.86ms  p(95)=51.11ms  avg=30.96ms  min=9.48ms  max=62.52ms
+    procesadas_200.................: 9170   114.574321/s
+      { fase:medicion }............: 7659   95.695172/s
+    rechazos_cola_503..............: 0      0/s
+      { fase:medicion }............: 0      0/s
+    servicio_ms....................: med=10.28ms  p(95)=33.16ms  avg=14.03ms  min=3.95ms  max=44.97ms
+      { fase:medicion }............: med=12.67ms  p(95)=33.6ms   avg=15.86ms  min=3.96ms  max=44.97ms
+
+    HTTP
+    http_req_duration..............: med=26.58ms  p(95)=50.67ms  avg=27.99ms  min=9.48ms  max=62.52ms
+      { expected_response:true }...: med=26.58ms  p(95)=50.67ms  avg=27.99ms  min=9.48ms  max=62.52ms
+    http_req_failed................: 0.00%  0 out of 9170
+    http_reqs......................: 9170   114.574321/s
+
+    EXECUTION
+    iteration_duration.............: med=26.94ms  p(95)=51.05ms  avg=28.35ms  min=9.7ms   max=62.86ms
+    iterations.....................: 9170   114.574321/s
+    vus............................: 7      min=1         max=7
+    vus_max........................: 8      min=8         max=8
+
+    NETWORK
+    data_received..................: 6.2 MB 77 kB/s
+    data_sent......................: 2.1 GB 27 MB/s
+
+
+

@@ -1,0 +1,68 @@
+
+
+  █ THRESHOLDS 
+
+    errores_no_503{fase:medicion}
+    ✓ 'rate<0.01' rate=0.00%
+
+    gpu_kernel_ms{fase:medicion}
+    ✓ 'med>=0' med=278.2µs
+
+    intentos_procesar{fase:medicion}
+    ✓ 'count>=0' count=8622
+
+    lat_procesar_ms{fase:medicion}
+    ✓ 'p(95)<5000' p(95)=122.57ms
+
+    procesadas_200{fase:medicion}
+    ✓ 'count>=0' count=7231
+
+    rechazos_cola_503{fase:medicion}
+    ✓ 'count>=0' count=1391
+
+    servicio_ms{fase:medicion}
+    ✓ 'med>=0' med=38.68ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 8771    109.556385/s
+    checks_succeeded...: 100.00% 8771 out of 8771
+    checks_failed......: 0.00%   0 out of 8771
+
+    ✓ 200 completada
+
+    CUSTOM
+    errores_no_503.................: 0.00%  0 out of 10162
+      { fase:medicion }............: 0.00%  0 out of 8622
+    gpu_kernel_ms..................: med=276.3µs p(95)=305.25µs avg=273.12µs min=237.6µs max=1.42ms  
+      { fase:medicion }............: med=278.2µs p(95)=308.2µs  avg=277.31µs min=237.6µs max=1.42ms  
+    intentos_procesar..............: 10162  126.931021/s
+      { fase:medicion }............: 8622   107.695263/s
+    lat_procesar_ms................: med=38.45ms p(95)=120.02ms avg=48.87ms  min=10.47ms max=168.75ms
+      { fase:medicion }............: med=48.44ms p(95)=122.57ms avg=55.34ms  min=10.47ms max=168.75ms
+    procesadas_200.................: 8771   109.556385/s
+      { fase:medicion }............: 7231   90.320627/s
+    rechazos_cola_503..............: 1391   17.374636/s
+      { fase:medicion }............: 1391   17.374636/s
+    servicio_ms....................: med=28.27ms p(95)=92.64ms  avg=35.32ms  min=3.91ms  max=128.16ms
+      { fase:medicion }............: med=38.68ms p(95)=95.1ms   avg=41.83ms  min=3.91ms  max=128.16ms
+
+    HTTP
+    http_req_duration..............: med=38.45ms p(95)=120.02ms avg=48.87ms  min=10.47ms max=168.75ms
+      { expected_response:true }...: med=47.39ms p(95)=122.39ms avg=52.44ms  min=10.47ms max=168.75ms
+    http_req_failed................: 13.68% 1391 out of 10162
+    http_reqs......................: 10162  126.931021/s
+
+    EXECUTION
+    iteration_duration.............: med=38.79ms p(95)=120.36ms avg=49.22ms  min=10.67ms max=169.22ms
+    iterations.....................: 10162  126.931021/s
+    vus............................: 15     min=1             max=15
+    vus_max........................: 16     min=16            max=16
+
+    NETWORK
+    data_received..................: 6.4 MB 80 kB/s
+    data_sent......................: 2.4 GB 30 MB/s
+
+
+

@@ -1,0 +1,68 @@
+
+
+  █ THRESHOLDS 
+
+    errores_no_503{fase:medicion}
+    ✓ 'rate<0.01' rate=0.00%
+
+    gpu_kernel_ms{fase:medicion}
+    ✓ 'med>=0' med=238.6µs
+
+    intentos_procesar{fase:medicion}
+    ✓ 'count>=0' count=4677
+
+    lat_procesar_ms{fase:medicion}
+    ✓ 'p(95)<5000' p(95)=14.52ms
+
+    procesadas_200{fase:medicion}
+    ✓ 'count>=0' count=4677
+
+    rechazos_cola_503{fase:medicion}
+    ✓ 'count>=0' count=0
+
+    servicio_ms{fase:medicion}
+    ✓ 'med>=0' med=4.6ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 6410    80.111436/s
+    checks_succeeded...: 100.00% 6410 out of 6410
+    checks_failed......: 0.00%   0 out of 6410
+
+    ✓ 200 completada
+
+    CUSTOM
+    errores_no_503.................: 0.00%  0 out of 6410
+      { fase:medicion }............: 0.00%  0 out of 4677
+    gpu_kernel_ms..................: med=238.6µs p(95)=283.55µs avg=253.39µs min=237.6µs max=1.34ms 
+      { fase:medicion }............: med=238.6µs p(95)=282.6µs  avg=253.54µs min=237.6µs max=1.34ms 
+    intentos_procesar..............: 6410   80.111436/s
+      { fase:medicion }............: 4677   58.452603/s
+    lat_procesar_ms................: med=12.08ms p(95)=14.2ms   avg=12.15ms  min=9.62ms  max=21.05ms
+      { fase:medicion }............: med=12.29ms p(95)=14.52ms  avg=12.5ms   min=9.87ms  max=21.05ms
+    procesadas_200.................: 6410   80.111436/s
+      { fase:medicion }............: 4677   58.452603/s
+    rechazos_cola_503..............: 0      0/s
+      { fase:medicion }............: 0      0/s
+    servicio_ms....................: med=4.61ms  p(95)=5.78ms   avg=4.76ms   min=3.78ms  max=10.19ms
+      { fase:medicion }............: med=4.6ms   p(95)=5.76ms   avg=4.74ms   min=3.78ms  max=10.19ms
+
+    HTTP
+    http_req_duration..............: med=12.08ms p(95)=14.2ms   avg=12.15ms  min=9.62ms  max=21.05ms
+      { expected_response:true }...: med=12.08ms p(95)=14.2ms   avg=12.15ms  min=9.62ms  max=21.05ms
+    http_req_failed................: 0.00%  0 out of 6410
+    http_reqs......................: 6410   80.111436/s
+
+    EXECUTION
+    iteration_duration.............: med=12.39ms p(95)=14.49ms  avg=12.47ms  min=9.93ms  max=21.25ms
+    iterations.....................: 6410   80.111436/s
+    vus............................: 1      min=1         max=1
+    vus_max........................: 2      min=2         max=2
+
+    NETWORK
+    data_received..................: 4.3 MB 54 kB/s
+    data_sent......................: 1.5 GB 19 MB/s
+
+
+
