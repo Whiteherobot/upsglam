@@ -35,9 +35,9 @@ La GPU y el controlador coinciden con lo que hoy reporta `GET /api/salud`.
 | GPU | NVIDIA GeForce RTX 4060 Laptop, 8 GB GDDR6, capacidad de cómputo 8.9, 24 SM |
 | Ancho de banda pico de la memoria | 256 GB/s (8001 MHz, bus de 128 bits) |
 | Controlador NVIDIA | 620.70.06 (CUDA del controlador: 13.5) |
-| Sistema operativo | Omarchy (Arch Linux), kernel 7.3.3-1-cachyos |
+| Sistema operativo | Omarchy (Arch Linux), kernel 7.3.4-1-cachyos |
 | CUDA Toolkit del anfitrión | 13.4 |
-| Docker y NVIDIA Container Toolkit | Pendiente: Michael corre `scripts/info_entorno.sh` |
+| Docker y NVIDIA Container Toolkit | Docker 29.9.3, Docker Compose 5.7.1, NVIDIA Container Toolkit 1.20.1 (`resultados/entorno.txt`) |
 
 > El `.venv` del anfitrión (Python 3.14.9) solo se usa para las pruebas sin Docker. Lo medido en el
 > proyecto corre dentro de los contenedores, con las versiones de la tabla siguiente.
@@ -50,7 +50,8 @@ scripts/info_entorno.sh > resultados/entorno.txt
 
 ## Versiones del software
 
-Todas están fijadas en el repo; al reconstruir las imágenes salen las mismas.
+Las librerías y la imagen del servicio GPU están fijadas en el repo. Las imágenes de Java
+(`eclipse-temurin:21`) y los paquetes de Ubuntu usan etiquetas que pueden recibir parches al reconstruir.
 
 | Pieza | Versión | Dónde se fija |
 |---|---|---|

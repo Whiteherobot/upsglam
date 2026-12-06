@@ -26,6 +26,7 @@ float lum(vec2 p) { return dot(pixel(p), vec3(0.299, 0.587, 0.114)); }
 // Color HSV del gradiente: el tono sale de la dirección y el brillo de la magnitud.
 vec3 colorBorde(float gx, float gy) {
   float mag = min(1.0, length(vec2(gx, gy)) * uParam);
+  if (mag <= 0.0) return vec3(0.0);  // atan(0, 0) no está definido en GLSL
   float h = (atan(gy, gx) + 3.14159265) / 6.28318531;
   vec3 k = clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
   return mag * k;

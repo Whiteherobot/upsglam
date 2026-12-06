@@ -197,9 +197,6 @@
             "max": 7
         }
     },
-    "setup_data": {
-        "cuentas": []
-    },
     "root_group": {
         "name": "",
         "path": "",

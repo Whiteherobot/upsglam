@@ -404,8 +404,11 @@ WebFlux}, que es la API que usa la app, con usuarios autenticados.
   \item \textbf{Qué se mide:} en modo directo, desde el envío hasta recibir la respuesta completada
         (\texttt{?esperar=true}). Por WebFlux, el \textbf{procesamiento completo}: el POST más la descarga
         del resultado desde Storage; el tiempo HTTP del POST se reporta aparte.
-  \item \textbf{Conteo:} las latencias y los procesamientos por segundo son solo de respuestas 200. Los 503
-        de cola llena se cuentan como rechazos (política de carga), y cualquier otro código como error.
+  \item \textbf{Conteo:} los procesamientos por segundo, el tiempo en el servicio y el kernel son solo de
+        respuestas 200. Los 503 de cola llena se cuentan como rechazos (política de carga), y cualquier
+        otro código como error. En la campaña directa, la latencia de alto y estrés también incluye los
+        503, que vuelven al instante, así que la espera de una solicitud aceptada se lee mejor en el
+        tiempo en el servicio.
   \item \textbf{Verificación automática (WebFlux):} cada respuesta debe estar completada con el filtro
         pedido, guardada en la carpeta del usuario que la pidió (\texttt{resultados/<usuario>/<id>}), con
         un JPEG válido igual al de una referencia procesada en el \emph{setup}; y cada 5 iteraciones otra
@@ -508,8 +511,8 @@ El servicio GPU solo ocupa 0,85~ms y el kernel 0,017~ms, menos del 0,1~\% del to
 $320\times169$ la latencia la dominan la red y Storage, no la GPU.
 
 \textbf{4. ¿Se recupera al bajar la carga y mantiene la correspondencia usuario--resultado?} En modo
-directo, tras el estrés, el 100~\% de las respuestas fue 200 con p95 de 18,5~ms, sin reiniciar el
-servicio, en las tres repeticiones. Por WebFlux también se recuperó (100~\% de 200 y p95 cerca de
+directo, tras el estrés, el 100~\% de las respuestas fue 200 con p95 de 23,1, 19,1 y 19,6~ms en las
+tres repeticiones, sin reiniciar el servicio. Por WebFlux también se recuperó (100~\% de 200 y p95 cerca de
 1~s, igual que en nivel bajo) y en las 3 repeticiones cada resultado quedó en la carpeta del usuario
 que lo pidió, fue un JPEG válido igual a la referencia, y la otra cuenta recibió 404 al consultarlo.
 
@@ -521,6 +524,8 @@ transferencias y kernels, sin cambiar la política de cola acotada.
 
 \begin{itemize}
   \item El generador de carga corre en la misma laptop que el servidor y comparte su CPU.
+  \item \texttt{nvidia-smi} mide el uso de toda la GPU, no por proceso: el uso medio reportado es un
+        tope del que ocupó el servicio.
   \item Supabase está en la nube (plan Free, \texttt{us-east-2}): la subida y la descarga por WebFlux
         incluyen la latencia de internet y los límites del plan, no solo los del sistema.
   \item La campaña por WebFlux usa una foto más chica que la directa para no llenar el Storage, así

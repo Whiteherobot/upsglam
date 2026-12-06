@@ -281,19 +281,6 @@
             "value": 0
         }
     },
-    "setup_data": {
-        "hashReferencia": "9449fcb2ce40a99afb379e489114f0d458bbbbbf1c2329b59d282f0202a92662",
-        "cuentas": [
-            {
-                "id": "5967517a-1c86-4701-8b53-dc893464635f",
-                "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjQ1NDIyNGNlLWUxZDMtNDQ0Yy1iZTFkLWM4NDJhM2I4M2RkMyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2RicW92dGFvd2Fpb2p5bGF2dWltLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiI1OTY3NTE3YS0xYzg2LTQ3MDEtOGI1My1kYzg5MzQ2NDYzNWYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzk2NTE5NjE1LCJpYXQiOjE3OTY1MTYwMTUsImVtYWlsIjoiazYuY2FyZ2ExQGVzdC51cHMuZWR1LmVjIiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwibm9tYnJlIjoiQ3VlbnRhIGRlIGNhcmdhIGs2IiwidXN1YXJpbyI6Ims2Y2FyZ2ExIn0sInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYWFsIjoiYWFsMSIsImFtciI6W3sibWV0aG9kIjoicGFzc3dvcmQiLCJ0aW1lc3RhbXAiOjE3OTY1MTYwMTV9XSwic2Vzc2lvbl9pZCI6IjJlNzYxNWFmLThlZTAtNGFiNy05NmQ5LTczZWY2ZjBlY2E2ZiIsImlzX2Fub255bW91cyI6ZmFsc2V9.DCWsiqQKkBXWgFvnq8nY5Xkbr1rtCXVRI2XHDEys5_gnqbG_macm1svfxgJCF9Km-HewnXPLMSPHkinFAtU_Xg"
-            },
-            {
-                "id": "de35508c-ea1b-44f2-9311-f9f678adef89",
-                "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjQ1NDIyNGNlLWUxZDMtNDQ0Yy1iZTFkLWM4NDJhM2I4M2RkMyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2RicW92dGFvd2Fpb2p5bGF2dWltLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiJkZTM1NTA4Yy1lYTFiLTQ0ZjItOTMxMS1mOWY2NzhhZGVmODkiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzk2NTE5NjE2LCJpYXQiOjE3OTY1MTYwMTYsImVtYWlsIjoiazYuY2FyZ2EyQGVzdC51cHMuZWR1LmVjIiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwibm9tYnJlIjoiQ3VlbnRhIGRlIGNhcmdhIGs2IiwidXN1YXJpbyI6Ims2Y2FyZ2EyIn0sInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYWFsIjoiYWFsMSIsImFtciI6W3sibWV0aG9kIjoicGFzc3dvcmQiLCJ0aW1lc3RhbXAiOjE3OTY1MTYwMTZ9XSwic2Vzc2lvbl9pZCI6ImM3ZGM4M2ZiLWQ3ZmItNGRlZS1hODE1LWZkMjMxMmUyNDI2NCIsImlzX2Fub255bW91cyI6ZmFsc2V9.OX7Gz6xySzw-A-9omERK34b3XZpxSKlfuiElM5ERwDXG4LIs4-p2pzfbRsK-EwTeXmm_C-RuYqNV8wHss8yI4A"
-            }
-        ]
-    },
     "root_group": {
         "path": "",
         "id": "d41d8cd98f00b204e9800998ecf8427e",
