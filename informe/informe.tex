@@ -495,8 +495,7 @@ servicio rechaza con 503 en vez de dejar crecer la espera. \emph{Hipótesis:} el
 trabajador (decodificar, copiar, ejecutar y codificar en serie) y no el cálculo en la GPU, porque la
 mediana del kernel se mantiene en 0,24--0,28~ms en todos los niveles mientras el tiempo en el servicio
 crece. \texttt{gpu\_uso.csv} lo confirma: durante la campaña directa la GPU tuvo un uso medio de
-13--14~\% y no pasó del 20~\% salvo un pico de pocos segundos en la primera repetición; por WebFlux,
-5--7~\%. Por WebFlux el límite no se alcanzó: cada usuario espera casi 2~s de red por iteración, así
+13--14~\%, y por WebFlux de 5--7~\%, lejos del 100~\%. Por WebFlux el límite no se alcanzó: cada usuario espera casi 2~s de red por iteración, así
 que ni con 48 usuarios se llena la cola.
 
 \textbf{3. ¿Cómo se relaciona el tiempo de GPU con el tiempo completo y con la cola?} El tiempo en el
