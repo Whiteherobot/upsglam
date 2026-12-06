@@ -51,6 +51,9 @@
   \IfFileExists{\res{#1/tabla.tex}}{\input{\res{#1/tabla.tex}}}{\pendiente{falta la campaña #1}}}}
 \newcommand{\figura}[2]{%
   \IfFileExists{\res{#1}}{\includegraphics[width=#2]{\res{#1}}}{\pendiente{falta #1}}}
+% Campañas de la entrega (3 repeticiones cada una), corridas el 5 de diciembre en la laptop con GPU.
+\def\directo{20261205-182258-directo}
+\def\backend{20261205-185237-backend}
 \newcommand{\repo}{\url{https://github.com/Whiteherobot/upsglam}}
 \newcommand{\video}{\url{https://youtu.be/oK7z7ulK4kM}}
 
@@ -310,8 +313,8 @@ muestra ``no disponible''.
 \begin{table}[H]
 \centering
 \small
-\caption{Equipo de despliegue y medición (laptop de Michael, ficha de la práctica 02 y
-\texttt{GET /api/salud}).}
+\caption{Equipo de despliegue y medición (laptop de Michael; \texttt{resultados/entorno.txt},
+generado con \texttt{scripts/info\_entorno.sh}).}
 \label{tab:equipo}
 \begin{tabular}{ll}
 \toprule
@@ -321,8 +324,8 @@ CPU & Intel Core i7-13650HX, 14 núcleos físicos, 20 hilos \\
 RAM & 15 GiB \\
 GPU & NVIDIA GeForce RTX 4060 Laptop, 8 GB, CC 8.9, 24 SM, 256 GB/s pico \\
 Controlador & 620.70.06 (CUDA 13.5 del controlador) \\
-Sistema operativo & Omarchy (Arch Linux), kernel 7.3.3-1-cachyos \\
-Docker y NVIDIA Container Toolkit & \IfFileExists{\res{entorno.txt}}{ver \texttt{resultados/entorno.txt}}{\pendiente{versiones}} \\
+Sistema operativo & Omarchy (Arch Linux), kernel 7.3.4-1-cachyos \\
+Contenedores & Docker 29.9.3, Docker Compose 5.7.1, NVIDIA Container Toolkit 1.20.1 \\
 \midrule
 Imagen del servicio GPU & \texttt{nvidia/cuda:12.8.1-devel-ubuntu24.04}, Python 3.12, PyCUDA 2026.1, NumPy 2.5.5 \\
 Backend & Java 21 (Temurin), Spring Boot 4.2.0 (WebFlux), Maven 3.10.2 \\
@@ -353,16 +356,16 @@ grabada en video (\video) y la Figura~\ref{fig:evidencias} muestra cuadros de es
 \toprule
 \# & Prueba & Resultado obtenido & Estado \\
 \midrule
-V01 & Filtros con valores calculados a mano y equivalencia con NumPy & \pendiente{salida de pytest en la GPU} & P \\
+V01 & Filtros con valores calculados a mano y equivalencia con NumPy & 40 de 40 pruebas pasan en la GPU (\texttt{resultados/pytest.txt}) & Sí \\
 V02 & Graduación UPS: región y mezcla & La historia de A con Graduación UPS se ve en B con su tiempo de GPU & Sí \\
-V03 & Uso real de la GPU por solicitud & \pendiente{log del servicio con el id} & P \\
+V03 & Uso real de la GPU por solicitud & 5\,547 registros, uno por solicitud, con id, filtro, kernels, bloque, grid, \texttt{kernel\_ms} y \texttt{gpu\_total\_ms}; ninguna fallida (\texttt{resultados/logs\_servicio\_gpu.txt}) & Sí \\
 V04 & Flujo completo desde la APK & A y B inician sesión, toman la foto, la procesan, la publican y la ven en el feed (video) & Sí \\
-V05 & Aislamiento entre dos usuarios a la vez & \pendiente{prueba simultánea y campaña k6} & P \\
+V05 & Aislamiento entre dos usuarios a la vez & Campaña por WebFlux con dos cuentas: 100~\% de resultados en la carpeta de quien los pidió y 404 al consultar los de la otra cuenta, en las 3 repeticiones & Sí \\
 V10 & Permisos sobre publicaciones ajenas & \pendiente{captura} & P \\
 V11 & Likes y comentarios en tiempo real & Los comentarios de A aparecen en B y viceversa sin recargar; el like de A se ve en B (video) & Sí \\
 V12 & Historial con métricas & \pendiente{captura} & P \\
 V07, V13 & Entrada inválida y recuperación & \pendiente{captura} & P \\
-V14 & Recuperación tras el estrés & 100~\% de respuestas 200 en la fase de recuperación (directo) & Sí \\
+V14 & Recuperación tras el estrés & 100~\% de respuestas 200 en la recuperación, directo y por WebFlux, sin reiniciar & Sí \\
 V15 & Acceso desde otro dispositivo & Los dos teléfonos usan el servidor por el túnel HTTPS (video) & Sí \\
 \bottomrule
 \end{tabularx}
@@ -406,7 +409,8 @@ WebFlux}, que es la API que usa la app, con usuarios autenticados.
   \item \textbf{Verificación automática (WebFlux):} cada respuesta debe estar completada con el filtro
         pedido, guardada en la carpeta del usuario que la pidió (\texttt{resultados/<usuario>/<id>}), con
         un JPEG válido igual al de una referencia procesada en el \emph{setup}; y cada 5 iteraciones otra
-        cuenta debe recibir 404 al consultar ese procesamiento.
+        cuenta debe recibir 404 al consultar ese procesamiento. Se usaron dos cuentas de prueba
+        temporales; al terminar se borraron las cuentas y las imágenes que subió la campaña.
   \item \textbf{Condiciones:} k6 en la misma laptop contra \texttt{localhost}, para no medir internet;
         nadie usa la app durante la campaña; se guarda el uso de la GPU cada segundo.
 \end{itemize}
@@ -416,19 +420,20 @@ WebFlux}, que es la API que usa la app, con usuarios autenticados.
 \begin{table}[H]
 \centering
 \small
-\caption{Campaña directa al servicio GPU (\texttt{resultados/ultima-directo}).}
+\caption{Campaña directa al servicio GPU, media $\pm$ desviación de 3 repeticiones
+(\texttt{resultados/\directo}).}
 \label{tab:directo}
-\resizebox{\linewidth}{!}{\tablacarga{ultima-directo}}
+\resizebox{\linewidth}{!}{\tablacarga{\directo}}
 \end{table}
 
-\IfFileExists{\res{ultima-directo/repeticiones.tex}}{}{\pendiente{la tabla es de una sola corrida
-(3 de diciembre); falta la campaña con 3 repeticiones}}
+La mediana del kernel fue de 0,24~ms en nivel bajo y de 0,28~ms en los demás. En la recuperación, el
+p95 fue de 23,1, 19,1 y 19,6~ms en las tres repeticiones.
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\linewidth}\figura{ultima-directo/latencia.png}{\linewidth}\caption{Latencia.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\linewidth}\figura{ultima-directo/rendimiento.png}{\linewidth}\caption{Rendimiento y rechazos.}\end{subfigure}
-\caption{Campaña directa: latencia, procesamientos por segundo y rechazos por nivel.}
+\begin{subfigure}{0.49\linewidth}\figura{\directo/rep1/latencia.png}{\linewidth}\caption{Latencia.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\figura{\directo/rep1/rendimiento.png}{\linewidth}\caption{Rendimiento y rechazos.}\end{subfigure}
+\caption{Campaña directa (primera repetición): latencia, procesamientos por segundo y rechazos.}
 \label{fig:directo}
 \end{figure}
 
@@ -437,18 +442,37 @@ WebFlux}, que es la API que usa la app, con usuarios autenticados.
 \begin{table}[H]
 \centering
 \small
-\caption{Campaña a través de WebFlux con usuarios autenticados (\texttt{resultados/ultima-backend}).}
+\caption{Campaña a través de WebFlux con usuarios autenticados, media $\pm$ desviación de 3
+repeticiones (\texttt{resultados/\backend}). La latencia es la del procesamiento completo.}
 \label{tab:backend}
-\resizebox{\linewidth}{!}{\tablacarga{ultima-backend}}
+\resizebox{\linewidth}{!}{\tablacarga{\backend}}
 \end{table}
 
-\pendiente{verificación solicitud--usuario--resultado, JPEG válido, igual a la referencia y aislamiento,
-desde \texttt{resultados/ultima-backend/rep*/tabla.md}}
+\begin{table}[H]
+\centering
+\small
+\caption{Desglose por WebFlux (medianas, promedio de las 3 repeticiones) y verificación automática.}
+\label{tab:desglose}
+\begin{tabular}{lrrrrc}
+\toprule
+Nivel & POST (ms) & Descarga (ms) & Servicio GPU (ms) & Kernel (ms) & Verificaciones \\
+\midrule
+bajo   & 873  & 823 & 0,86 & 0,017 & 100~\% \\
+medio  & 869  & 836 & 0,84 & 0,017 & 100~\% \\
+alto   & 866  & 831 & 0,85 & 0,017 & 100~\% \\
+estrés & 1041 & 819 & 0,87 & 0,017 & 100~\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+``Verificaciones'' agrupa las cuatro que hace k6 en cada iteración: solicitud--usuario--resultado,
+JPEG válido, igual a la referencia y aislamiento entre cuentas; todas dieron 100~\% en todos los niveles
+y repeticiones. En la recuperación, el 100~\% de las respuestas fue 200 (p95 de 1\,034, 964 y 1\,058~ms).
 
 \begin{figure}[H]
 \centering
-\begin{subfigure}{0.49\linewidth}\figura{ultima-backend/rep1/latencia.png}{\linewidth}\caption{Latencia.}\end{subfigure}\hfill
-\begin{subfigure}{0.49\linewidth}\figura{ultima-backend/rep1/rendimiento.png}{\linewidth}\caption{Rendimiento y rechazos.}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\figura{\backend/rep1/latencia.png}{\linewidth}\caption{Latencia.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\figura{\backend/rep1/rendimiento.png}{\linewidth}\caption{Rendimiento y rechazos.}\end{subfigure}
 \caption{Campaña por WebFlux (primera repetición).}
 \label{fig:backend}
 \end{figure}
@@ -457,27 +481,38 @@ desde \texttt{resultados/ultima-backend/rep*/tabla.md}}
 
 \textbf{1. ¿Cómo cambian la latencia, el p95, los éxitos por segundo y los errores con la carga?}
 En la campaña directa (Tabla~\ref{tab:directo}), al pasar de 2 a 8 usuarios los procesamientos por
-segundo suben de 83,6 a 135,8 y la mediana de 11,6 a 28,0~ms. Con 16 usuarios el rendimiento ya no sube
-(126,2/s), el p95 llega a 113~ms y aparecen 1\,375 rechazos 503. En estrés baja a 79,9/s con p95 de
-284,3~ms y 14\,697 rechazos. No hubo errores distintos de 503 en ningún nivel.
-\pendiente{comparar con la campaña por WebFlux}
+segundo suben de 77,1 a 126,1 y la mediana de 12,5 a 30,3~ms. Con 16 usuarios el rendimiento ya no sube
+(120,9/s), el p95 llega a 122,7~ms y aparecen unos 1\,338 rechazos 503. En estrés baja a 73,3/s con p95
+de 303,1~ms y unos 13\,680 rechazos. No hubo errores distintos de 503 en ningún nivel. La desviación
+entre repeticiones es pequeña (menos del 3~\% de la media en procesadas por segundo).
+Por WebFlux (Tabla~\ref{tab:backend}) el comportamiento es otro: los procesamientos por segundo crecen
+casi en proporción a los usuarios (0,6, 2,4, 4,7 y 11,9/s), la mediana se queda en 1,7--1,8~s, el p95
+sube de 1,9 a 2,6~s en estrés y no hubo ni un 503 ni un error.
 
 \textbf{2. ¿Qué límite se vio y qué lo explica?} El rendimiento se satura entre 8 y 16 usuarios, que es
 justo la capacidad de la cola (\texttt{COLA\_MAX} = 8): con más usuarios que lugares en la cola, el
 servicio rechaza con 503 en vez de dejar crecer la espera. \emph{Hipótesis:} el límite es el único hilo
 trabajador (decodificar, copiar, ejecutar y codificar en serie) y no el cálculo en la GPU, porque la
 mediana del kernel se mantiene en 0,24--0,28~ms en todos los niveles mientras el tiempo en el servicio
-crece. \pendiente{confirmar con \texttt{gpu\_uso.csv}: si la GPU está lejos del 100~\%, la hipótesis se sostiene}
+crece. \texttt{gpu\_uso.csv} lo confirma: durante la campaña directa la GPU tuvo un uso medio de
+13--14~\% y no pasó del 20~\% salvo un pico de pocos segundos en la primera repetición; por WebFlux,
+5--7~\%. Por WebFlux el límite no se alcanzó: cada usuario espera casi 2~s de red por iteración, así
+que ni con 48 usuarios se llena la cola.
 
 \textbf{3. ¿Cómo se relaciona el tiempo de GPU con el tiempo completo y con la cola?} El tiempo en el
-servicio (desde que la solicitud entra a la cola hasta que el JPEG está listo) tiene medianas de 4,27,
-11,56, 37,2 y 79,87~ms en los cuatro niveles, frente a un kernel de 0,24--0,28~ms. El kernel es menos del
+servicio (desde que la solicitud entra a la cola hasta que el JPEG está listo) tiene medianas de 4,6,
+12,7, 38,5 y 89,4~ms en los cuatro niveles, frente a un kernel de 0,24--0,28~ms. El kernel es menos del
 6~\% del tiempo en el servicio incluso sin carga; lo que crece con la carga es la espera en la cola.
-\pendiente{por WebFlux, separar procesamiento, subida a Storage y descarga}
+Por WebFlux (Tabla~\ref{tab:desglose}) el procesamiento completo tarda unos 1,7~s: unos 0,87~s del
+POST, que incluye subir el original y el resultado a Supabase Storage, y unos 0,82~s de la descarga.
+El servicio GPU solo ocupa 0,85~ms y el kernel 0,017~ms, menos del 0,1~\% del total: con la foto de
+$320\times169$ la latencia la dominan la red y Storage, no la GPU.
 
 \textbf{4. ¿Se recupera al bajar la carga y mantiene la correspondencia usuario--resultado?} En modo
 directo, tras el estrés, el 100~\% de las respuestas fue 200 con p95 de 18,5~ms, sin reiniciar el
-servicio. \pendiente{correspondencia y aislamiento de la campaña por WebFlux}
+servicio, en las tres repeticiones. Por WebFlux también se recuperó (100~\% de 200 y p95 cerca de
+1~s, igual que en nivel bajo) y en las 3 repeticiones cada resultado quedó en la carpeta del usuario
+que lo pidió, fue un JPEG válido igual a la referencia, y la otra cuenta recibió 404 al consultarlo.
 
 \textbf{5. Mejora propuesta y limitaciones.} Superponer etapas del hilo trabajador: decodificar y
 codificar el JPEG en otros hilos y usar \emph{streams} CUDA con memoria fijada para solapar
@@ -505,7 +540,10 @@ transferencias y kernels, sin cambiar la política de cola acotada.
         recupera sola al bajar la carga.
   \item La aplicación integra la APK, WebFlux, PyCUDA y Supabase: dos usuarios en teléfonos distintos
         publican, comentan y comparten historias que el otro ve en tiempo real.
-  \item \pendiente{conclusión de la campaña por WebFlux}
+  \item A través de WebFlux, con usuarios autenticados, no hubo errores ni mezclas entre cuentas: el
+        100~\% de los resultados correspondió a quien los pidió y el aislamiento se cumplió siempre. La
+        latencia de 1,7--2,6~s se debe a Supabase Storage; para bajarla conviene devolver el resultado
+        en la misma respuesta o usar un Storage más cercano, no optimizar más el kernel.
 \end{itemize}
 
 \section{Contribución de cada integrante}
