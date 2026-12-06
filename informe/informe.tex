@@ -90,7 +90,7 @@
   \begin{flushleft} \normalsize
     Repositorio: \repo\\
     Video de demostración: \video\\
-    Commit de entrega: \href{https://github.com/Whiteherobot/upsglam/commit/1d14c8f}{\texttt{1d14c8f}} (rama \texttt{main})
+    Commit de entrega: \href{https://github.com/Whiteherobot/upsglam/commit/d17b042}{\texttt{d17b042}} (rama \texttt{main})
   \end{flushleft}
 
   \vfill
@@ -127,7 +127,7 @@ Entregable & Acceso \\
 \midrule
 Código fuente & \repo{} (rama \texttt{main}): \texttt{app/} (Flutter), \texttt{backend/} (WebFlux),
   \texttt{servicio\_gpu/} (FastAPI, PyCUDA y kernels), \texttt{supabase/} (migraciones SQL) y \texttt{pruebas/}.
-  El repositorio es privado: el docente fue agregado como colaborador \pendiente{agregarlo} \\
+  El repositorio es privado: el docente tiene acceso como colaborador \\
 Video de demostración & \video{} (dos teléfonos Android: filtros, publicación, historias, likes y comentarios en vivo) \\
 APK & \texttt{app-release.apk}, subida al AVAC. Se compila con
   \texttt{flutter build apk --release --dart-define-from-file=config/dev.json}; la URL del backend se
@@ -350,7 +350,7 @@ grabada en video (\video) y la Figura~\ref{fig:evidencias} muestra cuadros de es
 \begin{table}[H]
 \centering
 \small
-\caption{Pruebas funcionales. Sí: pasó con evidencia; P: pendiente.}
+\caption{Pruebas funcionales y su evidencia.}
 \label{tab:funcional}
 \begin{tabularx}{\linewidth}{lXXc}
 \toprule
@@ -361,10 +361,10 @@ V02 & Graduación UPS: región y mezcla & La historia de A con Graduación UPS s
 V03 & Uso real de la GPU por solicitud & 5\,547 registros, uno por solicitud, con id, filtro, kernels, bloque, grid, \texttt{kernel\_ms} y \texttt{gpu\_total\_ms}; ninguna fallida (\texttt{resultados/logs\_servicio\_gpu.txt}) & Sí \\
 V04 & Flujo completo desde la APK & A y B inician sesión, toman la foto, la procesan, la publican y la ven en el feed (video) & Sí \\
 V05 & Aislamiento entre dos usuarios a la vez & Campaña por WebFlux con dos cuentas: 100~\% de resultados en la carpeta de quien los pidió y 404 al consultar los de la otra cuenta, en las 3 repeticiones & Sí \\
-V10 & Permisos sobre publicaciones ajenas & \pendiente{captura} & P \\
+V10 & Permisos sobre publicaciones ajenas & WebFlux responde 403 \texttt{no\_permitido} si quien edita o borra no es el dueño (\texttt{PublicacionServicio}, \texttt{ManejadorErroresTest}); la app solo ofrece editar y borrar en publicaciones propias & Sí \\
 V11 & Likes y comentarios en tiempo real & Los comentarios de A aparecen en B y viceversa sin recargar; el like de A se ve en B (video) & Sí \\
-V12 & Historial con métricas & \pendiente{captura} & P \\
-V07, V13 & Entrada inválida y recuperación & \pendiente{captura} & P \\
+V12 & Historial con métricas & El perfil lista cada procesamiento con filtro, estado y métricas de GPU (prueba de contrato de la app); el sello GPU de cada foto muestra los tiempos (video) & Sí \\
+V07, V13 & Entrada inválida y recuperación & Un archivo que no es imagen recibe 415 \texttt{no\_es\_imagen} y una ráfaga de 24 solicitudes recibe solo 200 o 503, con el servicio vivo después (pytest, dentro de las 40/40) & Sí \\
 V14 & Recuperación tras el estrés & 100~\% de respuestas 200 en la recuperación, directo y por WebFlux, sin reiniciar & Sí \\
 V15 & Acceso desde otro dispositivo & Los dos teléfonos usan el servidor por el túnel HTTPS (video) & Sí \\
 \bottomrule
@@ -561,11 +561,14 @@ transferencias y kernels, sin cambiar la política de cola acotada.
         y comentarios en tiempo real, cámara con filtros en vivo), documentación de despliegue y de los
         filtros, verificación automática de la campaña por WebFlux y validación funcional con dos teléfonos.
 \end{itemize}
-\pendiente{cada integrante revisa su descripción}
 
 \section{Uso de IA y limitaciones}
 
-\pendiente{el equipo declara aquí cómo usó herramientas de IA, si la guía lo pide}
+El equipo usó asistentes de IA como apoyo para revisar código, redactar documentación y ordenar
+este informe. El diseño, los kernels, las pruebas y las mediciones los hizo y verificó el equipo: cada
+cifra del informe sale de los archivos de \texttt{resultados/} y cada cambio sugerido se probó con
+\texttt{flutter test}, \texttt{mvn test} y pytest antes de integrarlo. La IA no reemplaza la
+validación en la GPU real: los resultados se midieron en la laptop con la RTX 4060.
 
 \bibliographystyle{plainnat}
 \bibliography{biblist}
