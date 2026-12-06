@@ -16,10 +16,10 @@ App Flutter ──> Backend WebFlux (Supabase: auth, Postgres, Storage) ──> 
 | 8 filtros PyCUDA (incluida Graduación UPS) | Listo |
 | Servicio REST: ID y estado por solicitud, validación, cola acotada, métricas con eventos CUDA, diagnóstico sin GPU | Listo |
 | Docker con GPU + Compose + `.env.example` | Listo |
-| Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (17) |
+| Pruebas pytest (equivalencia con NumPy, entradas inválidas, ráfaga) | Listo (16 funciones, 32 casos con parametrización) |
 | Script k6 (calentamiento + bajo/medio/alto/estrés + recuperación) | Listo, falta correr la campaña completa |
-| Backend WebFlux + Supabase | Listo: rutas del contrato, RLS, Storage, 21 pruebas y servicio en el compose (ver [backend/](backend/)) |
-| App Flutter + APK | Pendiente (maqueta de 19 pantallas lista) |
+| Backend WebFlux + Supabase | Listo: rutas del contrato, RLS, Storage, 31 pruebas y servicio en el compose (ver [backend/](backend/)) |
+| App Flutter + APK | App lista y probada en Android contra el backend real (62 pruebas). Cámara con los 8 filtros en vivo en la GPU del teléfono; la foto la procesa PyCUDA (ver [app/](app/)). Falta la APK release final |
 
 ## Filtros
 

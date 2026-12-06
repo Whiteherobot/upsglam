@@ -16,6 +16,7 @@ import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_filtros.dart';
 import '../../utils/fotogramas.dart';
+import 'vista_filtrada.dart';
 
 /// Cámara en vivo al estilo de las Historias de Instagram: se abre deslizando el feed
 /// hacia la derecha, los filtros pasan por dentro del aro del disparador y tocar el
@@ -40,6 +41,9 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   bool _disparando = false;
   bool _convirtiendo = false;
 
+  /// Evita dos aperturas a la vez: el diálogo de permiso dispara inactive/resumed mientras abre.
+  bool _abriendo = false;
+
   /// Sin cámara (simulador, pruebas): foto fija que hace de vista y de fotograma.
   Uint8List? _prueba;
   Timer? _relojPrueba;
@@ -59,7 +63,7 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _relojPrueba?.cancel();
-    _cam?.dispose();
+    _soltar(_cam);
     _carrusel.dispose();
     super.dispose();
   }
@@ -68,10 +72,11 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState estado) {
     if (_prueba != null) return;
+    if (_abriendo) return;
     if (estado == AppLifecycleState.inactive) {
       final c = _cam;
       _cam = null;
-      c?.dispose();
+      _soltar(c);
     } else if (estado == AppLifecycleState.resumed && _cam == null) {
       _abrirCamara();
     }
@@ -106,7 +111,32 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
     await _abrirCamara();
   }
 
+  /// El plugin de Android lanza error si se suelta una cámara cuya vista previa no llegó a
+  /// crearse; en ese caso no hay nada que liberar.
+  Future<void> _soltar(CameraController? c) async {
+    try {
+      await c?.dispose();
+    } catch (_) {}
+  }
+
   Future<void> _abrirCamara() async {
+    if (_abriendo) return;
+    _abriendo = true;
+    try {
+      await _abrir();
+    } finally {
+      _abriendo = false;
+    }
+  }
+
+  Future<void> _abrir() async {
+    // En Android, CameraX comparte un solo proveedor: soltar la cámara vieja DESPUÉS de abrir
+    // la nueva hace unbindAll() y apaga también la nueva (pantalla negra al girar).
+    final vieja = _cam;
+    if (vieja != null) {
+      setState(() => _cam = null);
+      await _soltar(vieja);
+    }
     final desc = _camaras[_indiceCamara];
     final cam = CameraController(
       desc,
@@ -121,7 +151,7 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       await cam.setFlashMode(_flash);
       await cam.startImageStream(_alFotograma);
     } on CameraException catch (e) {
-      await cam.dispose();
+      await _soltar(cam);
       if (!mounted) return;
       setState(
         () => _sinPermiso =
@@ -130,19 +160,19 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       return;
     }
     if (!mounted) {
-      await cam.dispose();
+      await _soltar(cam);
       return;
     }
-    final vieja = _cam;
     setState(() {
       _cam = cam;
       _sinPermiso = false;
     });
-    await vieja?.dispose();
   }
 
   /// Llega ~30 veces por segundo; solo se convierte uno cada 1,5 s (lo decide el controller).
   void _alFotograma(CameraImage im) {
+    // Pueden llegar fotogramas en cola después de cerrar la pantalla.
+    if (!mounted) return;
     if (_convirtiendo || !ref.read(camaraProvider.notifier).quiereFotograma()) {
       return;
     }
@@ -348,11 +378,8 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       );
     }
     if (vista == null) return const ColoredBox(color: Color(0xFF111111));
-    // Parte "teléfono" del híbrido: se tiñe al instante; el resultado real lo da el GPU.
-    final aprox = AppFiltros.aproximacion(filtro);
-    return aprox == null
-        ? vista
-        : ColorFiltered(colorFilter: aprox, child: vista);
+    // Visor en vivo con shaders en la GPU del teléfono; la foto la procesa PyCUDA.
+    return VistaFiltrada(filtro: filtro, child: vista);
   }
 
   Widget _barraSuperior(

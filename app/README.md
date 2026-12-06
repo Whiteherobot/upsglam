@@ -36,7 +36,7 @@ el teléfono; "Guardar y probar" llama a `GET /api/salud`.
 
 ```bash
 flutter analyze          # sin avisos
-flutter test             # 49 pruebas: contrato con el backend, cámara híbrida, editor con Aplicar, publicar, comentarios en vivo, perfil
+flutter test             # 62 pruebas: contrato con el backend, cámara (filtros en vivo y GPU), editor con Aplicar, publicar, comentarios en vivo, perfil
 flutter build apk --release
 ```
 
@@ -58,12 +58,25 @@ lib/
 ## Cámara en vivo (deslizar el feed a la derecha)
 
 Como las Historias de Instagram: cámara a pantalla completa, los filtros pasan por dentro del aro
-del disparador y tocar el del centro toma la foto. Es **híbrida**:
+del disparador y tocar el del centro toma la foto. Tiene dos GPU con papeles distintos:
 
-1. La vista se tiñe al instante en el teléfono (`AppFiltros.aproximacion`), sin esperar a nadie.
-2. Cada 1,5 s un fotograma de 256 px va a `POST /api/vistas-previas` (WebFlux lo reenvía al GPU) y
-   las burbujas del carrusel pasan a ser **las reales del kernel**. Nunca hay dos en vuelo.
-3. Al disparar, la foto completa va al editor con el filtro ya enviado a `POST /procesamientos`.
+1. **Visor en vivo, en la GPU del teléfono.** Los 8 filtros están portados a shaders GLSL
+   (`app/shaders/*.frag`, uno por kernel de `servicio_gpu/app/kernels/filtros.cu`) y se aplican a la
+   cámara con `ImageFilter.shader` (`lib/screens/camara/vista_filtrada.dart`). El filtro se ve a
+   pantalla completa, a la velocidad de la cámara, y cambiarlo es inmediato, como en Instagram.
+   "Graduación UPS" deja caer el confeti y "Glitch VHS" tiembla. Solo es vista previa: **nunca se
+   envía ni se publica**. Sin Impeller (pruebas, teléfonos viejos) la vista usa un tinte aproximado
+   (`AppFiltros.aproximacion`).
+2. **Burbujas, en la GPU del servidor.** Cada 1,5 s un fotograma de 256 px va a
+   `POST /api/vistas-previas` (WebFlux lo reenvía al GPU) y las burbujas del carrusel pasan a ser
+   **las reales del kernel PyCUDA**. Nunca hay dos en vuelo.
+3. **La foto, en PyCUDA.** Al disparar, la foto completa va al editor con el filtro ya enviado a
+   `POST /procesamientos`. Ese resultado es el que se guarda en Storage, registra sus métricas
+   (bloque, grid, hilos, tiempo de kernel) y se publica.
+
+Por qué así: mandar cada cuadro al servidor (túnel + red + kernel) toma 200–500 ms, o sea 2–5
+cuadros por segundo con retraso. El visor en el teléfono da la experiencia de Instagram y la
+rúbrica se cumple igual, porque todo lo que se procesa, se mide y se publica sale de PyCUDA.
 
 **Para Michael:** el endpoint `POST /api/v1/vistas-previas` del GPU ya responde el formato que consume
 la app: una lista de objetos `{"filtro", "nombre", "imagen_base64"}` en el orden de los 8 filtros.
