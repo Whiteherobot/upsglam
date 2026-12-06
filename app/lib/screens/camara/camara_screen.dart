@@ -43,6 +43,11 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
 
   /// Evita dos aperturas a la vez: el diálogo de permiso dispara inactive/resumed mientras abre.
   bool _abriendo = false;
+  // Cámara realmente abierta: los fotogramas se rotan/espejan según esta, no según el índice.
+  CameraDescription? _descAbierta;
+  // Liberación en curso: la siguiente apertura la espera (CameraX comparte el proveedor).
+  Future<void>? _liberando;
+  bool _enPrimerPlano = true;
 
   /// Sin cámara (simulador, pruebas): foto fija que hace de vista y de fotograma.
   Uint8List? _prueba;
@@ -72,11 +77,13 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState estado) {
     if (_prueba != null) return;
+    _enPrimerPlano = estado == AppLifecycleState.resumed;
+    // Si se está abriendo, _abrir() revisa _enPrimerPlano al terminar.
     if (_abriendo) return;
     if (estado == AppLifecycleState.inactive) {
       final c = _cam;
       _cam = null;
-      _soltar(c);
+      _liberando = _soltar(c);
     } else if (estado == AppLifecycleState.resumed && _cam == null) {
       _abrirCamara();
     }
@@ -132,6 +139,8 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   Future<void> _abrir() async {
     // En Android, CameraX comparte un solo proveedor: soltar la cámara vieja DESPUÉS de abrir
     // la nueva hace unbindAll() y apaga también la nueva (pantalla negra al girar).
+    final pendiente = _liberando;
+    if (pendiente != null) await pendiente;
     final vieja = _cam;
     if (vieja != null) {
       setState(() => _cam = null);
@@ -159,10 +168,12 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       );
       return;
     }
-    if (!mounted) {
+    // La app pasó a segundo plano mientras se abría: no quedarse con la cámara.
+    if (!mounted || !_enPrimerPlano) {
       await _soltar(cam);
       return;
     }
+    _descAbierta = desc;
     setState(() {
       _cam = cam;
       _sinPermiso = false;
@@ -176,8 +187,9 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
     if (_convirtiendo || !ref.read(camaraProvider.notifier).quiereFotograma()) {
       return;
     }
+    final desc = _descAbierta;
+    if (desc == null) return;
     _convirtiendo = true;
-    final desc = _camaras[_indiceCamara];
     final crudo = FotogramaCrudo(
       ancho: im.width,
       alto: im.height,
@@ -207,7 +219,8 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   }
 
   Future<void> _girar() async {
-    if (_camaras.length < 2 || _disparando) return;
+    // Durante una apertura se ignora el toque: el índice no se adelanta a la cámara abierta.
+    if (_camaras.length < 2 || _disparando || _abriendo) return;
     _indiceCamara = (_indiceCamara + 1) % _camaras.length;
     await _abrirCamara();
   }
