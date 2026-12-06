@@ -102,10 +102,8 @@ git commit -m "test: campañas k6 directa y por WebFlux con 3 repeticiones"
 git push -u origin pruebas/campanas
 ```
 
-## Antes del paso 3: cambio de código pendiente en el servicio GPU
+## Registro por solicitud (hecho)
 
-La rúbrica pide "registros por solicitud identificable que prueben el lanzamiento de los kernels propios".
-Hoy `servicio_gpu/app/cola.py` no escribe nada por solicitud. Basta una línea de log en `_trabajador`
-cuando la solicitud pasa a `completada` (y otra cuando pasa a `fallida`), con: `id`, filtro, nivel, ancho×alto,
-kernels lanzados, bloque, grid, `kernel_ms` y `gpu_total_ms`. Después, `docker compose up --build -d`.
-Así los logs del paso 5 traen cada solicitud de la campaña y se pueden cruzar por `id` con el historial.
+`servicio_gpu/app/cola.py` escribe una línea por solicitud completada o fallida con `id`, filtro, nivel,
+ancho×alto, kernels lanzados, bloque, grid, `kernel_ms` y `gpu_total_ms`. Los logs del paso 5 se cruzan
+por `id` con el historial. Antes de medir, cerrar cualquier otra app que use la GPU (`campana.sh` avisa).

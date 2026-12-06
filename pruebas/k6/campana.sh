@@ -45,6 +45,9 @@ for rep in $(seq 1 "$REPETICIONES"); do
     nvidia-smi --query-gpu=name,driver_version,memory.used,utilization.gpu --format=csv,noheader || true
     nvidia-smi --query-compute-apps=process_name,used_memory --format=csv,noheader || true
   } > "$SALIDA/condiciones.txt"
+  # La GPU debe estar libre: nvidia-smi mide el uso de todo el dispositivo, no por proceso.
+  OTRAS=$(nvidia-smi --query-compute-apps=process_name --format=csv,noheader 2>/dev/null | grep -v python || true)
+  [ -n "$OTRAS" ] && echo "  AVISO: otras apps usan la GPU, ciérralas antes de medir:" && echo "$OTRAS"
   curl -s "$SALUD" > "$SALIDA/salud.json" || true
 
   # Bloque 3 - Un nivel por corrida, con 10 s de pausa para que la cola se vacíe.
@@ -57,6 +60,8 @@ for rep in $(seq 1 "$REPETICIONES"); do
       -e CUENTAS="${CUENTAS:-}" -e SUPABASE_URL="${SUPABASE_URL:-}" -e SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}" \
       --summary-export "$SALIDA/$nivel.json" carga.js > "$SALIDA/$nivel.txt" 2>&1 \
       || echo "  (algún umbral no se cumplió, ver $nivel.txt)"
+    # k6 exporta setup_data (tokens de las cuentas de prueba): no deben quedar en el repo.
+    "${PYTHON:-python3}" -c 'import json,sys; f=sys.argv[1]; d=json.load(open(f)); d.pop("setup_data",None); json.dump(d,open(f,"w"),indent=4)' "$SALIDA/$nivel.json" || true
     sleep 10
   done
   kill "$MONITOR" 2>/dev/null || true

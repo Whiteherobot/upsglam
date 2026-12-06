@@ -10,7 +10,7 @@ sec CPU;                lscpu 2>/dev/null | grep -E 'Model name|^CPU\(s\)|Thread
 sec RAM;                free -h 2>/dev/null | head -n 2
 sec GPU;                nvidia-smi --query-gpu=name,memory.total,driver_version,compute_cap --format=csv,noheader 2>&1
                         nvidia-smi 2>/dev/null | grep -o 'CUDA Version: [0-9.]*'
-sec "CUDA del anfitrión"; ver nvcc --version | tail -n 1
+sec "CUDA del anfitrión"; command -v nvcc >/dev/null 2>&1 && nvcc --version | grep release || echo "nvcc: no instalado"
 sec Docker;             ver docker --version; ver docker compose version
 sec "NVIDIA Container Toolkit"; ver nvidia-ctk --version
 sec cloudflared;        ver cloudflared --version

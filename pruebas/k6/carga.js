@@ -129,11 +129,12 @@ export default function (datos) {
         { headers: { Authorization: `Bearer ${cuenta.token}` }, tags: { tipo: "procesar" } })
     : http.post(`${BASE}/api/v1/solicitudes?esperar=true`, cuerpo, { tags: { tipo: "procesar" } });
   intentos.add(1);
-  latencia.add(r.timings.duration);
   if (exec.scenario.name === "recuperacion") ok_recuperacion.add(r.status === 200);
   if (r.status === 503) { rechazos.add(1); errores.add(false); return; }
   errores.add(r.status !== 200);
   if (!check(r, { "200 completada": (x) => x.status === 200 })) return;
+  // La latencia es solo de respuestas 200: los 503 vuelven al instante y bajarían la mediana.
+  latencia.add(r.timings.duration);
 
   procesadas.add(1);
   const d = r.json();

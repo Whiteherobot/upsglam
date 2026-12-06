@@ -215,9 +215,6 @@
             "rate": 85.87116923244412
         }
     },
-    "setup_data": {
-        "cuentas": []
-    },
     "root_group": {
         "checks": {
             "200 completada": {
