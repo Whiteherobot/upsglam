@@ -33,8 +33,19 @@ class PerfilScreen extends ConsumerWidget {
 
     return perfil.when(
       loading: () => const Scaffold(body: EstadoVista.cargando()),
+      // Sin conexión, Configuración debe seguir accesible: ahí se cambia la URL del servidor.
       error: (e, _) => Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(
+          automaticallyImplyLeading: !esMio,
+          actions: [
+            if (esMio)
+              IconButton(
+                tooltip: l.configuracion,
+                icon: const Icon(Icons.menu),
+                onPressed: () => context.push(AppRoutes.configuracion),
+              ),
+          ],
+        ),
         body: EstadoVista.error(error: e, alReintentar: () => ref.invalidate(perfilProvider(id))),
       ),
       data: (p) => DefaultTabController(
