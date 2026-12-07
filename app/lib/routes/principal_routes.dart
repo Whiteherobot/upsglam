@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../models/historia.dart';
 import '../screens/actividad/actividad_screen.dart';
+import '../screens/buscar/buscar_screen.dart';
 import '../screens/camara/camara_screen.dart';
 import '../screens/comentarios/comentarios_screen.dart';
 import '../screens/configuracion/bloqueados_screen.dart';
@@ -29,6 +30,9 @@ final principalRoutes = <RouteBase>[
     branches: [
       StatefulShellBranch(
         routes: [GoRoute(path: AppRoutes.feed, builder: (_, _) => const FeedScreen())],
+      ),
+      StatefulShellBranch(
+        routes: [GoRoute(path: AppRoutes.buscar, builder: (_, _) => const BuscarScreen())],
       ),
       StatefulShellBranch(
         routes: [GoRoute(path: AppRoutes.perfil, builder: (_, _) => const PerfilScreen())],

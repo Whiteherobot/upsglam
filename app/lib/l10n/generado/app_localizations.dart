@@ -538,6 +538,12 @@ abstract class AppLocalizations {
   /// **'Inicio'**
   String get navInicio;
 
+  /// No description provided for @navBuscar.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get navBuscar;
+
   /// No description provided for @navNueva.
   ///
   /// In es, this message translates to:
@@ -549,6 +555,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Perfil'**
   String get navPerfil;
+
+  /// No description provided for @buscarHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por usuario o nombre'**
+  String get buscarHint;
+
+  /// No description provided for @buscarInicial.
+  ///
+  /// In es, this message translates to:
+  /// **'Busca estudiantes por usuario o nombre'**
+  String get buscarInicial;
+
+  /// No description provided for @buscarSinResultados.
+  ///
+  /// In es, this message translates to:
+  /// **'No encontramos estudiantes con esa búsqueda.'**
+  String get buscarSinResultados;
 
   /// No description provided for @actividad.
   ///

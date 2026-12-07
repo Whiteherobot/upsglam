@@ -264,10 +264,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navInicio => 'Inicio';
 
   @override
+  String get navBuscar => 'Buscar';
+
+  @override
   String get navNueva => 'Nueva publicación';
 
   @override
   String get navPerfil => 'Perfil';
+
+  @override
+  String get buscarHint => 'Buscar por usuario o nombre';
+
+  @override
+  String get buscarInicial => 'Busca estudiantes por usuario o nombre';
+
+  @override
+  String get buscarSinResultados =>
+      'No encontramos estudiantes con esa búsqueda.';
 
   @override
   String get actividad => 'Actividad';

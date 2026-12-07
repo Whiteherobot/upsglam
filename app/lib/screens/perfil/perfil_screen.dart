@@ -14,7 +14,7 @@ import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/imagen_red.dart';
 import '../../widgets/common/insignia_ups.dart';
-import '../../widgets/common/textos_error.dart';
+import '../../widgets/perfil/boton_seguir.dart';
 
 /// Pantallas 7 y 9: mi perfil (con historial de ediciones) o el de otra persona.
 class PerfilScreen extends ConsumerWidget {
@@ -140,59 +140,16 @@ class PerfilScreen extends ConsumerWidget {
   }
 }
 
-class _Cabecera extends ConsumerStatefulWidget {
+class _Cabecera extends ConsumerWidget {
   const _Cabecera({required this.perfil, required this.esMio});
   final Perfil perfil;
   final bool esMio;
 
   @override
-  ConsumerState<_Cabecera> createState() => _CabeceraState();
-}
-
-class _CabeceraState extends ConsumerState<_Cabecera> {
-  bool? _loSigo;
-  bool _cambiandoSeguimiento = false;
-
-  @override
-  void didUpdateWidget(covariant _Cabecera oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.perfil.loSigo != widget.perfil.loSigo) {
-      _loSigo = widget.perfil.loSigo;
-    }
-  }
-
-  Future<void> _alternarSeguimiento() async {
-    if (_cambiandoSeguimiento) return;
-    final anterior = _loSigo ?? widget.perfil.loSigo;
-    setState(() {
-      _loSigo = !anterior;
-      _cambiandoSeguimiento = true;
-    });
-    try {
-      final repo = ref.read(repositorioProvider);
-      if (anterior) {
-        await repo.dejarDeSeguir(widget.perfil.id);
-      } else {
-        await repo.seguir(widget.perfil.id);
-      }
-      ref.invalidate(perfilProvider(widget.perfil.id));
-    } catch (e) {
-      if (mounted) {
-        setState(() => _loSigo = anterior);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(textosError(AppLocalizations.of(context), e).$1)));
-      }
-    } finally {
-      if (mounted) setState(() => _cambiandoSeguimiento = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final perfil = widget.perfil;
-    final esMio = widget.esMio;
-    final loSigo = _loSigo ?? perfil.loSigo;
+    final perfil = this.perfil;
+    final esMio = this.esMio;
     Widget dato(int n, String etiqueta, VoidCallback? onTap) => Expanded(
           child: InkWell(
             onTap: onTap,
@@ -269,23 +226,7 @@ class _CabeceraState extends ConsumerState<_Cabecera> {
           else
             SizedBox(
               width: double.infinity,
-              child: loSigo
-                  ? OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColores.azul,
-                        minimumSize: const Size.fromHeight(36),
-                      ),
-                      onPressed: _cambiandoSeguimiento ? null : _alternarSeguimiento,
-                      child: Text(l.siguiendo),
-                    )
-                  : FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColores.azul,
-                        minimumSize: const Size.fromHeight(36),
-                      ),
-                      onPressed: _cambiandoSeguimiento ? null : _alternarSeguimiento,
-                      child: Text(l.seguir),
-                    ),
+              child: BotonSeguir(perfil: perfil, anchoCompleto: true),
             ),
         ],
       ),

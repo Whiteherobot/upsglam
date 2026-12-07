@@ -39,6 +39,15 @@ public class PerfilesControlador {
         this.moderacion = moderacion;
     }
 
+    @GetMapping("/buscar")
+    Flux<Perfil> buscar(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String q) {
+        String consulta = q == null ? "" : q.trim();
+        if (consulta.isEmpty()) {
+            return Flux.empty();
+        }
+        return perfiles.buscar(consulta, Sesion.usuarioId(jwt));
+    }
+
     @GetMapping("/{id}")
     Mono<Perfil> ver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         UUID yo = Sesion.usuarioId(jwt);

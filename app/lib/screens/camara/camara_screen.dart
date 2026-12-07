@@ -40,6 +40,7 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
   bool _sinPermiso = false;
   bool _disparando = false;
   bool _convirtiendo = false;
+  bool _flashPantalla = false;
 
   /// Evita dos aperturas a la vez: el diálogo de permiso dispara inactive/resumed mientras abre.
   bool _abriendo = false;
@@ -157,7 +158,11 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
     );
     try {
       await cam.initialize();
-      await cam.setFlashMode(_flash);
+      try {
+        await cam.setFlashMode(FlashMode.off);
+      } on CameraException {
+        // Algunas cámaras frontales no implementan el control de flash.
+      }
       await cam.startImageStream(_alFotograma);
     } on CameraException catch (e) {
       await _soltar(cam);
@@ -225,12 +230,10 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
     await _abrirCamara();
   }
 
-  Future<void> _cambiarFlash() async {
-    final siguiente = _flash == FlashMode.off
-        ? FlashMode.always
-        : FlashMode.off;
-    setState(() => _flash = siguiente);
-    await _cam?.setFlashMode(siguiente);
+  void _cambiarFlash() {
+    setState(() {
+      _flash = _flash == FlashMode.off ? FlashMode.always : FlashMode.off;
+    });
   }
 
   Future<void> _disparar() async {
@@ -243,7 +246,30 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       if (bytes == null && cam != null && cam.value.isInitialized) {
         // Android no deja tomar foto con el flujo de fotogramas abierto.
         if (cam.value.isStreamingImages) await cam.stopImageStream();
-        bytes = await (await cam.takePicture()).readAsBytes();
+        if (_flash != FlashMode.off &&
+            _descAbierta?.lensDirection == CameraLensDirection.front) {
+          if (mounted) setState(() => _flashPantalla = true);
+          try {
+            await Future.delayed(const Duration(milliseconds: 350));
+            bytes = await (await cam.takePicture()).readAsBytes();
+          } finally {
+            if (mounted) setState(() => _flashPantalla = false);
+          }
+        } else if (_flash != FlashMode.off) {
+          try {
+            await cam.setFlashMode(FlashMode.torch);
+            await Future.delayed(const Duration(milliseconds: 350));
+            bytes = await (await cam.takePicture()).readAsBytes();
+          } finally {
+            try {
+              await cam.setFlashMode(FlashMode.off);
+            } on CameraException {
+              // La captura ya terminó; no impedir que la vista previa se recupere.
+            }
+          }
+        } else {
+          bytes = await (await cam.takePicture()).readAsBytes();
+        }
       }
       if (bytes != null) await _seguirConFoto(bytes, 'camara.jpg');
     } on CameraException {
@@ -254,7 +280,11 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       if (cam != null &&
           cam.value.isInitialized &&
           !cam.value.isStreamingImages) {
-        await cam.startImageStream(_alFotograma);
+        try {
+          await cam.startImageStream(_alFotograma);
+        } on CameraException {
+          // La próxima apertura volverá a inicializar la vista previa.
+        }
       }
     }
   }
@@ -297,42 +327,54 @@ class _CamaraScreenState extends ConsumerState<CamaraScreen>
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _vista(e.filtro),
-                      // Degradados para que los íconos blancos se lean sobre cielo claro.
-                      const _Degradado(arriba: true),
-                      const _Degradado(arriba: false),
-                      _barraSuperior(l, e, modoDev),
-                      if (_prueba != null)
-                        Positioned(
-                          top: 64,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: _Chip(texto: l.camaraImagenPrueba),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _vista(e.filtro),
+                          // Degradados para que los íconos blancos se lean sobre cielo claro.
+                          const _Degradado(arriba: true),
+                          const _Degradado(arriba: false),
+                          _barraSuperior(l, e, modoDev),
+                          if (_prueba != null)
+                            Positioned(
+                              top: 64,
+                              left: 0,
+                              right: 0,
+                              child: Center(
+                                child: _Chip(texto: l.camaraImagenPrueba),
+                              ),
+                            ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 20,
+                            child: _carruselFiltros(l, e),
                           ),
-                        ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 20,
-                        child: _carruselFiltros(l, e),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  _barraInferior(l),
+                ],
               ),
-              _barraInferior(l),
-            ],
-          ),
+            ),
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _flashPantalla ? 1 : 0,
+                duration: const Duration(milliseconds: 80),
+                child: const ColoredBox(color: Colors.white),
+              ),
+            ),
+          ],
         ),
       ),
     );

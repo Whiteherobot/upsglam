@@ -573,6 +573,26 @@ class RepositorioFalso implements Repositorio {
   }
 
   @override
+  Future<List<Perfil>> buscarPerfiles(String q) async {
+    await _esperar();
+    final consulta = q.trim().toLowerCase();
+    if (consulta.isEmpty) return [];
+    final encontrados = [_michi, _jordy]
+        .where((p) =>
+            !_bloqueados.contains(p.id) &&
+            (p.usuario.toLowerCase().contains(consulta) ||
+                p.nombre.toLowerCase().contains(consulta)))
+        .toList()
+      ..sort((a, b) {
+        final aEmpieza = a.usuario.toLowerCase().startsWith(consulta);
+        final bEmpieza = b.usuario.toLowerCase().startsWith(consulta);
+        if (aEmpieza != bEmpieza) return aEmpieza ? -1 : 1;
+        return a.usuario.toLowerCase().compareTo(b.usuario.toLowerCase());
+      });
+    return encontrados.take(30).map(_perfilConDatos).toList();
+  }
+
+  @override
   Future<void> seguir(String id) async {
     await _esperar();
     final perfil = _o404([_yo, _michi, _jordy].where((p) => p.id == id));

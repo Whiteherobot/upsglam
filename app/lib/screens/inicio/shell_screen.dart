@@ -9,7 +9,7 @@ import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/avatar_usuario.dart';
 
-/// Barra inferior como la de Instagram: solo íconos (Inicio, Nueva, Perfil).
+/// Barra inferior como la de Instagram: solo íconos (Inicio, Buscar, Nueva, Perfil).
 /// "Nueva" no es una pestaña: abre el flujo de publicar encima.
 class ShellScreen extends ConsumerWidget {
   const ShellScreen({super.key, required this.shell});
@@ -20,7 +20,8 @@ class ShellScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final miId = ref.watch(miIdProvider);
     final yo = miId == null ? null : ref.watch(perfilProvider(miId)).valueOrNull;
-    final enPerfil = shell.currentIndex == 1;
+    final enBuscar = shell.currentIndex == 1;
+    final enPerfil = shell.currentIndex == 2;
 
     void ir(int rama) => shell.goBranch(rama, initialLocation: rama == shell.currentIndex);
 
@@ -45,6 +46,14 @@ class ShellScreen extends ConsumerWidget {
                   onPressed: () => ir(0),
                 ),
                 IconButton(
+                  tooltip: l.navBuscar,
+                  icon: Icon(
+                    enBuscar ? Icons.search_rounded : Icons.search,
+                    size: 28,
+                  ),
+                  onPressed: () => ir(1),
+                ),
+                IconButton(
                   tooltip: l.navNueva,
                   icon: const Icon(Icons.add_box_outlined, size: 28),
                   onPressed: () {
@@ -54,7 +63,7 @@ class ShellScreen extends ConsumerWidget {
                 ),
                 IconButton(
                   tooltip: l.navPerfil,
-                  onPressed: () => ir(1),
+                  onPressed: () => ir(2),
                   icon: Container(
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(

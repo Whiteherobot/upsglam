@@ -41,6 +41,13 @@ class SeguridadYValidacionTest {
     }
 
     @Test
+    void buscarPerfilesSinTokenDevuelve401() {
+        cliente.get().uri("/api/perfiles/buscar?q=andres").exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody().jsonPath("$.error").isEqualTo("sesion_expirada");
+    }
+
+    @Test
     void tokenInvalidoDevuelve401() {
         cliente.get().uri("/api/feed").header("Authorization", "Bearer abc.def.ghi").exchange()
                 .expectStatus().isUnauthorized();

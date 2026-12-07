@@ -61,6 +61,23 @@ public class PerfilRepositorio {
                 .first();
     }
 
+    public Flux<Perfil> buscar(String consulta, UUID quienMira) {
+        String escapada = consulta.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return bd.sql("select " + columnasPara() + " from perfiles u "
+                        + "where u.id <> :quien_mira "
+                        + "and (u.usuario ilike :consulta escape '!' or u.nombre ilike :consulta escape '!') "
+                        + "and not exists (select 1 from bloqueos b where "
+                        + "(b.bloqueador_id = :quien_mira and b.bloqueado_id = u.id) "
+                        + "or (b.bloqueador_id = u.id and b.bloqueado_id = :quien_mira)) "
+                        + "order by case when u.usuario ilike :prefijo escape '!' then 0 else 1 end, "
+                        + "lower(u.usuario), u.id limit 30")
+                .bind("quien_mira", quienMira)
+                .bind("consulta", "%" + escapada + "%")
+                .bind("prefijo", escapada + "%")
+                .map((fila, meta) -> Perfil.desdeConSeguimiento(fila))
+                .all();
+    }
+
     public Mono<Void> seguir(UUID seguidor, UUID seguido) {
         return bd.sql("insert into seguidores (seguidor_id, seguido_id) values (:seguidor, :seguido) "
                         + "on conflict do nothing")

@@ -249,6 +249,11 @@ class RepositorioApi implements Repositorio {
       Perfil.fromJson(await _getMapa('/perfiles/$id'));
 
   @override
+  Future<List<Perfil>> buscarPerfiles(String q) async => _lista(
+    await _get('/perfiles/buscar', query: {'q': q}),
+  ).map(Perfil.fromJson).toList();
+
+  @override
   Future<void> seguir(String id) =>
       _llamar(() => _dio.post<void>('/perfiles/$id/seguir'));
 

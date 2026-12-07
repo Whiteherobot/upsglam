@@ -8,6 +8,7 @@ import '../../models/perfil.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
+import '../../widgets/perfil/boton_seguir.dart';
 
 class SeguidoresScreen extends ConsumerWidget {
   const SeguidoresScreen({
@@ -60,6 +61,7 @@ class _FilaPerfil extends StatelessWidget {
         leading: AvatarUsuario(perfil, radio: 22),
         title: Text(perfil.usuario, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(perfil.nombre),
+        trailing: BotonSeguir(perfil: perfil),
         onTap: () => context.push(AppRoutes.perfilDe(perfil.id)),
       );
 }

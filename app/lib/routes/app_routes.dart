@@ -9,6 +9,7 @@ class AppRoutes {
 
   // Pestañas de la barra inferior (2 y 7)
   static const feed = '/';
+  static const buscar = '/buscar';
   static const perfil = '/perfil';
 
   // Encima de las pestañas

@@ -71,6 +71,15 @@ class ModeracionYCuentaTest {
     }
 
     @Test
+    void buscarPerfilesConConsultaVaciaDevuelveListaVacia() {
+        cliente.mutateWith(mockJwt().jwt(j -> j.subject(yo.toString())))
+                .get().uri("/api/perfiles/buscar?q=%20%20")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().json("[]");
+    }
+
+    @Test
     void lasRutasDeMiCuentaPidenSesion() {
         var sinSesion = WebTestClient.bindToApplicationContext(contexto).apply(springSecurity())
                 .configureClient().build();
