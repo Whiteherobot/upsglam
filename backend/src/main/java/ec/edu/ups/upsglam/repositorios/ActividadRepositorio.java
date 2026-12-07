@@ -14,7 +14,7 @@ public class ActividadRepositorio {
 
     private static final int MAXIMO_AVISOS = 50;
 
-    // Tres consultas con las mismas columnas, unidas: likes y comentarios de otros en mis fotos
+    // Cuatro consultas con las mismas columnas, unidas: actividad de otros en mi cuenta
     // (sin los usuarios que bloqueé) y el resultado de mis propios procesamientos.
     private static final String SELECT = """
             select * from (
@@ -40,6 +40,15 @@ public class ActividadRepositorio {
               join perfiles u on u.id = c.usuario_id
               where c.usuario_id <> :yo
                 and not exists (select 1 from bloqueos b where b.bloqueador_id = :yo and b.bloqueado_id = c.usuario_id)
+              union all
+              select 'seguidor-' || s.seguidor_id, 'seguidor', s.creado,
+                     """ + PerfilRepositorio.COLUMNAS + """
+                     ,
+                     cast(null as text), cast(null as uuid), cast(null as uuid), cast(null as text)
+              from seguidores s
+              join perfiles u on u.id = s.seguidor_id
+              where s.seguido_id = :yo
+                and not exists (select 1 from bloqueos b where b.bloqueador_id = :yo and b.bloqueado_id = s.seguidor_id)
               union all
               select 'procesamiento-' || pr.id,
                      case when pr.estado = 'completada' then 'procesamiento_listo' else 'procesamiento_fallido' end,

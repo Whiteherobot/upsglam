@@ -713,6 +713,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actLike => 'le dio me gusta a tu publicación.';
 
   @override
+  String actSeguidor(String tiempo) {
+    return 'empezó a seguirte · hace $tiempo';
+  }
+
+  @override
   String actComentario(String texto) {
     return 'comentó: «$texto»';
   }
@@ -730,7 +735,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sinActividadTexto =>
-      'Aquí verás los me gusta, los comentarios y cuándo tus fotos salen de la GPU.';
+      'Aquí verás quién te sigue, los me gusta, los comentarios y cuándo tus fotos salen de la GPU.';
 
   @override
   String get cuenta => 'CUENTA';

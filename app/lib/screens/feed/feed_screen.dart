@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../controllers/editor_controller.dart';
 import '../../controllers/feed_controller.dart';
+import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/aviso_datos_falsos.dart';
@@ -19,6 +20,7 @@ class FeedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final feed = ref.watch(feedControllerProvider);
+    final avisosNuevos = ref.watch(avisosNuevosProvider).valueOrNull ?? 0;
     final alcance = ref.watch(alcanceFeedProvider);
     void nueva() {
       ref.read(editorProvider.notifier).reiniciar();
@@ -36,7 +38,13 @@ class FeedScreen extends ConsumerWidget {
           ),
           IconButton(
             tooltip: l.actividad,
-            icon: const Icon(Icons.favorite_border),
+            icon: Badge(
+              key: const Key('avisos-nuevos-badge'),
+              isLabelVisible: avisosNuevos > 0,
+              backgroundColor: Colors.red,
+              label: Text(avisosNuevos > 9 ? '9+' : '$avisosNuevos'),
+              child: const Icon(Icons.favorite_border),
+            ),
             onPressed: () => context.push(AppRoutes.actividad),
           ),
         ],

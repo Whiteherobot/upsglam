@@ -134,6 +134,12 @@ class RepositorioFalso implements Repositorio {
       urlMiniatura: _foto('p3'),
     ),
     Actividad(
+      id: 'a-seguidor-u2',
+      tipo: TipoActividad.seguidor,
+      fecha: DateTime.now().subtract(const Duration(minutes: 2)),
+      autor: _jordy,
+    ),
+    Actividad(
       id: 'a2',
       tipo: TipoActividad.procesamientoFallido,
       fecha: DateTime.now().subtract(const Duration(days: 1)),

@@ -7,7 +7,7 @@ import ec.edu.ups.upsglam.config.Propiedades;
 import io.r2dbc.spi.Row;
 
 /**
- * Un aviso de la pestaña Actividad. tipo: like, comentario, procesamiento_listo o procesamiento_fallido.
+ * Un aviso de la pestaña Actividad. tipo: like, comentario, seguidor, procesamiento_listo o procesamiento_fallido.
  * autor es null en los avisos del sistema (procesamientos); texto es el comentario o el motivo del fallo.
  */
 public record Actividad(String id, String tipo, Instant fecha, Perfil autor, String texto, UUID publicacionId,

@@ -283,6 +283,14 @@
   "estaSemana": "Esta semana",
   "anteriores": "Anteriores",
   "actLike": "le dio me gusta a tu publicación.",
+  "actSeguidor": "empezó a seguirte · hace {tiempo}",
+  "@actSeguidor": {
+    "placeholders": {
+      "tiempo": {
+        "type": "String"
+      }
+    }
+  },
   "actComentario": "comentó: «{texto}»",
   "@actComentario": {
     "placeholders": {
@@ -301,7 +309,7 @@
   },
   "actFallido": "No pudimos editar tu foto.",
   "sinActividadTitulo": "Aún no hay actividad",
-  "sinActividadTexto": "Aquí verás los me gusta, los comentarios y cuándo tus fotos salen de la GPU.",
+  "sinActividadTexto": "Aquí verás quién te sigue, los me gusta, los comentarios y cuándo tus fotos salen de la GPU.",
   "cuenta": "CUENTA",
   "cambiarContrasena": "Cambiar contraseña",
   "enlaceContrasenaEnviado": "Te enviamos un enlace a tu correo para cambiarla.",

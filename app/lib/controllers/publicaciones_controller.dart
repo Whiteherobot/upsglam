@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 
@@ -37,6 +40,54 @@ final procesamientoProvider = FutureProvider.autoDispose.family<Procesamiento, S
 
 final actividadProvider = FutureProvider.autoDispose<List<Actividad>>(
     (ref) => ref.watch(repositorioProvider).actividad());
+
+final avisosNuevosProvider = FutureProvider.autoDispose<int>((ref) {
+  final repo = ref.watch(repositorioProvider);
+  final preferencias = ref.watch(preferenciasProvider);
+  final observador = _ObservadorActividad(() => ref.invalidateSelf());
+  WidgetsBinding.instance.addObserver(observador);
+  observador.actualizar(WidgetsBinding.instance.lifecycleState);
+  ref.onDispose(() => observador.dispose());
+
+  return repo.actividad().then((avisos) {
+    final guardada = preferencias.getString('ultimaActividadVista');
+    final ultimaVista = guardada == null ? null : DateTime.parse(guardada);
+    return avisos
+        .where(
+          (aviso) =>
+              aviso.tipo != TipoActividad.procesamientoListo &&
+              aviso.tipo != TipoActividad.procesamientoFallido &&
+              (ultimaVista == null || aviso.fecha.isAfter(ultimaVista)),
+        )
+        .length;
+  });
+});
+
+class _ObservadorActividad with WidgetsBindingObserver {
+  _ObservadorActividad(this.alActualizar);
+
+  final VoidCallback alActualizar;
+  Timer? _timer;
+
+  void actualizar(AppLifecycleState? estado) {
+    _timer?.cancel();
+    _timer = null;
+    if (estado == AppLifecycleState.resumed) {
+      _timer = Timer.periodic(const Duration(seconds: 30), (_) => alActualizar());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    actualizar(estado);
+    if (estado == AppLifecycleState.resumed) alActualizar();
+  }
+
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+  }
+}
 
 final bloqueadosProvider = FutureProvider.autoDispose<List<Perfil>>(
     (ref) => ref.watch(repositorioProvider).bloqueados());

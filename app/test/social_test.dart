@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:upsglam/controllers/publicaciones_controller.dart';
 import 'package:upsglam/models/publicacion.dart';
 import 'package:upsglam/routes/app_routes.dart';
 import 'package:upsglam/routes/router.dart';
@@ -24,6 +25,27 @@ Future<void> _ir(WidgetTester tester, ProviderContainer c, String ruta) async {
 }
 
 void main() {
+  testWidgets('el badge de actividad se limpia al abrir y muestra nuevos seguidores',
+      (tester) async {
+    telefonoAlto(tester);
+    final (_, contenedor) = await abrirApp(tester);
+    await entrar(tester);
+
+    final badge = find.byKey(const Key('avisos-nuevos-badge'));
+    expect(tester.widget<Badge>(badge).isLabelVisible, isTrue);
+    expect(contenedor.read(avisosNuevosProvider).valueOrNull, 2);
+
+    await tester.tap(find.byTooltip('Actividad'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('empezó a seguirte', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Seguir'), findsOneWidget);
+    expect(contenedor.read(avisosNuevosProvider).valueOrNull, 0);
+  });
+
   testWidgets('el feed muestra el sello GPU y su recorrido', (tester) async {
     telefonoAlto(tester);
     await abrirApp(tester, vaciarFeed: false);

@@ -1354,6 +1354,12 @@ abstract class AppLocalizations {
   /// **'le dio me gusta a tu publicación.'**
   String get actLike;
 
+  /// No description provided for @actSeguidor.
+  ///
+  /// In es, this message translates to:
+  /// **'empezó a seguirte · hace {tiempo}'**
+  String actSeguidor(String tiempo);
+
   /// No description provided for @actComentario.
   ///
   /// In es, this message translates to:
@@ -1381,7 +1387,7 @@ abstract class AppLocalizations {
   /// No description provided for @sinActividadTexto.
   ///
   /// In es, this message translates to:
-  /// **'Aquí verás los me gusta, los comentarios y cuándo tus fotos salen de la GPU.'**
+  /// **'Aquí verás quién te sigue, los me gusta, los comentarios y cuándo tus fotos salen de la GPU.'**
   String get sinActividadTexto;
 
   /// No description provided for @cuenta.

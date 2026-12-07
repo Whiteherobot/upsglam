@@ -1,6 +1,12 @@
 import 'perfil.dart';
 
-enum TipoActividad { like, comentario, procesamientoListo, procesamientoFallido }
+enum TipoActividad {
+  like,
+  comentario,
+  seguidor,
+  procesamientoListo,
+  procesamientoFallido,
+}
 
 /// Un aviso de la pestaña Actividad (`GET /me/actividad`).
 class Actividad {
@@ -30,6 +36,7 @@ class Actividad {
 
   static TipoActividad _tipo(String? s) => switch (s) {
         'comentario' => TipoActividad.comentario,
+        'seguidor' => TipoActividad.seguidor,
         'procesamiento_listo' => TipoActividad.procesamientoListo,
         'procesamiento_fallido' => TipoActividad.procesamientoFallido,
         _ => TipoActividad.like,
