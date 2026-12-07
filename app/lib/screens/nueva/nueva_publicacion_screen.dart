@@ -86,7 +86,7 @@ class NuevaPublicacionScreen extends ConsumerWidget {
                         shape:
                             RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
-                      onPressed: () => _elegir(context, ref, ImageSource.camera),
+                      onPressed: () => context.push(AppRoutes.camara),
                       icon: const Icon(Icons.photo_camera_outlined),
                       label: Text(l.camara),
                     ),

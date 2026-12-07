@@ -17,6 +17,7 @@ import '../screens/nueva/nueva_publicacion_screen.dart';
 import '../screens/perfil/carrera_sede_screen.dart';
 import '../screens/perfil/editar_perfil_screen.dart';
 import '../screens/perfil/perfil_screen.dart';
+import '../screens/perfil/seguidores_screen.dart';
 import '../screens/procesamiento/detalle_procesamiento_screen.dart';
 import '../screens/publicacion/publicacion_screen.dart';
 import 'app_routes.dart';
@@ -67,6 +68,14 @@ final principalRoutes = <RouteBase>[
   GoRoute(
     path: AppRoutes.publicacion,
     builder: (_, e) => PublicacionScreen(publicacionId: e.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: AppRoutes.seguidores,
+    builder: (_, e) => SeguidoresScreen(usuarioId: e.pathParameters['id']!, mostrarSeguidores: true),
+  ),
+  GoRoute(
+    path: AppRoutes.seguidos,
+    builder: (_, e) => SeguidoresScreen(usuarioId: e.pathParameters['id']!, mostrarSeguidores: false),
   ),
   GoRoute(
     path: AppRoutes.perfilOtro,

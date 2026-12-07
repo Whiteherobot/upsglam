@@ -22,7 +22,11 @@ public class ModeracionRepositorio {
     public Mono<Void> bloquear(UUID yo, UUID otro) {
         return bd.sql("insert into bloqueos (bloqueador_id, bloqueado_id) values (:yo, :otro) on conflict do nothing")
                 .bind("yo", yo).bind("otro", otro)
-                .fetch().rowsUpdated().then();
+                .fetch().rowsUpdated().then()
+                .then(bd.sql("delete from seguidores where "
+                                + "(seguidor_id = :yo and seguido_id = :otro) "
+                                + "or (seguidor_id = :otro and seguido_id = :yo)")
+                        .bind("yo", yo).bind("otro", otro).fetch().rowsUpdated().then());
     }
 
     /** ¿bloqueador tiene bloqueado a bloqueado? */

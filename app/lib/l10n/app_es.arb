@@ -211,6 +211,12 @@
     }
   },
   "editarPerfil": "Editar perfil",
+  "seguidores": "Seguidores",
+  "seguidos": "Seguidos",
+  "seguir": "Seguir",
+  "siguiendo": "Siguiendo",
+  "sinSeguidores": "Aún no tiene seguidores.",
+  "sinSeguidos": "Aún no sigue a nadie.",
   "tuCarreraSede": "Tu carrera y sede",
   "eligeCarrera": "Elige tu carrera",
   "buscarCarrera": "Buscar carrera",

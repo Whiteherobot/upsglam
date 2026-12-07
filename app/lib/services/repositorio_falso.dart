@@ -104,6 +104,7 @@ class RepositorioFalso implements Repositorio {
 
   final _historial = <Procesamiento>[];
   final _bloqueados = <String>{};
+  final Map<String, List<String>> _seguidosPorUsuario = {};
   late final Map<String, (Perfil, Historia)> _historias = {
     'h1': (_michi, _historia('h1', _michi, 'ups', 18, vistas: 2)),
     'h2': (_michi, _historia('h2', _michi, 'neon', 8, vistas: 1)),
@@ -231,6 +232,19 @@ class RepositorioFalso implements Repositorio {
 
   int _cuenta(String usuarioId) =>
       _feed.where((p) => p.autor.id == usuarioId).length;
+
+  Perfil _perfilConDatos(Perfil perfil) {
+    final seguidos = _seguidosPorUsuario[perfil.id] ?? const <String>[];
+    final seguidores = _seguidosPorUsuario.values
+        .where((ids) => ids.contains(perfil.id))
+        .length;
+    return perfil.copyWith(
+      publicaciones: _cuenta(perfil.id),
+      seguidores: seguidores,
+      seguidos: seguidos.length,
+      loSigo: (_seguidosPorUsuario[yoId] ?? const <String>[]).contains(perfil.id),
+    );
+  }
 
   @override
   Future<EstadoServidor> salud() async {
@@ -553,10 +567,48 @@ class RepositorioFalso implements Repositorio {
   Future<Perfil> perfil(String id) async {
     await _esperar();
     final p = _o404([_yo, _michi, _jordy].where((p) => p.id == id));
-    return p.copyWith(
-      publicaciones: _cuenta(id),
+    return _perfilConDatos(p).copyWith(
       bloqueado: _bloqueados.contains(id),
     );
+  }
+
+  @override
+  Future<void> seguir(String id) async {
+    await _esperar();
+    final perfil = _o404([_yo, _michi, _jordy].where((p) => p.id == id));
+    if (perfil.id == yoId) {
+      throw const ErrorApi(TipoError.parametroNoPermitido, codigoHttp: 400);
+    }
+    final ids = _seguidosPorUsuario.putIfAbsent(yoId, () => []);
+    if (!ids.contains(id)) ids.insert(0, id);
+  }
+
+  @override
+  Future<void> dejarDeSeguir(String id) async {
+    await _esperar();
+    _seguidosPorUsuario[yoId]?.remove(id);
+  }
+
+  @override
+  Future<List<Perfil>> seguidores(String id) async {
+    await _esperar();
+    _o404([_yo, _michi, _jordy].where((p) => p.id == id));
+    final ids = _seguidosPorUsuario.entries
+        .where((e) => e.value.contains(id))
+        .map((e) => e.key)
+        .toList()
+        .reversed;
+    return ids.map((usuarioId) => _perfilConDatos(
+        _o404([_yo, _michi, _jordy].where((p) => p.id == usuarioId)))).toList();
+  }
+
+  @override
+  Future<List<Perfil>> seguidos(String id) async {
+    await _esperar();
+    _o404([_yo, _michi, _jordy].where((p) => p.id == id));
+    final ids = _seguidosPorUsuario[id] ?? const <String>[];
+    return ids.map((usuarioId) => _perfilConDatos(
+        _o404([_yo, _michi, _jordy].where((p) => p.id == usuarioId)))).toList();
   }
 
   @override
@@ -611,7 +663,7 @@ class RepositorioFalso implements Repositorio {
         );
       }
     }
-    return _yo.copyWith(publicaciones: _cuenta(yoId));
+    return _perfilConDatos(_yo);
   }
 
   @override
@@ -631,6 +683,8 @@ class RepositorioFalso implements Repositorio {
   Future<void> bloquear(String usuarioId) async {
     await _esperar();
     _bloqueados.add(usuarioId);
+    _seguidosPorUsuario[yoId]?.remove(usuarioId);
+    _seguidosPorUsuario[usuarioId]?.remove(yoId);
   }
 
   @override

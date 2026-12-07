@@ -19,6 +19,8 @@ class AppRoutes {
   static const compartir = '/nueva/compartir'; // 5
   static const comentarios = '/publicacion/:id/comentarios'; // 6
   static const perfilOtro = '/usuario/:id'; // 9
+  static const seguidores = '/usuario/:id/seguidores';
+  static const seguidos = '/usuario/:id/seguidos';
   static const configuracion = '/configuracion'; // 10
   static const bloqueados = '/configuracion/bloqueados';
   static const comoFunciona = '/configuracion/como-funciona';
@@ -34,6 +36,8 @@ class AppRoutes {
   static String comentariosDe(String id) => '/publicacion/$id/comentarios';
   static String historiasDe(int autorIndex) => '/historias/$autorIndex';
   static String perfilDe(String id) => '/usuario/$id';
+  static String seguidoresDe(String id) => '/usuario/$id/seguidores';
+  static String seguidosDe(String id) => '/usuario/$id/seguidos';
   static String publicacionDe(String id) => '/publicacion/$id';
   static String procesamientoDe(String id) => '/procesamiento/$id';
 

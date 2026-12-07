@@ -248,6 +248,22 @@ class RepositorioApi implements Repositorio {
   Future<Perfil> perfil(String id) async =>
       Perfil.fromJson(await _getMapa('/perfiles/$id'));
 
+  @override
+  Future<void> seguir(String id) =>
+      _llamar(() => _dio.post<void>('/perfiles/$id/seguir'));
+
+  @override
+  Future<void> dejarDeSeguir(String id) =>
+      _llamar(() => _dio.delete<void>('/perfiles/$id/seguir'));
+
+  @override
+  Future<List<Perfil>> seguidores(String id) async =>
+      _lista(await _get('/perfiles/$id/seguidores')).map(Perfil.fromJson).toList();
+
+  @override
+  Future<List<Perfil>> seguidos(String id) async =>
+      _lista(await _get('/perfiles/$id/seguidos')).map(Perfil.fromJson).toList();
+
   // PATCH /me/perfil (multipart: nombre, usuario, bio y `avatar` opcional) → Perfil
   @override
   Future<Perfil> editarPerfil({

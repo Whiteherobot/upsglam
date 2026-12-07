@@ -94,7 +94,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         leadingWidth: 96,
         leading: TextButton(
           onPressed: () => context.pop(),
-          child: Text(l.cancelar, style: const TextStyle(color: AppColores.tinta)),
+          child: Text(l.cancelar, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         ),
         centerTitle: true,
         title: Text(l.editarPerfil, style: const TextStyle(fontWeight: FontWeight.w700)),

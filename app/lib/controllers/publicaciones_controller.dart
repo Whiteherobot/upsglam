@@ -17,6 +17,12 @@ final publicacionProvider =
 final perfilProvider = FutureProvider.autoDispose.family<Perfil, String>((ref, id) =>
     ref.watch(repositorioProvider).perfil(id));
 
+final seguidoresProvider = FutureProvider.autoDispose.family<List<Perfil>, String>(
+    (ref, id) => ref.watch(repositorioProvider).seguidores(id));
+
+final seguidosProvider = FutureProvider.autoDispose.family<List<Perfil>, String>(
+    (ref, id) => ref.watch(repositorioProvider).seguidos(id));
+
 final carrerasProvider = FutureProvider.autoDispose<List<Carrera>>(
     (ref) => ref.watch(repositorioProvider).carreras());
 

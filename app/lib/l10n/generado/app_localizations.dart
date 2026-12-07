@@ -964,6 +964,42 @@ abstract class AppLocalizations {
   /// **'Editar perfil'**
   String get editarPerfil;
 
+  /// No description provided for @seguidores.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguidores'**
+  String get seguidores;
+
+  /// No description provided for @seguidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguidos'**
+  String get seguidos;
+
+  /// No description provided for @seguir.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir'**
+  String get seguir;
+
+  /// No description provided for @siguiendo.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiendo'**
+  String get siguiendo;
+
+  /// No description provided for @sinSeguidores.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tiene seguidores.'**
+  String get sinSeguidores;
+
+  /// No description provided for @sinSeguidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no sigue a nadie.'**
+  String get sinSeguidos;
+
   /// No description provided for @tuCarreraSede.
   ///
   /// In es, this message translates to:

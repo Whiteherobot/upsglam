@@ -6,6 +6,7 @@ import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 
 import ec.edu.ups.upsglam.modelos.Perfil;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Repository
@@ -16,6 +17,12 @@ public class PerfilRepositorio {
             u.id as autor_id, u.usuario, u.nombre, u.bio, u.avatar_url,
             u.carrera, (select c.nombre from carreras c where c.clave = u.carrera) as carrera_nombre, u.sede,
             (select count(*) from publicaciones x where x.usuario_id = u.id) as autor_publicaciones""";
+
+    private static final String COLUMNAS_PERFIL = COLUMNAS + """
+            ,
+            (select count(*) from seguidores x where x.seguido_id = u.id) as autor_seguidores,
+            (select count(*) from seguidores x where x.seguidor_id = u.id) as autor_seguidos,
+            false as autor_lo_sigo""";
 
     private final DatabaseClient bd;
 
@@ -41,9 +48,54 @@ public class PerfilRepositorio {
     }
 
     public Mono<Perfil> porId(UUID id) {
-        return bd.sql("select " + COLUMNAS + " from perfiles u where u.id = :id")
+        return bd.sql("select " + COLUMNAS_PERFIL + " from perfiles u where u.id = :id")
                 .bind("id", id)
-                .map((fila, meta) -> Perfil.desde(fila))
+                .map((fila, meta) -> Perfil.desdeConSeguimiento(fila))
                 .first();
+    }
+
+    public Mono<Perfil> porId(UUID id, UUID quienMira) {
+        return bd.sql("select " + columnasPara() + " from perfiles u where u.id = :id")
+                .bind("id", id).bind("quien_mira", quienMira)
+                .map((fila, meta) -> Perfil.desdeConSeguimiento(fila))
+                .first();
+    }
+
+    public Mono<Void> seguir(UUID seguidor, UUID seguido) {
+        return bd.sql("insert into seguidores (seguidor_id, seguido_id) values (:seguidor, :seguido) "
+                        + "on conflict do nothing")
+                .bind("seguidor", seguidor).bind("seguido", seguido)
+                .fetch().rowsUpdated().then();
+    }
+
+    public Mono<Void> dejarDeSeguir(UUID seguidor, UUID seguido) {
+        return bd.sql("delete from seguidores where seguidor_id = :seguidor and seguido_id = :seguido")
+                .bind("seguidor", seguidor).bind("seguido", seguido)
+                .fetch().rowsUpdated().then();
+    }
+
+    public Flux<Perfil> seguidores(UUID id, UUID quienMira) {
+        return relacion(id, quienMira, true);
+    }
+
+    public Flux<Perfil> seguidos(UUID id, UUID quienMira) {
+        return relacion(id, quienMira, false);
+    }
+
+    private Flux<Perfil> relacion(UUID id, UUID quienMira, boolean esSeguidor) {
+        String columna = esSeguidor ? "s.seguidor_id" : "s.seguido_id";
+        String condicion = esSeguidor ? "s.seguido_id" : "s.seguidor_id";
+        return bd.sql("select " + columnasPara() + " from seguidores s "
+                        + "join perfiles u on u.id = " + columna + " where " + condicion
+                        + " = :id order by s.creado desc")
+                .bind("id", id).bind("quien_mira", quienMira)
+                .map((fila, meta) -> Perfil.desdeConSeguimiento(fila))
+                .all();
+    }
+
+    private String columnasPara() {
+        return COLUMNAS_PERFIL.replace("false as autor_lo_sigo",
+                "exists (select 1 from seguidores x where x.seguidor_id = :quien_mira "
+                        + "and x.seguido_id = u.id) as autor_lo_sigo");
     }
 }

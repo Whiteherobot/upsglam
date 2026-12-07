@@ -204,7 +204,8 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
               tooltip: l.meGustaAccion,
               onPressed: _like,
               icon: Icon(p.meGusta ? Icons.favorite : Icons.favorite_border,
-                  color: p.meGusta ? AppColores.error : AppColores.tinta, size: 26),
+                  color: p.meGusta ? AppColores.error : Theme.of(context).colorScheme.onSurface,
+                  size: 26),
             ),
             IconButton(
               tooltip: l.comentar,

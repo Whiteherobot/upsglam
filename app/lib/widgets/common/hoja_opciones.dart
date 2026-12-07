@@ -26,7 +26,9 @@ Future<void> mostrarOpciones(BuildContext context, List<OpcionHoja> opciones) =>
                     style: TextStyle(
                         fontSize: 16,
                         fontWeight: o.peligro ? FontWeight.w600 : FontWeight.w500,
-                        color: o.peligro ? AppColores.error : AppColores.tinta)),
+                        color: o.peligro
+                            ? AppColores.error
+                            : Theme.of(hoja).colorScheme.onSurface)),
                 onTap: () {
                   Navigator.pop(hoja);
                   o.alTocar();
