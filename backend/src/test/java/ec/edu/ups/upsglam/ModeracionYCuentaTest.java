@@ -64,11 +64,23 @@ class ModeracionYCuentaTest {
     }
 
     @Test
+    void seguirseAUnoMismoDevuelve400() {
+        cliente.post().uri("/api/perfiles/{id}/seguir", yo).exchange()
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.error").isEqualTo("datos_invalidos");
+    }
+
+    @Test
     void lasRutasDeMiCuentaPidenSesion() {
         var sinSesion = WebTestClient.bindToApplicationContext(contexto).apply(springSecurity())
                 .configureClient().build();
         sinSesion.delete().uri("/api/me").exchange().expectStatus().isUnauthorized();
         sinSesion.get().uri("/api/me/actividad").exchange().expectStatus().isUnauthorized();
         sinSesion.get().uri("/api/me/bloqueos").exchange().expectStatus().isUnauthorized();
+        UUID perfil = UUID.randomUUID();
+        sinSesion.post().uri("/api/perfiles/{id}/seguir", perfil).exchange().expectStatus().isUnauthorized();
+        sinSesion.delete().uri("/api/perfiles/{id}/seguir", perfil).exchange().expectStatus().isUnauthorized();
+        sinSesion.get().uri("/api/perfiles/{id}/seguidores", perfil).exchange().expectStatus().isUnauthorized();
+        sinSesion.get().uri("/api/perfiles/{id}/seguidos", perfil).exchange().expectStatus().isUnauthorized();
     }
 }

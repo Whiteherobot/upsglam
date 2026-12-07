@@ -40,4 +40,22 @@ void main() {
     repo.fallarCon = TipoError.colaLlena;
     expect(() => repo.feed(), throwsA(isA<ErrorApi>()));
   });
+
+  test('seguir y dejar de seguir actualiza listas y contadores en memoria', () async {
+    final perfilAntes = await repo.perfil('u1');
+    expect(perfilAntes.seguidores, 0);
+    expect(perfilAntes.loSigo, isFalse);
+
+    await repo.seguir('u1');
+    await repo.seguir('u1');
+    final perfilSiguiendo = await repo.perfil('u1');
+    expect(perfilSiguiendo.seguidores, 1);
+    expect(perfilSiguiendo.loSigo, isTrue);
+    expect((await repo.seguidos(RepositorioFalso.yoId)).single.id, 'u1');
+    expect((await repo.seguidores('u1')).single.id, RepositorioFalso.yoId);
+
+    await repo.dejarDeSeguir('u1');
+    expect((await repo.perfil('u1')).seguidores, 0);
+    expect((await repo.seguidos(RepositorioFalso.yoId)), isEmpty);
+  });
 }

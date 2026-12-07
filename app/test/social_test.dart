@@ -83,6 +83,29 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Desbloquear'), findsOneWidget);
   });
 
+  testWidgets('perfil muestra seguidores y seguidos, seguir alterna y abre su lista', (tester) async {
+    telefonoAlto(tester);
+    final (repo, c) = await abrirApp(tester);
+    await entrar(tester);
+    await _ir(tester, c, AppRoutes.perfilDe('u1'));
+
+    expect(find.text('Seguidores'), findsOneWidget);
+    expect(find.text('Seguidos'), findsOneWidget);
+    expect(find.text('Seguir'), findsOneWidget);
+    await tester.tap(find.text('Seguir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Siguiendo'), findsOneWidget);
+    expect((await repo.perfil('u1')).seguidores, 1);
+
+    await tester.tap(find.text('Seguidores'));
+    await tester.pumpAndSettle();
+    expect(find.text('andres'), findsOneWidget);
+    expect(find.text('Andrés Morocho'), findsOneWidget);
+    await tester.tap(find.text('andres'));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar perfil'), findsOneWidget);
+  });
+
   testWidgets('eliminar mi publicación pide confirmación y deja el historial', (tester) async {
     telefonoAlto(tester);
     final (repo, c) = await abrirApp(tester);

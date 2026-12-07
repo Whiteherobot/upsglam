@@ -10,6 +10,9 @@ class Perfil {
     this.carreraNombre,
     this.sede,
     this.bloqueado = false,
+    this.seguidores = 0,
+    this.seguidos = 0,
+    this.loSigo = false,
   });
 
   final String id;
@@ -24,10 +27,13 @@ class Perfil {
 
   /// Yo bloqueé a este usuario (no veo sus publicaciones).
   final bool bloqueado;
+  final int seguidores;
+  final int seguidos;
+  final bool loSigo;
 
   Perfil copyWith({String? usuario, String? nombre, String? bio, String? avatarUrl,
           int? publicaciones, String? carrera, String? carreraNombre, String? sede,
-          bool? bloqueado}) =>
+          bool? bloqueado, int? seguidores, int? seguidos, bool? loSigo}) =>
       Perfil(
         id: id,
         usuario: usuario ?? this.usuario,
@@ -39,6 +45,9 @@ class Perfil {
         carreraNombre: carreraNombre ?? this.carreraNombre,
         sede: sede ?? this.sede,
         bloqueado: bloqueado ?? this.bloqueado,
+        seguidores: seguidores ?? this.seguidores,
+        seguidos: seguidos ?? this.seguidos,
+        loSigo: loSigo ?? this.loSigo,
       );
 
   /// Iniciales para el avatar sin foto ("Michael Lata" → "ML").
@@ -58,5 +67,8 @@ class Perfil {
         carreraNombre: j['carrera_nombre'] as String?,
         sede: j['sede'] as String?,
         bloqueado: j['bloqueado'] as bool? ?? false,
+        seguidores: (j['seguidores'] as num?)?.toInt() ?? 0,
+        seguidos: (j['seguidos'] as num?)?.toInt() ?? 0,
+        loSigo: j['lo_sigo'] as bool? ?? false,
       );
 }

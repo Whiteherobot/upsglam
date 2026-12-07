@@ -32,7 +32,7 @@ class FiltroPredeterminadoNotifier extends Notifier<String> {
         .getString(_claveFiltroPredeterminado);
     return AppFiltros.nombres.containsKey(guardado)
         ? guardado!
-        : AppFiltros.nombres.keys.first;
+        : 'ups';
   }
 
   Future<void> elegir(String filtro) async {

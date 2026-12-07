@@ -64,6 +64,10 @@ abstract class Repositorio {
 
   // Perfiles
   Future<Perfil> perfil(String id);
+  Future<void> seguir(String id);
+  Future<void> dejarDeSeguir(String id);
+  Future<List<Perfil>> seguidores(String id);
+  Future<List<Perfil>> seguidos(String id);
   Future<Perfil> editarPerfil({
     required String nombre,
     required String usuario,

@@ -511,6 +511,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get editarPerfil => 'Editar perfil';
 
   @override
+  String get seguidores => 'Seguidores';
+
+  @override
+  String get seguidos => 'Seguidos';
+
+  @override
+  String get seguir => 'Seguir';
+
+  @override
+  String get siguiendo => 'Siguiendo';
+
+  @override
+  String get sinSeguidores => 'Aún no tiene seguidores.';
+
+  @override
+  String get sinSeguidos => 'Aún no sigue a nadie.';
+
+  @override
   String get tuCarreraSede => 'Tu carrera y sede';
 
   @override

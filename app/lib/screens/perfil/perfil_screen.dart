@@ -14,6 +14,7 @@ import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/imagen_red.dart';
 import '../../widgets/common/insignia_ups.dart';
+import '../../widgets/common/textos_error.dart';
 
 /// Pantallas 7 y 9: mi perfil (con historial de ediciones) o el de otra persona.
 class PerfilScreen extends ConsumerWidget {
@@ -81,8 +82,8 @@ class PerfilScreen extends ConsumerWidget {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _BarraPestanas(TabBar(
-                    indicatorColor: AppColores.tinta,
-                    labelColor: AppColores.tinta,
+                    indicatorColor: Theme.of(context).colorScheme.onSurface,
+                    labelColor: Theme.of(context).colorScheme.onSurface,
                     unselectedLabelColor: AppColores.textoSecundario,
                     indicatorSize: TabBarIndicatorSize.tab,
                     tabs: [
@@ -139,24 +140,75 @@ class PerfilScreen extends ConsumerWidget {
   }
 }
 
-class _Cabecera extends ConsumerWidget {
+class _Cabecera extends ConsumerStatefulWidget {
   const _Cabecera({required this.perfil, required this.esMio});
   final Perfil perfil;
   final bool esMio;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Cabecera> createState() => _CabeceraState();
+}
+
+class _CabeceraState extends ConsumerState<_Cabecera> {
+  bool? _loSigo;
+  bool _cambiandoSeguimiento = false;
+
+  @override
+  void didUpdateWidget(covariant _Cabecera oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.perfil.loSigo != widget.perfil.loSigo) {
+      _loSigo = widget.perfil.loSigo;
+    }
+  }
+
+  Future<void> _alternarSeguimiento() async {
+    if (_cambiandoSeguimiento) return;
+    final anterior = _loSigo ?? widget.perfil.loSigo;
+    setState(() {
+      _loSigo = !anterior;
+      _cambiandoSeguimiento = true;
+    });
+    try {
+      final repo = ref.read(repositorioProvider);
+      if (anterior) {
+        await repo.dejarDeSeguir(widget.perfil.id);
+      } else {
+        await repo.seguir(widget.perfil.id);
+      }
+      ref.invalidate(perfilProvider(widget.perfil.id));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loSigo = anterior);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(textosError(AppLocalizations.of(context), e).$1)));
+      }
+    } finally {
+      if (mounted) setState(() => _cambiandoSeguimiento = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final ediciones = esMio ? ref.watch(historialProvider).valueOrNull?.length : null;
-    Widget dato(int n, String etiqueta) => Expanded(
-          child: Column(
-            children: [
-              Text('$n', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              Text(etiqueta,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13)),
-            ],
+    final perfil = widget.perfil;
+    final esMio = widget.esMio;
+    final loSigo = _loSigo ?? perfil.loSigo;
+    Widget dato(int n, String etiqueta, VoidCallback? onTap) => Expanded(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Column(
+                children: [
+                  Text('$n', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text(etiqueta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
           ),
         );
     return Padding(
@@ -172,8 +224,11 @@ class _Cabecera extends ConsumerWidget {
               Expanded(
                 child: Row(
                   children: [
-                    dato(perfil.publicaciones, l.publicacionesCuenta(perfil.publicaciones)),
-                    if (ediciones != null) dato(ediciones, l.edicionesCuenta(ediciones)),
+                    dato(perfil.publicaciones, l.publicacionesCuenta(perfil.publicaciones), null),
+                    dato(perfil.seguidores, l.seguidores,
+                        () => context.push(AppRoutes.seguidoresDe(perfil.id))),
+                    dato(perfil.seguidos, l.seguidos,
+                        () => context.push(AppRoutes.seguidosDe(perfil.id))),
                   ],
                 ),
               ),
@@ -194,7 +249,7 @@ class _Cabecera extends ConsumerWidget {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColores.fondoSuave,
-                  foregroundColor: AppColores.tinta,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                   minimumSize: const Size.fromHeight(36),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -210,6 +265,27 @@ class _Cabecera extends ConsumerWidget {
                 onPressed: () => ref.read(accionesProvider).desbloquear(perfil.id),
                 child: Text(l.desbloquear),
               ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: loSigo
+                  ? OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColores.azul,
+                        minimumSize: const Size.fromHeight(36),
+                      ),
+                      onPressed: _cambiandoSeguimiento ? null : _alternarSeguimiento,
+                      child: Text(l.siguiendo),
+                    )
+                  : FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColores.azul,
+                        minimumSize: const Size.fromHeight(36),
+                      ),
+                      onPressed: _cambiandoSeguimiento ? null : _alternarSeguimiento,
+                      child: Text(l.seguir),
+                    ),
             ),
         ],
       ),

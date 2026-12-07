@@ -174,7 +174,7 @@ void main() {
       }
       expect(find.byType(CamaraScreen), findsOneWidget);
       expect(find.text('Sin cámara: imagen de prueba'), findsOneWidget);
-      expect(find.text('Suave'), findsOneWidget);
+      expect(find.text('Graduación UPS'), findsOneWidget);
 
       // Deslizar el carrusel hasta el último filtro: Neón.
       final ancho =
