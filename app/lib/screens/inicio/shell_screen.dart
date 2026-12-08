@@ -6,12 +6,14 @@ import '../../controllers/editor_controller.dart';
 import '../../controllers/feed_controller.dart';
 import '../../controllers/historias_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
+import '../../controllers/notificaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../utils/constants/app_colores.dart';
 import '../../utils/pantalla.dart';
+import '../../routes/router.dart';
 
 /// Barra inferior como la de Instagram: solo íconos (Inicio, Buscar, Nueva, Perfil).
 /// "Nueva" no es una pestaña: abre el flujo de publicar encima.
@@ -28,6 +30,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Notificaciones del sistema: permiso + al tocar una, ir a lo que avisaba.
+    ref.read(notificadorProvider).iniciar((ruta) => ref.read(routerProvider).push(ruta));
   }
 
   @override
@@ -35,6 +39,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
     if (estado == AppLifecycleState.resumed) {
       ref.invalidate(historiasProvider);
       ref.read(feedControllerProvider.notifier).recargar();
+      // Lo que llegó mientras Android tenía el socket cerrado.
+      ref.invalidate(avisosSistemaProvider);
     }
   }
 
@@ -47,6 +53,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    ref.watch(avisosSistemaProvider);
     final miId = ref.watch(miIdProvider);
     final yo = miId == null ? null : ref.watch(perfilProvider(miId)).valueOrNull;
     final shell = widget.shell;

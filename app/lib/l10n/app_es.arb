@@ -289,6 +289,7 @@
   "estaSemana": "Esta semana",
   "anteriores": "Anteriores",
   "actLike": "le dio me gusta a tu publicación.",
+  "notifSeguidor": "empezó a seguirte.",
   "actSeguidor": "empezó a seguirte · hace {tiempo}",
   "@actSeguidor": {
     "placeholders": {

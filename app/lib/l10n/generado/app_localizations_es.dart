@@ -732,6 +732,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actLike => 'le dio me gusta a tu publicación.';
 
   @override
+  String get notifSeguidor => 'empezó a seguirte.';
+
+  @override
   String actSeguidor(String tiempo) {
     return 'empezó a seguirte · hace $tiempo';
   }

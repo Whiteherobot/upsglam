@@ -11,7 +11,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferencias = await SharedPreferences.getInstance();
   if (!AppConfig.usarDatosFalsos) {
-    await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseAnonKey);
+    // Realtime sigue abierto en segundo plano: así llegan las notificaciones del sistema
+    // con la app minimizada (por defecto se cortaba apenas se pausaba).
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.supabaseAnonKey,
+      realtimeLifecycleOptions: const RealtimeLifecycleOptions.manual(),
+    );
   }
   runApp(ProviderScope(
     overrides: [preferenciasProvider.overrideWithValue(preferencias)],

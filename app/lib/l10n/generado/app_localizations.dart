@@ -1390,6 +1390,12 @@ abstract class AppLocalizations {
   /// **'le dio me gusta a tu publicación.'**
   String get actLike;
 
+  /// No description provided for @notifSeguidor.
+  ///
+  /// In es, this message translates to:
+  /// **'empezó a seguirte.'**
+  String get notifSeguidor;
+
   /// No description provided for @actSeguidor.
   ///
   /// In es, this message translates to:
