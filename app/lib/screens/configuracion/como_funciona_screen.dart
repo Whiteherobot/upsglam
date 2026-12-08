@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/generado/app_localizations.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 
 class ComoFuncionaScreen extends StatelessWidget {
   const ComoFuncionaScreen({super.key});
@@ -17,7 +18,8 @@ class ComoFuncionaScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: Text(l.comoFunciona)),
-      body: ListView(
+      body: Centrado(
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           for (var i = 0; i < pasos.length; i++)
@@ -64,6 +66,7 @@ class ComoFuncionaScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

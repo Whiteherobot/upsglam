@@ -16,6 +16,7 @@ import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/textos_error.dart';
+import '../../utils/pantalla.dart';
 
 /// Pantalla 6: comentarios en vivo (Supabase Realtime avisa y se vuelven a pedir a WebFlux).
 class ComentariosScreen extends ConsumerStatefulWidget {
@@ -84,7 +85,7 @@ class _ComentariosScreenState extends ConsumerState<ComentariosScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: Centrado(child: Column(
         children: [
           if (pub != null) ...[
             _Fila(
@@ -147,7 +148,7 @@ class _ComentariosScreenState extends ConsumerState<ComentariosScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

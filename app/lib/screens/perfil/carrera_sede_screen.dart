@@ -12,6 +12,7 @@ import '../../utils/constants/comunidad_ups.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/textos_error.dart';
+import '../../utils/pantalla.dart';
 
 class CarreraSedeScreen extends ConsumerWidget {
   const CarreraSedeScreen({super.key, this.onboarding = false});
@@ -21,20 +22,20 @@ class CarreraSedeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = ref.watch(miIdProvider);
-    if (id == null) return const Scaffold(body: EstadoVista.cargando());
+    if (id == null) return const Scaffold(body: Centrado(child: EstadoVista.cargando()));
     return ref.watch(perfilProvider(id)).when(
-          loading: () => const Scaffold(body: EstadoVista.cargando()),
+          loading: () => const Scaffold(body: Centrado(child: EstadoVista.cargando())),
           error: (e, _) => Scaffold(
             appBar: AppBar(),
-            body: EstadoVista.error(
-                error: e, alReintentar: () => ref.invalidate(perfilProvider(id))),
+            body: Centrado(child: EstadoVista.error(
+                error: e, alReintentar: () => ref.invalidate(perfilProvider(id)))),
           ),
           data: (perfil) => ref.watch(carrerasProvider).when(
-                loading: () => const Scaffold(body: EstadoVista.cargando()),
+                loading: () => const Scaffold(body: Centrado(child: EstadoVista.cargando())),
                 error: (e, _) => Scaffold(
                   appBar: AppBar(),
-                  body: EstadoVista.error(
-                      error: e, alReintentar: () => ref.invalidate(carrerasProvider)),
+                  body: Centrado(child: EstadoVista.error(
+                      error: e, alReintentar: () => ref.invalidate(carrerasProvider))),
                 ),
                 data: (carreras) => _FormularioCarreraSede(
                     perfil: perfil, carreras: carreras, onboarding: onboarding),
@@ -114,7 +115,7 @@ class _FormularioCarreraSedeState extends ConsumerState<_FormularioCarreraSede> 
         .toList();
     return Scaffold(
       appBar: AppBar(title: Text(l.tuCarreraSede)),
-      body: SafeArea(
+      body: Centrado(child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Column(
@@ -169,7 +170,7 @@ class _FormularioCarreraSedeState extends ConsumerState<_FormularioCarreraSede> 
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../controllers/auth_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 import '../../utils/validadores.dart';
 import 'error_formulario.dart';
 
@@ -37,8 +38,9 @@ class _RecuperarScreenState extends ConsumerState<RecuperarScreen> {
     final estado = ref.watch(authControllerProvider);
     return Scaffold(
       appBar: AppBar(),
-      body: SafeArea(
-        child: Padding(
+      body: Centrado(
+        child: SafeArea(
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
           child: Form(
             key: _form,
@@ -74,6 +76,7 @@ class _RecuperarScreenState extends ConsumerState<RecuperarScreen> {
                   child: Text(l.enviarEnlace),
                 ),
               ],
+              ),
             ),
           ),
         ),

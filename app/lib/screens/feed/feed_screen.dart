@@ -6,10 +6,12 @@ import '../../controllers/editor_controller.dart';
 import '../../controllers/feed_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
+import '../../models/publicacion.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/aviso_datos_falsos.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 import '../../widgets/common/logo_upsglam.dart';
 import '../../widgets/historias/fila_historias.dart';
 import '../../widgets/publicacion/tarjeta_publicacion.dart';
@@ -23,6 +25,7 @@ class FeedScreen extends ConsumerWidget {
     final feed = ref.watch(feedControllerProvider);
     final avisosNuevos = ref.watch(avisosNuevosProvider).valueOrNull ?? 0;
     final alcance = ref.watch(alcanceFeedProvider);
+    final ancha = esAncha(context);
     void nueva() {
       ref.read(editorProvider.notifier).reiniciar();
       context.push(AppRoutes.nueva);
@@ -32,22 +35,24 @@ class FeedScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const LogoUpsglam(),
         actions: [
-          IconButton(
-            tooltip: l.navNueva,
-            icon: const Icon(Icons.add_box_outlined),
-            onPressed: nueva,
-          ),
-          IconButton(
-            tooltip: l.actividad,
-            icon: Badge(
-              key: const Key('avisos-nuevos-badge'),
-              isLabelVisible: avisosNuevos > 0,
-              backgroundColor: Colors.red,
-              label: Text(avisosNuevos > 9 ? '9+' : '$avisosNuevos'),
-              child: const Icon(Icons.favorite_border),
+          if (!ancha) ...[
+            IconButton(
+              tooltip: l.navNueva,
+              icon: const Icon(Icons.add_box_outlined),
+              onPressed: nueva,
             ),
-            onPressed: () => context.push(AppRoutes.actividad),
-          ),
+            IconButton(
+              tooltip: l.actividad,
+              icon: Badge(
+                key: const Key('avisos-nuevos-badge'),
+                isLabelVisible: avisosNuevos > 0,
+                backgroundColor: Colors.red,
+                label: Text(avisosNuevos > 9 ? '9+' : '$avisosNuevos'),
+                child: const Icon(Icons.favorite_border),
+              ),
+              onPressed: () => context.push(AppRoutes.actividad),
+            ),
+          ],
         ],
       ),
       // Deslizar hacia la derecha abre la cámara, como en Instagram.
@@ -56,7 +61,28 @@ class FeedScreen extends ConsumerWidget {
         onHorizontalDragEnd: (d) {
           if ((d.primaryVelocity ?? 0) > 300) context.push(AppRoutes.camara);
         },
-        child: Column(
+        child: ancha
+            ? Centrado(
+                maxAncho: 600,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: _contenido(context, ref, l, feed, alcance, nueva),
+                ),
+              )
+            : _contenido(context, ref, l, feed, alcance, nueva),
+      ),
+    );
+  }
+
+  Widget _contenido(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    AsyncValue<List<Publicacion>> feed,
+    String alcance,
+    VoidCallback nueva,
+  ) {
+    return Column(
         children: [
           const AvisoDatosFalsos(),
           const FilaHistorias(),
@@ -124,9 +150,7 @@ class FeedScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-      ),
-    );
+      );
   }
 }
 

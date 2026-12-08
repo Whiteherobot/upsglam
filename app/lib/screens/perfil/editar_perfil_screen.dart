@@ -11,6 +11,7 @@ import '../../models/perfil.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 import '../../utils/validadores.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
@@ -24,13 +25,17 @@ class EditarPerfilScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final miId = ref.watch(miIdProvider);
-    if (miId == null) return const Scaffold(body: EstadoVista.cargando());
+    if (miId == null) {
+      return const Scaffold(body: Centrado(child: EstadoVista.cargando()));
+    }
     return ref.watch(perfilProvider(miId)).when(
-          loading: () => const Scaffold(body: EstadoVista.cargando()),
+          loading: () => const Scaffold(body: Centrado(child: EstadoVista.cargando())),
           error: (e, _) => Scaffold(
               appBar: AppBar(),
-              body: EstadoVista.error(
-                  error: e, alReintentar: () => ref.invalidate(perfilProvider(miId)))),
+              body: Centrado(
+                child: EstadoVista.error(
+                    error: e, alReintentar: () => ref.invalidate(perfilProvider(miId))),
+              )),
           data: (p) => _Formulario(perfil: p),
         );
   }
@@ -105,9 +110,10 @@ class _FormularioState extends ConsumerState<_Formulario> {
           ),
         ],
       ),
-      body: Form(
-        key: _form,
-        child: ListView(
+      body: Centrado(
+        child: Form(
+          key: _form,
+          child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             Center(
@@ -156,6 +162,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
               label: Text(l.editarCarreraSede),
             ),
           ],
+          ),
         ),
       ),
     );

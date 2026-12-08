@@ -5,6 +5,7 @@ import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
+import '../../utils/pantalla.dart';
 
 class BloqueadosScreen extends ConsumerWidget {
   const BloqueadosScreen({super.key});
@@ -14,7 +15,8 @@ class BloqueadosScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l.usuariosBloqueados)),
-      body: ref.watch(bloqueadosProvider).when(
+      body: Centrado(
+        child: ref.watch(bloqueadosProvider).when(
             loading: () => const EstadoVista.cargando(),
             error: (e, _) => EstadoVista.error(
                 error: e, alReintentar: () => ref.invalidate(bloqueadosProvider)),
@@ -36,6 +38,7 @@ class BloqueadosScreen extends ConsumerWidget {
                     ],
                   ),
           ),
+        ),
     );
   }
 }

@@ -16,6 +16,7 @@ import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/imagen_red.dart';
 import '../../widgets/perfil/boton_seguir.dart';
+import '../../utils/pantalla.dart';
 
 /// Pantalla 14: me gusta, comentarios y avisos de la GPU, agrupados por fecha como Instagram.
 class ActividadScreen extends ConsumerStatefulWidget {
@@ -50,7 +51,7 @@ class _ActividadScreenState extends ConsumerState<ActividadScreen> {
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l.actividad, style: const TextStyle(fontWeight: FontWeight.w700))),
-      body: ref.watch(actividadProvider).when(
+      body: Centrado(child: ref.watch(actividadProvider).when(
             loading: () => const EstadoVista.cargando(),
             error: (e, _) =>
                 EstadoVista.error(error: e, alReintentar: () => ref.invalidate(actividadProvider)),
@@ -87,7 +88,7 @@ class _ActividadScreenState extends ConsumerState<ActividadScreen> {
                 ),
               );
             },
-          ),
+          )),
     );
   }
 }

@@ -11,6 +11,7 @@ import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
 import '../../utils/constants/app_filtros.dart';
+import '../../utils/pantalla.dart';
 import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/textos_error.dart';
 
@@ -146,7 +147,8 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(title: Text(l.configuracion)),
-      body: ListView(
+      body: Centrado(
+        child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _titulo(l.tuGpu),
@@ -302,6 +304,7 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
             ),
           ]),
         ],
+      ),
       ),
     );
   }

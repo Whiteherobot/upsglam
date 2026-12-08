@@ -9,6 +9,7 @@ import '../../models/procesamiento.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/common/hoja_opciones.dart';
@@ -28,12 +29,18 @@ class PerfilScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final miId = ref.watch(miIdProvider);
     final id = usuarioId ?? miId;
-    if (id == null) return const Scaffold(body: EstadoVista.cargando());
+    if (id == null) {
+      return const Scaffold(
+        body: Centrado(maxAncho: 935, child: EstadoVista.cargando()),
+      );
+    }
     final esMio = id == miId;
     final perfil = ref.watch(perfilProvider(id));
 
     return perfil.when(
-      loading: () => const Scaffold(body: EstadoVista.cargando()),
+      loading: () => const Scaffold(
+        body: Centrado(maxAncho: 935, child: EstadoVista.cargando()),
+      ),
       // Sin conexión, Configuración debe seguir accesible: ahí se cambia la URL del servidor.
       error: (e, _) => Scaffold(
         appBar: AppBar(
@@ -47,7 +54,13 @@ class PerfilScreen extends ConsumerWidget {
               ),
           ],
         ),
-        body: EstadoVista.error(error: e, alReintentar: () => ref.invalidate(perfilProvider(id))),
+        body: Centrado(
+          maxAncho: 935,
+          child: EstadoVista.error(
+            error: e,
+            alReintentar: () => ref.invalidate(perfilProvider(id)),
+          ),
+        ),
       ),
       data: (p) => DefaultTabController(
         length: esMio ? 2 : 1,
@@ -70,38 +83,47 @@ class PerfilScreen extends ConsumerWidget {
                 ),
             ],
           ),
-          body: RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(perfilProvider(id));
-              ref.invalidate(publicacionesDeProvider(id));
-              ref.invalidate(historialProvider);
-            },
-            child: NestedScrollView(
-              headerSliverBuilder: (_, _) => [
-                SliverToBoxAdapter(child: _Cabecera(perfil: p, esMio: esMio)),
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _BarraPestanas(TabBar(
-                    indicatorColor: Theme.of(context).colorScheme.onSurface,
-                    labelColor: Theme.of(context).colorScheme.onSurface,
-                    unselectedLabelColor: context.textoSecundario,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    tabs: [
-                      Tab(icon: Icon(Icons.grid_on, semanticLabel: l.publicacionesCuenta(2))),
-                      if (esMio)
-                        Tab(icon: Icon(Icons.history, semanticLabel: l.edicionesCuenta(2))),
-                    ],
-                  )),
-                ),
-              ],
-              body: p.bloqueado
-                  ? EstadoVista.vacio(titulo: l.perfilBloqueadoAviso, texto: l.bloqueadoTexto)
-                  : TabBarView(
-                      children: [
-                        _GrillaPublicaciones(usuarioId: id, esMio: esMio),
-                        if (esMio) const _GrillaHistorial(),
-                      ],
+          body: Centrado(
+            maxAncho: 935,
+            child: SizedBox(
+              width: double.infinity,
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(perfilProvider(id));
+                  ref.invalidate(publicacionesDeProvider(id));
+                  ref.invalidate(historialProvider);
+                },
+                child: NestedScrollView(
+                  headerSliverBuilder: (_, _) => [
+                    SliverToBoxAdapter(child: _Cabecera(perfil: p, esMio: esMio)),
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _BarraPestanas(
+                        TabBar(
+                          indicatorColor: Theme.of(context).colorScheme.onSurface,
+                          labelColor: Theme.of(context).colorScheme.onSurface,
+                          unselectedLabelColor: context.textoSecundario,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          tabs: [
+                            Tab(icon: Icon(Icons.grid_on, semanticLabel: l.publicacionesCuenta(2))),
+                            if (esMio)
+                              Tab(icon: Icon(Icons.history, semanticLabel: l.edicionesCuenta(2))),
+                          ],
+                        ),
+                      ),
                     ),
+                  ],
+                  body: p.bloqueado
+                      ? EstadoVista.vacio(
+                          titulo: l.perfilBloqueadoAviso, texto: l.bloqueadoTexto)
+                      : TabBarView(
+                          children: [
+                            _GrillaPublicaciones(usuarioId: id, esMio: esMio),
+                            if (esMio) const _GrillaHistorial(),
+                          ],
+                        ),
+                ),
+              ),
             ),
           ),
         ),

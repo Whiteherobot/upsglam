@@ -9,6 +9,7 @@ import '../../utils/constants/app_colores.dart';
 import '../../utils/constants/comunidad_ups.dart';
 import '../../utils/validadores.dart';
 import 'error_formulario.dart';
+import '../../utils/pantalla.dart';
 
 class RegistroScreen extends ConsumerStatefulWidget {
   const RegistroScreen({super.key});
@@ -65,7 +66,7 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
         );
     return Scaffold(
       appBar: AppBar(),
-      body: SafeArea(
+      body: Centrado(child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
           child: Form(
@@ -127,7 +128,7 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

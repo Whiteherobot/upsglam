@@ -10,6 +10,7 @@ import '../../utils/validadores.dart';
 import '../../widgets/common/aviso_datos_falsos.dart';
 import '../../widgets/common/logo_upsglam.dart';
 import 'error_formulario.dart';
+import '../../utils/pantalla.dart';
 
 class InicioSesionScreen extends ConsumerStatefulWidget {
   const InicioSesionScreen({super.key});
@@ -41,7 +42,7 @@ class _InicioSesionScreenState extends ConsumerState<InicioSesionScreen> {
     final l = AppLocalizations.of(context);
     final estado = ref.watch(authControllerProvider);
     return Scaffold(
-      body: SafeArea(
+      body: Centrado(child: SafeArea(
         child: Column(
           children: [
             const AvisoDatosFalsos(),
@@ -120,7 +121,7 @@ class _InicioSesionScreenState extends ConsumerState<InicioSesionScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

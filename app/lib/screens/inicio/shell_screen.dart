@@ -10,6 +10,8 @@ import '../../l10n/generado/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/avatar_usuario.dart';
+import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 
 /// Barra inferior como la de Instagram: solo íconos (Inicio, Buscar, Nueva, Perfil).
 /// "Nueva" no es una pestaña: abre el flujo de publicar encima.
@@ -50,66 +52,138 @@ class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingOb
     final shell = widget.shell;
     final enBuscar = shell.currentIndex == 1;
     final enPerfil = shell.currentIndex == 2;
+    final ancha = esAncha(context);
 
     void ir(int rama) => shell.goBranch(rama, initialLocation: rama == shell.currentIndex);
 
     return Scaffold(
-      body: shell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border(
-              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant, width: 0.5)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 52,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+      body: ancha
+          ? Row(
               children: [
-                IconButton(
-                  tooltip: l.navInicio,
-                  icon: Icon(enPerfil ? Icons.home_outlined : Icons.home_rounded, size: 28),
-                  onPressed: () => ir(0),
-                ),
-                IconButton(
-                  tooltip: l.navBuscar,
-                  icon: Icon(
-                    enBuscar ? Icons.search_rounded : Icons.search,
-                    size: 28,
-                  ),
-                  onPressed: () => ir(1),
-                ),
-                IconButton(
-                  tooltip: l.navNueva,
-                  icon: const Icon(Icons.add_box_outlined, size: 28),
-                  onPressed: () {
-                    ref.read(editorProvider.notifier).reiniciar();
-                    context.push(AppRoutes.nueva);
-                  },
-                ),
-                IconButton(
-                  tooltip: l.navPerfil,
-                  onPressed: () => ir(2),
-                  icon: Container(
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: enPerfil ? Theme.of(context).colorScheme.onSurface : Colors.transparent,
-                          width: 1.5),
+                SizedBox(
+                  key: const Key('barra-lateral'),
+                  width: 76,
+                  child: SafeArea(
+                    child: Column(
+                      // Como Instagram en tablet: íconos agrupados arriba, no repartidos a lo alto.
+                      spacing: 14,
+                      children: [
+                        const SizedBox(height: 10),
+                        IconButton(
+                          tooltip: l.navInicio,
+                          icon: Icon(enPerfil ? Icons.home_outlined : Icons.home_rounded, size: 28),
+                          onPressed: () => ir(0),
+                        ),
+                        IconButton(
+                          tooltip: l.navBuscar,
+                          icon: Icon(enBuscar ? Icons.search_rounded : Icons.search, size: 28),
+                          onPressed: () => ir(1),
+                        ),
+                        IconButton(
+                          tooltip: l.navNueva,
+                          icon: const Icon(Icons.add_box_outlined, size: 28),
+                          onPressed: () {
+                            ref.read(editorProvider.notifier).reiniciar();
+                            context.push(AppRoutes.nueva);
+                          },
+                        ),
+                        IconButton(
+                          tooltip: l.actividad,
+                          onPressed: () => context.push(AppRoutes.actividad),
+                          icon: Badge(
+                            key: const Key('avisos-nuevos-badge'),
+                            isLabelVisible: (ref.watch(avisosNuevosProvider).valueOrNull ?? 0) > 0,
+                            backgroundColor: Colors.red,
+                            child: const Icon(Icons.favorite_border, size: 27),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l.navPerfil,
+                          onPressed: () => ir(2),
+                          icon: Container(
+                            padding: const EdgeInsets.all(1.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: enPerfil
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : Colors.transparent,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: yo == null
+                                ? const Icon(Icons.person_outline, size: 26)
+                                : AvatarUsuario(yo, radio: 14),
+                          ),
+                        ),
+                      ],
                     ),
-                    child: yo == null
-                        ? const Icon(Icons.person_outline, size: 26)
-                        : AvatarUsuario(yo, radio: 13),
                   ),
                 ),
+                VerticalDivider(width: 1, thickness: 0.5, color: context.borde),
+                Expanded(child: shell),
               ],
+            )
+          : shell,
+      bottomNavigationBar: ancha
+          ? null
+          : DecoratedBox(
+              key: const Key('barra-inferior'),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant, width: 0.5),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  height: 52,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      IconButton(
+                        tooltip: l.navInicio,
+                        icon: Icon(enPerfil ? Icons.home_outlined : Icons.home_rounded, size: 28),
+                        onPressed: () => ir(0),
+                      ),
+                      IconButton(
+                        tooltip: l.navBuscar,
+                        icon: Icon(enBuscar ? Icons.search_rounded : Icons.search, size: 28),
+                        onPressed: () => ir(1),
+                      ),
+                      IconButton(
+                        tooltip: l.navNueva,
+                        icon: const Icon(Icons.add_box_outlined, size: 28),
+                        onPressed: () {
+                          ref.read(editorProvider.notifier).reiniciar();
+                          context.push(AppRoutes.nueva);
+                        },
+                      ),
+                      IconButton(
+                        tooltip: l.navPerfil,
+                        onPressed: () => ir(2),
+                        icon: Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: enPerfil
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: yo == null
+                              ? const Icon(Icons.person_outline, size: 26)
+                              : AvatarUsuario(yo, radio: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

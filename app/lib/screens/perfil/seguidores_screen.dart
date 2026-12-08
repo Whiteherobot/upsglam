@@ -6,6 +6,7 @@ import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../models/perfil.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/pantalla.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/perfil/boton_seguir.dart';
@@ -30,23 +31,25 @@ class SeguidoresScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(mostrarSeguidores ? l.seguidores : l.seguidos),
       ),
-      body: perfiles.when(
-        loading: () => const EstadoVista.cargando(),
-        error: (e, _) => EstadoVista.error(
-          error: e,
-          alReintentar: () => ref.invalidate(
-            mostrarSeguidores ? seguidoresProvider(usuarioId) : seguidosProvider(usuarioId),
+      body: Centrado(
+        child: perfiles.when(
+          loading: () => const EstadoVista.cargando(),
+          error: (e, _) => EstadoVista.error(
+            error: e,
+            alReintentar: () => ref.invalidate(
+              mostrarSeguidores ? seguidoresProvider(usuarioId) : seguidosProvider(usuarioId),
+            ),
           ),
+          data: (lista) => lista.isEmpty
+              ? EstadoVista.vacio(
+                  titulo: mostrarSeguidores ? l.seguidores : l.seguidos,
+                  texto: mostrarSeguidores ? l.sinSeguidores : l.sinSeguidos,
+                )
+              : ListView.builder(
+                  itemCount: lista.length,
+                  itemBuilder: (context, index) => _FilaPerfil(perfil: lista[index]),
+                ),
         ),
-        data: (lista) => lista.isEmpty
-            ? EstadoVista.vacio(
-                titulo: mostrarSeguidores ? l.seguidores : l.seguidos,
-                texto: mostrarSeguidores ? l.sinSeguidores : l.sinSeguidos,
-              )
-            : ListView.builder(
-                itemCount: lista.length,
-                itemBuilder: (context, index) => _FilaPerfil(perfil: lista[index]),
-              ),
       ),
     );
   }

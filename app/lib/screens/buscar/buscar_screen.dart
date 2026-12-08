@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/generado/app_localizations.dart';
+import '../../controllers/publicaciones_controller.dart';
 import '../../models/perfil.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/estado_vista.dart';
+import '../../widgets/common/imagen_red.dart';
 import '../../widgets/perfil/boton_seguir.dart';
+import '../../utils/pantalla.dart';
 
 class BuscarScreen extends ConsumerStatefulWidget {
   const BuscarScreen({super.key});
@@ -65,42 +68,46 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final miId = ref.watch(miIdProvider);
+    final ancha = esAncha(context);
     return Scaffold(
       appBar: AppBar(title: Text(l.navBuscar)),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: TextField(
-              controller: _campo,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              onChanged: _cambiarConsulta,
-              decoration: InputDecoration(
-                hintText: l.buscarHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _consulta.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l.cancelar,
-                        onPressed: () {
-                          _campo.clear();
-                          _cambiarConsulta('');
-                        },
-                        icon: const Icon(Icons.close),
-                      ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+          Centrado(
+            maxAncho: 600,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: TextField(
+                controller: _campo,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: _cambiarConsulta,
+                decoration: InputDecoration(
+                  hintText: l.buscarHint,
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _consulta.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.cancelar,
+                          onPressed: () {
+                            _campo.clear();
+                            _cambiarConsulta('');
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
           ),
           Expanded(
             child: _consulta.isEmpty
-                ? EstadoVista.vacio(
-                    titulo: l.buscarInicial,
-                  )
-                : _resultados.when(
+                ? _Explorar(ancha: ancha)
+                : Centrado(
+                    maxAncho: 600,
+                    child: _resultados.when(
                     loading: () => const EstadoVista.cargando(),
                     error: (error, _) => EstadoVista.error(
                       error: error,
@@ -138,9 +145,59 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
                             },
                           ),
                   ),
+                  ),
           ),
         ],
       ),
     );
+  }
+}
+
+class _Explorar extends ConsumerWidget {
+  const _Explorar({required this.ancha});
+
+  final bool ancha;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return ref.watch(explorarProvider).when(
+          loading: () => const EstadoVista.cargando(),
+          error: (error, _) => EstadoVista.error(
+            error: error,
+            alReintentar: () => ref.invalidate(explorarProvider),
+          ),
+          data: (publicaciones) => publicaciones.isEmpty
+              ? EstadoVista.vacio(titulo: l.buscarInicial)
+              : Centrado(
+                  maxAncho: 935,
+                  child: RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(explorarProvider);
+                      await ref.read(explorarProvider.future);
+                    },
+                    child: GridView.builder(
+                      key: const Key('grilla-explorar'),
+                      padding: EdgeInsets.zero,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: ancha ? 4 : 3,
+                        crossAxisSpacing: 2,
+                        mainAxisSpacing: 2,
+                      ),
+                      itemCount: publicaciones.length,
+                      itemBuilder: (context, index) {
+                        final publicacion = publicaciones[index];
+                        return GestureDetector(
+                          onTap: () => context.push(
+                            AppRoutes.publicacionDe(publicacion.id),
+                          ),
+                          child: ImagenRed(publicacion.urlImagen, fit: BoxFit.cover),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+        );
   }
 }

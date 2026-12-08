@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../providers/app_providers.dart';
+import '../../utils/pantalla.dart';
 import '../../widgets/common/estado_vista.dart';
 import '../../widgets/publicacion/tarjeta_publicacion.dart';
 
@@ -20,7 +21,8 @@ class PublicacionScreen extends ConsumerWidget {
     final pub = ref.watch(publicacionProvider(publicacionId));
     return Scaffold(
       appBar: AppBar(title: Text(l.publicacion, style: const TextStyle(fontWeight: FontWeight.w700))),
-      body: pub.when(
+      body: Centrado(
+        child: pub.when(
         loading: () => const EstadoVista.cargando(),
         error: (e, _) => EstadoVista.error(
             error: e, alReintentar: () => ref.invalidate(publicacionProvider(publicacionId))),
@@ -37,6 +39,7 @@ class PublicacionScreen extends ConsumerWidget {
               alEliminar: () => context.pop(),
             ),
           ],
+        ),
         ),
       ),
     );

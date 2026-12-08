@@ -60,6 +60,12 @@ final publicacionesDeProvider =
   return ref.watch(repositorioProvider).publicacionesDe(id);
 });
 
+final explorarProvider = FutureProvider.autoDispose<List<Publicacion>>((ref) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [tiempoReal.publicaciones()], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).feed(alcance: 'todos');
+});
+
 final historialProvider = FutureProvider.autoDispose<List<Procesamiento>>(
     (ref) => ref.watch(repositorioProvider).historial());
 
