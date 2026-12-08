@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- La APK release no trae INTERNET por defecto (solo debug y profile). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Notificaciones del sistema (likes, comentarios, seguidores) en Android 13+. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Galería dentro de "Nueva publicación" (photo_manager): Android 13+ y anteriores. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>

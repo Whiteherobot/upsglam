@@ -13,6 +13,7 @@ dependencies:
   dio: ^5.11.1
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^22.3.3
   flutter_localizations:
     sdk: flutter
   # Riverpod 2 a propósito: la 3 cambia la API de Notifier y las convenciones del equipo.
