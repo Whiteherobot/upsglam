@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -217,7 +219,10 @@ class _Cabecera extends ConsumerWidget {
         : Row(children: listaCifras);
 
     final avatar = GestureDetector(
+      key: const Key('perfil-avatar'),
       onTap: grupo != null ? verHistoria : (esMio ? () => context.push(AppRoutes.camara) : null),
+      // Mantener presionada: la foto en grande, como Instagram.
+      onLongPress: () => _verFotoGrande(context, perfil),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -438,6 +443,40 @@ class _Cabecera extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Foto de perfil en grande sobre fondo oscuro con desenfoque; se cierra tocando fuera.
+void _verFotoGrande(BuildContext context, Perfil perfil) {
+  HapticFeedback.mediumImpact();
+  showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: perfil.usuario,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (contexto, _, _) {
+      final medida = MediaQuery.sizeOf(contexto);
+      final lado = (medida.shortestSide * 0.72).clamp(180.0, 420.0);
+      return GestureDetector(
+        key: const Key('foto-grande'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.pop(contexto),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Center(child: AvatarUsuario(perfil, radio: lado / 2)),
+        ),
+      );
+    },
+    transitionBuilder: (_, animacion, _, hijo) => FadeTransition(
+      opacity: animacion,
+      child: ScaleTransition(
+        scale: Tween(begin: 0.6, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOutBack))
+            .animate(animacion),
+        child: hijo,
+      ),
+    ),
+  );
 }
 
 class _BarraPestanas extends SliverPersistentHeaderDelegate {

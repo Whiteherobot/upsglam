@@ -62,4 +62,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Finde'), findsOneWidget);
   });
+
+  testWidgets('mantener presionada la foto de perfil la abre en grande', (tester) async {
+    telefonoAlto(tester);
+    final (_, c) = await abrirApp(tester);
+    await entrar(tester);
+    c.read(routerProvider).push(AppRoutes.perfilDe('u1'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const Key('perfil-avatar')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('foto-grande')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('foto-grande')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('foto-grande')), findsNothing);
+  });
 }
