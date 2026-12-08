@@ -32,6 +32,8 @@ void main() {
     await entrar(tester);
     await irAConfiguracion(tester);
 
+    await tester.scrollUntilVisible(find.byKey(const Key('selector-tema')), 300,
+        scrollable: find.descendant(of: find.byKey(const Key('lista-ajustes')), matching: find.byType(Scrollable)).first);
     await tester.tap(find.byKey(const Key('selector-tema')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Oscuro').last);
@@ -52,6 +54,8 @@ void main() {
     await entrar(tester);
     await irAConfiguracion(tester);
 
+    await tester.scrollUntilVisible(find.byKey(const Key('selector-filtro-predeterminado')), 300,
+        scrollable: find.descendant(of: find.byKey(const Key('lista-ajustes')), matching: find.byType(Scrollable)).first);
     await tester.tap(find.byKey(const Key('selector-filtro-predeterminado')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Neón').last);
@@ -64,5 +68,24 @@ void main() {
         .read(editorProvider.notifier)
         .elegirFoto(fotoDePrueba(), 'prueba.png');
     expect(container.read(editorProvider).filtro, 'neon');
+  });
+
+  testWidgets('buscar en Configuración filtra; Notificaciones se puede apagar', (tester) async {
+    telefonoAlto(tester);
+    final (_, container) = await abrirApp(tester);
+    await entrar(tester);
+    await irAConfiguracion(tester);
+
+    await tester.enterText(find.byKey(const Key('buscar-ajustes')), 'notif');
+    await tester.pumpAndSettle();
+    expect(find.text('Editar perfil'), findsNothing);
+    expect(find.text('Notificaciones'), findsOneWidget);
+    await tester.tap(find.text('Notificaciones'));
+    await tester.pumpAndSettle();
+    expect(container.read(notificacionesActivasProvider), isFalse);
+
+    await tester.enterText(find.byKey(const Key('buscar-ajustes')), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No hay ajustes con ese nombre.'), findsOneWidget);
   });
 }

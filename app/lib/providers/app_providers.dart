@@ -143,6 +143,22 @@ final guardarCopiaProvider = NotifierProvider<GuardarCopiaNotifier, bool>(
   GuardarCopiaNotifier.new,
 );
 
+/// Notificaciones del sistema (likes, comentarios, seguidores): activadas por defecto.
+class NotificacionesNotifier extends Notifier<bool> {
+  static const _clave = 'notificaciones_sistema';
+  @override
+  bool build() => ref.watch(preferenciasProvider).getBool(_clave) ?? true;
+
+  Future<void> poner(bool v) async {
+    state = v;
+    await ref.read(preferenciasProvider).setBool(_clave, v);
+  }
+}
+
+final notificacionesActivasProvider = NotifierProvider<NotificacionesNotifier, bool>(
+  NotificacionesNotifier.new,
+);
+
 final authProvider = Provider<AuthServicio>(
   (ref) => AppConfig.usarDatosFalsos
       ? AuthFalso()

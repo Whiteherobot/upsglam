@@ -28,6 +28,7 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
   late final _url = TextEditingController(text: ref.read(urlApiProvider));
   AsyncValue<EstadoServidor>? _prueba;
   int _toquesVersion = 0;
+  String _busqueda = '';
 
   @override
   void dispose() {
@@ -110,251 +111,247 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
     );
   }
 
-  Widget _titulo(String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-    child: Text(
-      t,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.7,
-        color: context.textoSecundario,
-      ),
-    ),
-  );
-
-  // Material (no Container) para que los ListTile pinten su efecto al tocar.
-  Widget _grupo(List<Widget> hijos) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    child: Column(
-      children: [
-        for (var i = 0; i < hijos.length; i++) ...[
-          if (i > 0) const Divider(height: 1, indent: 16),
-          hijos[i],
-        ],
-      ],
-    ),
-  );
+  /// Hoja inferior para elegir una opción (tema, filtro predeterminado), como Instagram.
+  Future<void> _elegir<T>(String titulo, Map<T, String> opciones, T actual, void Function(T) alElegir) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        builder: (hoja) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(hoja).height * 0.8),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: 16),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              ),
+              for (final o in opciones.entries)
+                ListTile(
+                  title: Text(o.value),
+                  trailing: o.key == actual
+                      ? const Icon(Icons.check_circle, color: AppColores.oro)
+                      : Icon(Icons.circle_outlined, color: hoja.textoSecundario),
+                  onTap: () {
+                    alElegir(o.key);
+                    Navigator.pop(hoja);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final modoDev = ref.watch(modoDesarrolladorProvider);
     final guardarCopia = ref.watch(guardarCopiaProvider);
+    final notificaciones = ref.watch(notificacionesActivasProvider);
     final filtroPredeterminado = ref.watch(filtroPredeterminadoProvider);
     final tema = ref.watch(temaProvider);
-    final flecha = Icon(Icons.chevron_right, color: context.textoSecundario);
+    final temas = {
+      ThemeMode.light: l.temaClaro,
+      ThemeMode.dark: l.temaOscuro,
+      ThemeMode.system: l.temaSistema,
+    };
+    final secundario = context.textoSecundario;
+    final flecha = Icon(Icons.chevron_right, color: secundario);
+    Widget valor(String t) => Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Text(t, style: TextStyle(color: secundario)),
+            flecha,
+          ],
+        );
+    Widget fila(IconData icono, String titulo,
+            {String? subtitulo, Widget? subtituloWidget, Widget? final_, VoidCallback? onTap, Key? key, Color? color}) =>
+        ListTile(
+          key: key,
+          leading: Icon(icono, color: color),
+          title: Text(titulo,
+              style: color == null ? null : TextStyle(color: color, fontWeight: FontWeight.w600)),
+          subtitle: subtituloWidget ??
+              (subtitulo == null ? null : Text(subtitulo, style: TextStyle(color: secundario))),
+          trailing: final_ ?? (onTap == null ? null : flecha),
+          onTap: onTap,
+        );
+    Widget interruptor(IconData icono, String titulo, String? subtitulo, bool v, ValueChanged<bool> cambiar) =>
+        SwitchListTile(
+          secondary: Icon(icono),
+          title: Text(titulo),
+          subtitle: subtitulo == null ? null : Text(subtitulo, style: TextStyle(color: secundario)),
+          value: v,
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppColores.azul,
+          onChanged: cambiar,
+        );
+
+    // (título de sección, [(texto para el buscador, fila)])
+    final secciones = <(String, List<(String, Widget)>)>[
+      (l.tuCuenta, [
+        (l.editarPerfil, fila(Icons.person_outline, l.editarPerfil,
+            subtitulo: l.editarPerfilTexto, onTap: () => context.push(AppRoutes.editarPerfil))),
+        (l.cambiarContrasena, fila(Icons.lock_outline, l.cambiarContrasena,
+            subtitulo: l.contrasenaTexto, onTap: _cambiarContrasena)),
+      ]),
+      (l.comoUsas, [
+        ('${l.tuActividadGpu} GPU estadísticas', fila(Icons.insights_outlined, l.tuActividadGpu,
+            subtituloWidget: _resumenGpu(l))),
+        (l.actividad, fila(Icons.favorite_border, l.actividad,
+            onTap: () => context.push(AppRoutes.actividad))),
+        (l.notificaciones, interruptor(Icons.notifications_none, l.notificaciones, l.notificacionesTexto,
+            notificaciones, (v) => ref.read(notificacionesActivasProvider.notifier).poner(v))),
+      ]),
+      (l.preferencias, [
+        (l.guardarCopiaPublicar, interruptor(Icons.download_outlined, l.guardarCopiaPublicar, null,
+            guardarCopia, (v) => ref.read(guardarCopiaProvider.notifier).poner(v))),
+        ('${l.filtroPredeterminado} filtro', fila(Icons.auto_awesome_outlined, l.filtroPredeterminado,
+            key: const Key('selector-filtro-predeterminado'),
+            final_: valor(AppFiltros.nombre(filtroPredeterminado)),
+            onTap: () => _elegir(l.filtroPredeterminado, AppFiltros.nombres, filtroPredeterminado,
+                (v) => ref.read(filtroPredeterminadoProvider.notifier).elegir(v)))),
+        ('${l.tema} oscuro claro', fila(Icons.dark_mode_outlined, l.tema,
+            key: const Key('selector-tema'),
+            final_: valor(temas[tema]!),
+            onTap: () => _elegir(l.tema, temas, tema, (v) => ref.read(temaProvider.notifier).elegir(v)))),
+      ]),
+      (l.privacidad, [
+        (l.usuariosBloqueados, fila(Icons.block_outlined, l.usuariosBloqueados,
+            onTap: () => context.push(AppRoutes.bloqueados))),
+      ]),
+      (l.servidor, [
+        ('${l.servidor} ${l.urlApi} url', _servidor(l)),
+      ]),
+      if (modoDev)
+        (l.opcionesDesarrollador, [
+          (l.mostrarMetricas, interruptor(Icons.speed_outlined, l.mostrarMetricas, null, true,
+              (_) => ref.read(modoDesarrolladorProvider.notifier).alternar())),
+        ]),
+      (l.informacion, [
+        (l.comoFunciona, fila(Icons.help_outline, l.comoFunciona,
+            onTap: () => context.push(AppRoutes.comoFunciona))),
+        (l.version, fila(Icons.info_outline, l.version,
+            final_: Text('${AppConfig.version}${modoDev ? ' · dev' : ''}', style: TextStyle(color: secundario)),
+            onTap: _tocarVersion)),
+      ]),
+      (l.inicioSesion, [
+        (l.cerrarSesion, fila(Icons.logout, l.cerrarSesion,
+            color: Theme.of(context).colorScheme.primary,
+            onTap: () => ref.read(authProvider).cerrarSesion())),
+        (l.eliminarCuenta, fila(Icons.delete_outline, l.eliminarCuenta,
+            color: AppColores.error, onTap: _eliminarCuenta)),
+      ]),
+    ];
+
+    final q = _busqueda.trim().toLowerCase();
+    final visibles = [
+      for (final (titulo, filas) in secciones)
+        (titulo, [for (final f in filas) if (q.isEmpty || '${f.$1} $titulo'.toLowerCase().contains(q)) f.$2]),
+    ].where((s) => s.$2.isNotEmpty).toList();
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(title: Text(l.configuracion)),
+      appBar: AppBar(title: Text(l.configuracion, style: const TextStyle(fontWeight: FontWeight.w700))),
       body: Centrado(
         child: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          _titulo(l.tuGpu),
-          _tarjetaEstadisticas(l),
-          _titulo(l.cuenta),
-          _grupo([
-            ListTile(
-              title: Text(l.editarPerfil),
-              trailing: flecha,
-              onTap: () => context.push(AppRoutes.editarPerfil),
-            ),
-            ListTile(
-              title: Text(l.cambiarContrasena),
-              trailing: flecha,
-              onTap: _cambiarContrasena,
-            ),
-          ]),
-          _titulo(l.preferencias),
-          _grupo([
-            SwitchListTile(
-              title: Text(l.guardarCopiaPublicar),
-              value: guardarCopia,
-              activeThumbColor: AppColores.azul,
-              onChanged: (v) =>
-                  ref.read(guardarCopiaProvider.notifier).poner(v),
-            ),
-            ListTile(
-              title: Text(l.filtroPredeterminado),
-              subtitle: DropdownButtonFormField<String>(
-                key: const Key('selector-filtro-predeterminado'),
-                initialValue: filtroPredeterminado,
-                isExpanded: true,
-                items: [
-                  for (final filtro in AppFiltros.nombres.entries)
-                    DropdownMenuItem(
-                      value: filtro.key,
-                      child: Text(filtro.value),
-                    ),
-                ],
-                onChanged: (v) {
-                  if (v != null) {
-                    ref.read(filtroPredeterminadoProvider.notifier).elegir(v);
-                  }
-                },
-              ),
-            ),
-            ListTile(
-              title: Text(l.tema),
-              subtitle: DropdownButtonFormField<ThemeMode>(
-                key: const Key('selector-tema'),
-                initialValue: tema,
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem(
-                    value: ThemeMode.light,
-                    child: Text(l.temaClaro),
-                  ),
-                  DropdownMenuItem(
-                    value: ThemeMode.dark,
-                    child: Text(l.temaOscuro),
-                  ),
-                  DropdownMenuItem(
-                    value: ThemeMode.system,
-                    child: Text(l.temaSistema),
-                  ),
-                ],
-                onChanged: (v) {
-                  if (v != null) ref.read(temaProvider.notifier).elegir(v);
-                },
-              ),
-            ),
-          ]),
-          _titulo(l.privacidad),
-          _grupo([
-            ListTile(
-              title: Text(l.usuariosBloqueados),
-              trailing: flecha,
-              onTap: () => context.push(AppRoutes.bloqueados),
-            ),
-            ListTile(
-              title: Text(
-                l.eliminarCuenta,
-                style: const TextStyle(
-                  color: AppColores.error,
-                  fontWeight: FontWeight.w600,
+          key: const Key('lista-ajustes'),
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: TextField(
+                key: const Key('buscar-ajustes'),
+                onChanged: (v) => setState(() => _busqueda = v),
+                decoration: InputDecoration(
+                  hintText: l.buscarAjustes,
+                  prefixIcon: const Icon(Icons.search),
+                  isDense: true,
+                  filled: true,
+                  fillColor: context.fondoSuave,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 ),
               ),
-              onTap: _eliminarCuenta,
             ),
-          ]),
-          _titulo(l.servidor),
-          Container(
-            color: Theme.of(context).colorScheme.surface,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                TextField(
-                  controller: _url,
-                  keyboardType: TextInputType.url,
-                  autocorrect: false,
-                  decoration: InputDecoration(labelText: l.urlApi),
-                  style: const TextStyle(fontFamily: 'monospace'),
-                ),
-                _estadoPrueba(l),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(140, 44),
-                    ),
-                    onPressed: _prueba is AsyncLoading ? null : _guardarYProbar,
-                    child: Text('${l.guardar} y ${l.probar.toLowerCase()}'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (modoDev) ...[
-            _titulo(l.opcionesDesarrollador),
-            _grupo([
-              SwitchListTile(
-                title: Text(l.mostrarMetricas),
-                value: true,
-                activeThumbColor: AppColores.azul,
-                onChanged: (_) =>
-                    ref.read(modoDesarrolladorProvider.notifier).alternar(),
+            if (visibles.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(l.sinAjustes, textAlign: TextAlign.center, style: TextStyle(color: secundario)),
               ),
-            ]),
-          ],
-          _titulo(l.informacion),
-          _grupo([
-            ListTile(
-              title: Text(l.comoFunciona),
-              trailing: flecha,
-              onTap: () => context.push(AppRoutes.comoFunciona),
-            ),
-            ListTile(
-              title: Text(l.version),
-              trailing: Text('${AppConfig.version}${modoDev ? ' · dev' : ''}'),
-              onTap: _tocarVersion,
-            ),
-            ListTile(
-              title: Text(
-                l.cerrarSesion,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+            for (var i = 0; i < visibles.length; i++) ...[
+              if (i > 0) Divider(height: 20, thickness: 6, color: context.fondoSuave),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                child: Text(_comoFrase(visibles[i].$1),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: secundario)),
               ),
-              onTap: () => ref.read(authProvider).cerrarSesion(),
-            ),
-          ]),
-        ],
-      ),
-      ),
-    );
-  }
-
-  Widget _tarjetaEstadisticas(AppLocalizations l) {
-    final stats = ref.watch(estadisticasProvider);
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: stats.when(
-          loading: () => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(8),
-              child: CircularProgressIndicator(),
-            ),
-          ),
-          error: (_, _) => Row(
-            children: [
-              const Icon(Icons.cloud_off_outlined, color: AppColores.aviso),
-              const SizedBox(width: 12),
-              Expanded(child: Text(l.estadisticasError)),
-              TextButton(
-                onPressed: () => ref.invalidate(estadisticasProvider),
-                child: Text(l.reintentar),
-              ),
+              ...visibles[i].$2,
             ],
-          ),
-          data: (s) {
-            final gpu = NumberFormat('0.#', 'es').format(s.gpuTotalMsTotal);
-            final filtro = s.filtroFavorito == null
-                ? l.sinFiltroFavorito
-                : AppFiltros.nombre(s.filtroFavorito!);
-            return Text(
-              l.estadisticasResumen(
-                s.procesadas,
-                gpu,
-                filtro,
-                s.likesRecibidos,
-              ),
-              key: const Key('resumen-estadisticas-gpu'),
-              style: const TextStyle(fontWeight: FontWeight.w500, height: 1.5),
-            );
-          },
+          ],
         ),
       ),
     );
   }
-}
 
+  /// "PRIVACIDAD Y SEGURIDAD" → "Privacidad y seguridad", como los títulos de Instagram.
+  static String _comoFrase(String t) =>
+      t == t.toUpperCase() && t.length > 1 ? t[0] + t.substring(1).toLowerCase() : t;
+
+  Widget _servidor(AppLocalizations l) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            TextField(
+              key: const Key('campo-url'),
+              controller: _url,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: l.urlApi, prefixIcon: const Icon(Icons.dns_outlined)),
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+            _estadoPrueba(l),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),
+                onPressed: _prueba is AsyncLoading ? null : _guardarYProbar,
+                child: Text('${l.guardar} y ${l.probar.toLowerCase()}'),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _resumenGpu(AppLocalizations l) {
+    final secundario = TextStyle(color: context.textoSecundario, height: 1.4);
+    return ref.watch(estadisticasProvider).when(
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 6, right: 40),
+            child: LinearProgressIndicator(),
+          ),
+          error: (_, _) => GestureDetector(
+            onTap: () => ref.invalidate(estadisticasProvider),
+            child: Text('${l.estadisticasError} · ${l.reintentar}', style: secundario),
+          ),
+          data: (s) {
+            final gpu = NumberFormat('0.#', 'es').format(s.gpuTotalMsTotal);
+            final filtro = s.filtroFavorito == null ? l.sinFiltroFavorito : AppFiltros.nombre(s.filtroFavorito!);
+            return Text(
+              l.estadisticasResumen(s.procesadas, gpu, filtro, s.likesRecibidos),
+              key: const Key('resumen-estadisticas-gpu'),
+              style: secundario,
+            );
+          },
+        );
+  }
+}
 
 /// Cambiar la contraseña sin salir de la app (Supabase Auth `updateUser`).
 class _HojaContrasena extends ConsumerStatefulWidget {

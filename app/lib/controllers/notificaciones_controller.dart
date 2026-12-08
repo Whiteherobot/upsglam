@@ -17,11 +17,16 @@ final notificadorProvider = Provider<Notificador>((ref) =>
 final avisosSistemaProvider = Provider.autoDispose<void>((ref) {
   final miId = ref.watch(miIdProvider);
   if (miId == null) return;
+  final prefs = ref.watch(preferenciasProvider);
+  final clave = 'ultimaNotificada:$miId';
+  if (!ref.watch(notificacionesActivasProvider)) {
+    // Apagadas: al volver a activarlas no se avisa todo lo acumulado.
+    prefs.remove(clave);
+    return;
+  }
   final notificador = ref.watch(notificadorProvider);
   final repo = ref.watch(repositorioProvider);
-  final prefs = ref.watch(preferenciasProvider);
   final tiempoReal = ref.watch(tiempoRealProvider);
-  final clave = 'ultimaNotificada:$miId';
   if (prefs.getString(clave) == null) {
     prefs.setString(clave, DateTime.now().toUtc().toIso8601String());
   }
