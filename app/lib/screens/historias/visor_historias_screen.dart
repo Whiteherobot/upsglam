@@ -9,6 +9,7 @@ import '../../l10n/generado/app_localizations.dart';
 import '../../models/historia.dart';
 import '../../models/perfil.dart';
 import '../../providers/app_providers.dart';
+import '../../routes/app_routes.dart';
 import '../../utils/constants/app_filtros.dart';
 import '../../widgets/common/avatar_usuario.dart';
 import '../../widgets/common/imagen_red.dart';
@@ -16,10 +17,14 @@ import '../../widgets/common/sello_gpu.dart';
 import '../../widgets/common/textos_error.dart';
 
 class VisorHistoriasScreen extends ConsumerStatefulWidget {
-  const VisorHistoriasScreen({super.key, required this.grupos, required this.autorIndex});
+  const VisorHistoriasScreen(
+      {super.key, required this.grupos, required this.autorIndex, this.destacada});
 
   final List<GrupoHistorias> grupos;
   final int autorIndex;
+
+  /// Título de la destacada si se abrió desde el perfil (se muestra en vez de "hace X").
+  final String? destacada;
 
   @override
   ConsumerState<VisorHistoriasScreen> createState() => _VisorHistoriasScreenState();
@@ -371,16 +376,31 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        AvatarUsuario(_grupo.autor, radio: 17),
-                        const SizedBox(width: 8),
-                        Text(
-                          _grupo.autor.usuario,
-                          style: const TextStyle(
-                              color: Colors.white, fontWeight: FontWeight.w700),
+                        // Tocar el autor abre su perfil (antes el toque caía en "anterior").
+                        GestureDetector(
+                          key: const Key('visor-autor'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _conPausa(
+                              () => context.push(AppRoutes.perfilDe(_grupo.autor.id))),
+                          child: Row(
+                            children: [
+                              AvatarUsuario(_grupo.autor, radio: 17),
+                              const SizedBox(width: 8),
+                              Text(
+                                _grupo.autor.usuario,
+                                style: const TextStyle(
+                                    color: Colors.white, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 8),
-                        Text(_hace(historia.creada, l),
-                            style: const TextStyle(color: Colors.white70)),
+                        Flexible(
+                          child: Text(widget.destacada ?? _hace(historia.creada, l),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70)),
+                        ),
                         const Spacer(),
                         if (esMia)
                           PopupMenuButton<String>(
