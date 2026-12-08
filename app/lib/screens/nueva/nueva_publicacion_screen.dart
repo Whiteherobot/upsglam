@@ -8,6 +8,7 @@ import '../../controllers/editor_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/constants/app_colores.dart';
+import '../../utils/pantalla.dart';
 
 /// Pantalla 3: elegir la foto de la galería o tomarla con la cámara.
 class NuevaPublicacionScreen extends ConsumerWidget {
@@ -44,9 +45,8 @@ class NuevaPublicacionScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            AspectRatio(
+        child: DisposicionFoto(
+            foto: AspectRatio(
               aspectRatio: 1,
               child: foto != null
                   ? Image.memory(foto, fit: BoxFit.cover, gaplessPlayback: true)
@@ -66,6 +66,7 @@ class NuevaPublicacionScreen extends ConsumerWidget {
                       ),
                     ),
             ),
+          controles: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
               child: Row(

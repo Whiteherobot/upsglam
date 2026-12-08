@@ -17,3 +17,33 @@ class Centrado extends StatelessWidget {
         ),
       );
 }
+
+/// Pantallas de edición con una foto cuadrada arriba y controles abajo.
+/// En horizontal (tablet acostada) la foto va a la izquierda con el alto disponible y los
+/// controles a la derecha, como Instagram; en vertical queda igual que siempre.
+class DisposicionFoto extends StatelessWidget {
+  const DisposicionFoto({super.key, required this.foto, required this.controles});
+
+  final Widget foto;
+  final List<Widget> controles;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        if (c.maxWidth > c.maxHeight * 1.15) {
+          return Row(
+            children: [
+              SizedBox.square(dimension: c.maxHeight, child: foto),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Column(children: controles),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(children: [foto, ...controles]);
+      });
+}

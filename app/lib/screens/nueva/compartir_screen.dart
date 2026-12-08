@@ -16,6 +16,7 @@ import '../../widgets/common/hoja_opciones.dart';
 import '../../widgets/common/imagen_red.dart';
 import '../../widgets/common/textos_error.dart';
 import '../../widgets/publicacion/tabla_metricas.dart';
+import '../../utils/pantalla.dart';
 
 /// Pantalla 5: descripción y publicar. Publicar NO vuelve a subir la foto: usa el procesamiento.
 class CompartirScreen extends ConsumerStatefulWidget {
@@ -86,7 +87,7 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
         title: Text(l.navNueva, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(
-        child: Column(
+        child: Centrado(child: Column(
           children: [
             Expanded(
               child: ListView(
@@ -185,7 +186,7 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

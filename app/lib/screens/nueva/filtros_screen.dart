@@ -14,6 +14,7 @@ import '../../utils/constants/app_filtros.dart';
 import '../../utils/tiempo.dart';
 import '../../widgets/common/imagen_red.dart';
 import '../../widgets/common/textos_error.dart';
+import '../../utils/pantalla.dart';
 
 /// Pantalla 4: carrusel de filtros como Instagram, nivel bajo/medio/alto y "Aplicar".
 /// Elegir no envía nada; "Aplicar" se bloquea mientras la GPU trabaja (sin doble envío).
@@ -66,10 +67,9 @@ class FiltrosScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
+        child: DisposicionFoto(
             // Foto
-            AspectRatio(
+            foto: AspectRatio(
               aspectRatio: 1,
               child: GestureDetector(
                 // Mantener presionado para comparar con la original, como Instagram.
@@ -101,6 +101,7 @@ class FiltrosScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          controles: [
             const SizedBox(height: 10),
             Text(estado,
                 key: const Key('estado-editor'),

@@ -27,4 +27,18 @@ void main() {
       4,
     );
   });
+
+  testWidgets('Nueva publicación en tablet horizontal no se desborda', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await abrirApp(tester, vaciarFeed: false);
+    await entrar(tester);
+    await tester.tap(find.byTooltip('Nueva publicación').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Elige una foto para empezar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
