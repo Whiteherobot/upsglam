@@ -15,7 +15,7 @@ Future<void> mostrarOpciones(BuildContext context, List<OpcionHoja> opciones) =>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (hoja) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -54,7 +54,7 @@ Future<bool> confirmar(BuildContext context,
         bool peligro = true}) async =>
     await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (hoja) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
