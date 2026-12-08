@@ -9,6 +9,7 @@ import '../../l10n/generado/app_localizations.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/aviso_datos_falsos.dart';
 import '../../widgets/common/estado_vista.dart';
+import '../../utils/constants/app_colores.dart';
 import '../../widgets/common/logo_upsglam.dart';
 import '../../widgets/historias/fila_historias.dart';
 import '../../widgets/publicacion/tarjeta_publicacion.dart';
@@ -60,21 +61,15 @@ class FeedScreen extends ConsumerWidget {
           const AvisoDatosFalsos(),
           const FilaHistorias(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: 'todos', label: Text(l.feedTodaUps)),
-                  ButtonSegment(value: 'sede', label: Text(l.feedMiSede)),
-                  ButtonSegment(value: 'carrera', label: Text(l.feedMiCarrera)),
-                ],
-                selected: {alcance},
-                onSelectionChanged: (seleccion) => ref
-                    .read(alcanceFeedProvider.notifier)
-                    .filtrar(seleccion.first),
-              ),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+            child: _SelectorAlcance(
+              opciones: [
+                ('todos', l.feedTodaUps),
+                ('sede', l.feedMiSede),
+                ('carrera', l.feedMiCarrera),
+              ],
+              elegida: alcance,
+              alElegir: (a) => ref.read(alcanceFeedProvider.notifier).filtrar(a),
             ),
           ),
           Expanded(
@@ -130,6 +125,64 @@ class FeedScreen extends ConsumerWidget {
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+
+/// Selector tipo píldora para el alcance del feed: fondo suave y la opción elegida
+/// resaltada (azul UPS en claro, dorado en oscuro) con una transición corta.
+class _SelectorAlcance extends StatelessWidget {
+  const _SelectorAlcance({required this.opciones, required this.elegida, required this.alElegir});
+  final List<(String, String)> opciones;
+  final String elegida;
+  final ValueChanged<String> alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final fondoActivo = oscuro ? const Color(0xFFFDB913) : AppColores.azul;
+    final textoActivo = oscuro ? AppColores.azul : Colors.white;
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: context.fondoSuave,
+        borderRadius: BorderRadius.circular(19),
+      ),
+      child: Row(
+        children: [
+          for (final (valor, texto) in opciones)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: valor == elegida,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => alElegir(valor),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: valor == elegida ? fondoActivo : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 180),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: valor == elegida ? FontWeight.w700 : FontWeight.w500,
+                        color: valor == elegida ? textoActivo : context.textoSecundario,
+                      ),
+                      child: Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
