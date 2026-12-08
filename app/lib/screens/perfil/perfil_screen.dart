@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../controllers/historias_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
+import '../../models/historia.dart';
 import '../../models/perfil.dart';
 import '../../models/procesamiento.dart';
 import '../../providers/app_providers.dart';
@@ -67,7 +70,7 @@ class PerfilScreen extends ConsumerWidget {
         child: Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: !esMio,
-            title: Text(p.usuario, style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(esAncha(context) ? '' : p.usuario, style: const TextStyle(fontWeight: FontWeight.w700)),
             actions: [
               if (esMio)
                 IconButton(
@@ -162,6 +165,8 @@ class PerfilScreen extends ConsumerWidget {
   }
 }
 
+/// Cabecera como la de Instagram: foto (con aro si hay historia activa) y al lado nombre y
+/// cifras; debajo carrera, bio, botones y la fila de historias.
 class _Cabecera extends ConsumerWidget {
   const _Cabecera({required this.perfil, required this.esMio});
   final Perfil perfil;
@@ -171,84 +176,239 @@ class _Cabecera extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final perfil = this.perfil;
-    final esMio = this.esMio;
-    Widget dato(int n, String etiqueta, VoidCallback? onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Column(
-                children: [
-                  Text('$n', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                  Text(etiqueta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13)),
-                ],
+    final ancha = esAncha(context);
+    final grupos = ref.watch(historiasProvider).valueOrNull ?? const <GrupoHistorias>[];
+    final suyas = grupos.where((g) => g.autor.id == perfil.id && g.historias.isNotEmpty);
+    final grupo = suyas.isEmpty ? null : suyas.first;
+    void verHistoria() => context.push(AppRoutes.historiasDe(0), extra: [grupo!]);
+
+    final estiloNumero = TextStyle(fontSize: ancha ? 18 : 17, fontWeight: FontWeight.w700);
+    Widget dato(int n, String etiqueta, VoidCallback? onTap) {
+      final hijo = ancha
+          ? Text.rich(TextSpan(children: [
+              TextSpan(text: '$n ', style: estiloNumero),
+              TextSpan(text: etiqueta.toLowerCase(), style: const TextStyle(fontSize: 15)),
+            ]))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$n', style: estiloNumero),
+                Text(etiqueta.toLowerCase(),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+              ],
+            );
+      final tocable = InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: hijo),
+      );
+      return ancha ? tocable : Expanded(child: tocable);
+    }
+
+    final listaCifras = [
+        dato(perfil.publicaciones, l.publicacionesCuenta(perfil.publicaciones), null),
+        dato(perfil.seguidores, l.seguidores, () => context.push(AppRoutes.seguidoresDe(perfil.id))),
+        dato(perfil.seguidos, l.seguidos, () => context.push(AppRoutes.seguidosDe(perfil.id))),
+    ];
+    final cifras = ancha
+        ? Wrap(spacing: 36, runSpacing: 4, children: listaCifras)
+        : Row(children: listaCifras);
+
+    final avatar = GestureDetector(
+      onTap: grupo != null ? verHistoria : (esMio ? () => context.push(AppRoutes.camara) : null),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AvatarUsuario(perfil, radio: ancha ? 68 : 42, anillo: grupo != null),
+          if (esMio && grupo == null)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColores.azul,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: context.fondo, width: 3),
+                ),
+                padding: const EdgeInsets.all(2),
+                child: const Icon(Icons.add, size: 18, color: Colors.white),
               ),
+            ),
+        ],
+      ),
+    );
+
+    final datosPersona = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 3,
+      children: [
+        Text(perfil.nombre, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        InsigniaUps(perfil: perfil),
+        if (perfil.bio.isNotEmpty) Text(perfil.bio, style: const TextStyle(height: 1.35)),
+      ],
+    );
+
+    ButtonStyle estiloGris() => FilledButton.styleFrom(
+          backgroundColor: context.fondoSuave,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          minimumSize: const Size.fromHeight(36),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        );
+    final compartir = FilledButton(
+      style: estiloGris(),
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: l.textoCompartirPerfil(perfil.usuario)));
+        if (context.mounted) avisar(context, l.perfilCopiado);
+      },
+      child: Text(l.compartirPerfil, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+    final botones = Row(
+      spacing: 8,
+      children: [
+        if (esMio)
+          Expanded(
+            child: FilledButton(
+              style: estiloGris(),
+              onPressed: () => context.push(AppRoutes.editarPerfil),
+              child: Text(l.editarPerfil, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          )
+        else if (perfil.bloqueado)
+          Expanded(
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(36)),
+              onPressed: () => ref.read(accionesProvider).desbloquear(perfil.id),
+              child: Text(l.desbloquear),
+            ),
+          )
+        else
+          Expanded(child: BotonSeguir(perfil: perfil, anchoCompleto: true)),
+        Expanded(child: compartir),
+        if (esMio)
+          SizedBox(
+            width: 40,
+            child: IconButton.filled(
+              tooltip: l.descubrirPersonas,
+              style: IconButton.styleFrom(
+                backgroundColor: context.fondoSuave,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                minimumSize: const Size(40, 36),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () => context.go(AppRoutes.buscar),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+            ),
+          ),
+      ],
+    );
+
+    // Historias: "Nueva" (solo en el mío) + la historia activa, como los destacados.
+    Widget burbuja({required Widget dentro, required String texto, required VoidCallback onTap, Key? key}) =>
+        InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 76,
+            child: Column(
+              spacing: 6,
+              children: [
+                dentro,
+                Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+              ],
             ),
           ),
         );
+    final historias = [
+      if (esMio)
+        burbuja(
+          key: const Key('perfil-nueva-historia'),
+          texto: l.nuevaHistoriaCorta,
+          onTap: () => context.push(AppRoutes.camara),
+          dentro: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: context.borde, width: 1.5),
+            ),
+            child: Icon(Icons.add, size: 30, color: Theme.of(context).colorScheme.onSurface),
+          ),
+        ),
+      if (grupo != null)
+        burbuja(
+          key: const Key('perfil-historia-activa'),
+          texto: esMio ? l.tuHistoria : l.historiaActiva,
+          onTap: verHistoria,
+          dentro: AvatarUsuario(perfil, radio: 28, anillo: true),
+        ),
+    ];
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, ancha ? 20 : 8, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: 12,
         children: [
-          Row(
-            children: [
-              AvatarUsuario(perfil, radio: 40, anillo: true),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Row(
-                  children: [
-                    dato(perfil.publicaciones, l.publicacionesCuenta(perfil.publicaciones), null),
-                    dato(perfil.seguidores, l.seguidores,
-                        () => context.push(AppRoutes.seguidoresDe(perfil.id))),
-                    dato(perfil.seguidos, l.seguidos,
-                        () => context.push(AppRoutes.seguidosDe(perfil.id))),
-                  ],
+          if (ancha)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: avatar),
+                const SizedBox(width: 24),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 14,
+                    children: [
+                      Text(perfil.usuario,
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                      cifras,
+                      datosPersona,
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Text(perfil.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-              InsigniaUps(perfil: perfil),
-              if (perfil.bio.isNotEmpty) Text(perfil.bio),
-            ],
-          ),
-          if (esMio)
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.fondoSuave,
-                  foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  minimumSize: const Size.fromHeight(36),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ],
+            )
+          else ...[
+            Row(
+              children: [
+                avatar,
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 6,
+                    children: [
+                      Text(perfil.nombre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      cifras,
+                    ],
+                  ),
                 ),
-                onPressed: () => context.push(AppRoutes.editarPerfil),
-                child: Text(l.editarPerfil),
-              ),
-            )
-          else if (perfil.bloqueado)
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
+              children: [
+                InsigniaUps(perfil: perfil),
+                if (perfil.bio.isNotEmpty) Text(perfil.bio, style: const TextStyle(height: 1.35)),
+              ],
+            ),
+          ],
+          botones,
+          if (historias.isNotEmpty)
             SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(36)),
-                onPressed: () => ref.read(accionesProvider).desbloquear(perfil.id),
-                child: Text(l.desbloquear),
+              height: 96,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [for (final h in historias) Padding(padding: const EdgeInsets.only(right: 8), child: h)],
               ),
-            )
-          else
-            SizedBox(
-              width: double.infinity,
-              child: BotonSeguir(perfil: perfil, anchoCompleto: true),
             ),
         ],
       ),
@@ -271,6 +431,16 @@ class _BarraPestanas extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_BarraPestanas old) => old.barra != barra;
+}
+
+/// Estado vacío dentro de la pestaña: si la cabecera ocupa casi todo (teléfono horizontal),
+/// se desplaza en vez de desbordarse.
+class _Desplazable extends StatelessWidget {
+  const _Desplazable(this.hijo);
+  final Widget hijo;
+  @override
+  Widget build(BuildContext context) =>
+      ListView(padding: const EdgeInsets.only(top: 32), children: [hijo]);
 }
 
 class _Grilla extends StatelessWidget {
@@ -301,8 +471,8 @@ class _GrillaPublicaciones extends ConsumerWidget {
           error: (e, _) => EstadoVista.error(
               error: e, alReintentar: () => ref.invalidate(publicacionesDeProvider(usuarioId))),
           data: (pubs) => pubs.isEmpty
-              ? EstadoVista.vacio(
-                  titulo: l.sinPublicacionesTitulo, texto: esMio ? l.sinPublicacionesMias : null)
+              ? _Desplazable(EstadoVista.vacio(
+                  titulo: l.sinPublicacionesTitulo, texto: esMio ? l.sinPublicacionesMias : null))
               : _Grilla(
                   cantidad: pubs.length,
                   celda: (i) => GestureDetector(
@@ -329,7 +499,7 @@ class _GrillaHistorial extends ConsumerWidget {
           error: (e, _) =>
               EstadoVista.error(error: e, alReintentar: () => ref.invalidate(historialProvider)),
           data: (procs) => procs.isEmpty
-              ? EstadoVista.vacio(titulo: l.sinEdicionesTitulo, texto: l.sinEdicionesTexto)
+              ? _Desplazable(EstadoVista.vacio(titulo: l.sinEdicionesTitulo, texto: l.sinEdicionesTexto))
               : _Grilla(
                   cantidad: procs.length,
                   celda: (i) {

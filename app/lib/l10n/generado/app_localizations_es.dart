@@ -978,4 +978,55 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get comoFuncionaCola =>
       'Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin.';
+
+  @override
+  String get historiaActiva => 'Historia';
+
+  @override
+  String get compartirPerfil => 'Compartir perfil';
+
+  @override
+  String get perfilCopiado =>
+      'Perfil copiado: pégalo donde quieras compartirlo';
+
+  @override
+  String textoCompartirPerfil(String usuario) {
+    return 'Mira el perfil de @$usuario en UPSGlam';
+  }
+
+  @override
+  String get descubrirPersonas => 'Descubrir personas';
+
+  @override
+  String get nuevaHistoriaCorta => 'Nueva';
+
+  @override
+  String get buscarAjustes => 'Buscar';
+
+  @override
+  String get tuCuenta => 'Tu cuenta';
+
+  @override
+  String get editarPerfilTexto => 'Foto, nombre, bio, carrera y sede';
+
+  @override
+  String get contrasenaTexto => 'Cambia la contraseña de tu cuenta UPS';
+
+  @override
+  String get comoUsas => 'Cómo usas UPSGlam';
+
+  @override
+  String get tuActividadGpu => 'Tu actividad en la GPU';
+
+  @override
+  String get notificaciones => 'Notificaciones';
+
+  @override
+  String get notificacionesTexto => 'Likes, comentarios y seguidores nuevos';
+
+  @override
+  String get inicioSesion => 'Inicio de sesión';
+
+  @override
+  String get sinAjustes => 'No hay ajustes con ese nombre.';
 }

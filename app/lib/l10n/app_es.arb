@@ -480,5 +480,22 @@
   "comoFuncionaPasoFoto": "Tu foto viaja al servidor.",
   "comoFuncionaPasoGpu": "La GPU la divide en bloques de 16×16 y cada hilo calcula un píxel.",
   "comoFuncionaPasoRegreso": "Vuelve a tu teléfono en milisegundos.",
-  "comoFuncionaCola": "Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin."
+  "comoFuncionaCola": "Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin.",
+  "historiaActiva": "Historia",
+  "compartirPerfil": "Compartir perfil",
+  "perfilCopiado": "Perfil copiado: pégalo donde quieras compartirlo",
+  "textoCompartirPerfil": "Mira el perfil de @{usuario} en UPSGlam",
+  "descubrirPersonas": "Descubrir personas",
+  "nuevaHistoriaCorta": "Nueva",
+  "buscarAjustes": "Buscar",
+  "tuCuenta": "Tu cuenta",
+  "editarPerfilTexto": "Foto, nombre, bio, carrera y sede",
+  "contrasenaTexto": "Cambia la contraseña de tu cuenta UPS",
+  "comoUsas": "Cómo usas UPSGlam",
+  "tuActividadGpu": "Tu actividad en la GPU",
+  "notificaciones": "Notificaciones",
+  "notificacionesTexto": "Likes, comentarios y seguidores nuevos",
+  "inicioSesion": "Inicio de sesión",
+  "sinAjustes": "No hay ajustes con ese nombre.",
+  "@textoCompartirPerfil": {"placeholders": {"usuario": {"type": "String"}}}
 }

@@ -1802,6 +1802,102 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Si la cola está llena, el servidor responde «ocupado» para que puedas reintentar; no te hace esperar sin fin.'**
   String get comoFuncionaCola;
+
+  /// No description provided for @historiaActiva.
+  ///
+  /// In es, this message translates to:
+  /// **'Historia'**
+  String get historiaActiva;
+
+  /// No description provided for @compartirPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir perfil'**
+  String get compartirPerfil;
+
+  /// No description provided for @perfilCopiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil copiado: pégalo donde quieras compartirlo'**
+  String get perfilCopiado;
+
+  /// No description provided for @textoCompartirPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Mira el perfil de @{usuario} en UPSGlam'**
+  String textoCompartirPerfil(String usuario);
+
+  /// No description provided for @descubrirPersonas.
+  ///
+  /// In es, this message translates to:
+  /// **'Descubrir personas'**
+  String get descubrirPersonas;
+
+  /// No description provided for @nuevaHistoriaCorta.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva'**
+  String get nuevaHistoriaCorta;
+
+  /// No description provided for @buscarAjustes.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get buscarAjustes;
+
+  /// No description provided for @tuCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta'**
+  String get tuCuenta;
+
+  /// No description provided for @editarPerfilTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto, nombre, bio, carrera y sede'**
+  String get editarPerfilTexto;
+
+  /// No description provided for @contrasenaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambia la contraseña de tu cuenta UPS'**
+  String get contrasenaTexto;
+
+  /// No description provided for @comoUsas.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo usas UPSGlam'**
+  String get comoUsas;
+
+  /// No description provided for @tuActividadGpu.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu actividad en la GPU'**
+  String get tuActividadGpu;
+
+  /// No description provided for @notificaciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones'**
+  String get notificaciones;
+
+  /// No description provided for @notificacionesTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Likes, comentarios y seguidores nuevos'**
+  String get notificacionesTexto;
+
+  /// No description provided for @inicioSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio de sesión'**
+  String get inicioSesion;
+
+  /// No description provided for @sinAjustes.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay ajustes con ese nombre.'**
+  String get sinAjustes;
 }
 
 class _AppLocalizationsDelegate

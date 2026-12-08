@@ -112,15 +112,15 @@ void main() {
     await entrar(tester);
     await _ir(tester, c, AppRoutes.perfilDe('u1'));
 
-    expect(find.text('Seguidores'), findsOneWidget);
-    expect(find.text('Seguidos'), findsOneWidget);
+    expect(find.text('seguidores'), findsOneWidget);
+    expect(find.text('seguidos'), findsOneWidget);
     expect(find.text('Seguir'), findsOneWidget);
     await tester.tap(find.text('Seguir'));
     await tester.pumpAndSettle();
     expect(find.text('Siguiendo'), findsOneWidget);
     expect((await repo.perfil('u1')).seguidores, 1);
 
-    await tester.tap(find.text('Seguidores'));
+    await tester.tap(find.text('seguidores'));
     await tester.pumpAndSettle();
     expect(find.text('andres'), findsOneWidget);
     expect(find.text('Andrés Morocho'), findsOneWidget);

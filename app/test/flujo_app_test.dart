@@ -43,11 +43,11 @@ void main() {
     await entrar(tester);
     await irAConfiguracion(tester);
     await tester.scrollUntilVisible(
-      find.byType(TextField),
+      find.byKey(const Key('campo-url')),
       350,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(of: find.byKey(const Key('lista-ajustes')), matching: find.byType(Scrollable)).first,
     );
-    await tester.enterText(find.byType(TextField), 'http://10.0.0.7:8080/');
+    await tester.enterText(find.byKey(const Key('campo-url')), 'http://10.0.0.7:8080/');
     await tester.tap(find.text('Guardar y probar'));
     await tester.pumpAndSettle();
     expect(find.text('Conectado · responde en 42 ms'), findsOneWidget);
@@ -60,11 +60,11 @@ void main() {
     await entrar(tester);
     await irAConfiguracion(tester);
     await tester.scrollUntilVisible(
-      find.byType(TextField),
+      find.byKey(const Key('campo-url')),
       350,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(of: find.byKey(const Key('lista-ajustes')), matching: find.byType(Scrollable)).first,
     );
-    await tester.enterText(find.byType(TextField), '192.168.1.50');
+    await tester.enterText(find.byKey(const Key('campo-url')), '192.168.1.50');
     await tester.tap(find.text('Guardar y probar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Escribe una URL'), findsOneWidget);
@@ -80,7 +80,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Versión'),
       350,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(of: find.byKey(const Key('lista-ajustes')), matching: find.byType(Scrollable)).first,
     );
     await tester.ensureVisible(find.text('Versión'));
     await tester.pumpAndSettle();
@@ -100,7 +100,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Cerrar sesión'),
       350,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(of: find.byKey(const Key('lista-ajustes')), matching: find.byType(Scrollable)).first,
     );
     await tester.ensureVisible(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
