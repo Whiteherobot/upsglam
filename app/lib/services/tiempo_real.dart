@@ -16,6 +16,7 @@ abstract class TiempoReal {
   Stream<void> historiasVistas();
   Stream<void> seguidores();
   Stream<void> perfiles();
+  Stream<void> destacadas();
 }
 
 void alCambiar(
@@ -96,6 +97,9 @@ class TiempoRealSupabase implements TiempoReal {
 
   @override
   Stream<void> perfiles() => _escuchar('perfiles', 'perfiles');
+
+  @override
+  Stream<void> destacadas() => _escuchar('destacadas', 'destacadas');
 }
 
 class TiempoRealFalso implements TiempoReal {
@@ -129,4 +133,7 @@ class TiempoRealFalso implements TiempoReal {
 
   @override
   Stream<void> perfiles() => _repo.cambios.stream.where((e) => e == 'perfiles');
+
+  @override
+  Stream<void> destacadas() => _repo.cambios.stream.where((e) => e == 'destacadas');
 }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../controllers/historias_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
+import '../../models/destacada.dart';
 import '../../models/historia.dart';
 import '../../models/perfil.dart';
 import '../../models/procesamiento.dart';
@@ -95,6 +96,7 @@ class PerfilScreen extends ConsumerWidget {
                   ref.invalidate(perfilProvider(id));
                   ref.invalidate(publicacionesDeProvider(id));
                   ref.invalidate(historialProvider);
+                  ref.invalidate(destacadasProvider(id));
                 },
                 child: NestedScrollView(
                   headerSliverBuilder: (_, _) => [
@@ -304,11 +306,14 @@ class _Cabecera extends ConsumerWidget {
       ],
     );
 
-    // Historias: "Nueva" (solo en el mío) + la historia activa, como los destacados.
-    Widget burbuja({required Widget dentro, required String texto, required VoidCallback onTap, Key? key}) =>
+    // Destacadas, como Instagram: quedan fijas aunque la historia venza. "Nueva" solo en el mío.
+    final destacadas = ref.watch(destacadasProvider(perfil.id)).valueOrNull ?? const <Destacada>[];
+    Widget burbuja({required Widget dentro, required String texto, required VoidCallback onTap,
+            VoidCallback? alMantener, Key? key}) =>
         InkWell(
           key: key,
           onTap: onTap,
+          onLongPress: alMantener,
           borderRadius: BorderRadius.circular(12),
           child: SizedBox(
             width: 76,
@@ -321,28 +326,47 @@ class _Cabecera extends ConsumerWidget {
             ),
           ),
         );
+    Widget circulo(Widget hijo) => Container(
+          width: 66,
+          height: 66,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: context.borde, width: 1.5),
+          ),
+          child: ClipOval(child: hijo),
+        );
     final historias = [
       if (esMio)
         burbuja(
-          key: const Key('perfil-nueva-historia'),
+          key: const Key('perfil-nueva-destacada'),
           texto: l.nuevaHistoriaCorta,
-          onTap: () => context.push(AppRoutes.camara),
-          dentro: Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: context.borde, width: 1.5),
-            ),
-            child: Icon(Icons.add, size: 30, color: Theme.of(context).colorScheme.onSurface),
-          ),
+          onTap: () => context.push(AppRoutes.nuevaDestacada),
+          dentro: circulo(Icon(Icons.add, size: 30, color: Theme.of(context).colorScheme.onSurface)),
         ),
-      if (grupo != null)
+      for (final d in destacadas)
         burbuja(
-          key: const Key('perfil-historia-activa'),
-          texto: esMio ? l.tuHistoria : l.historiaActiva,
-          onTap: verHistoria,
-          dentro: AvatarUsuario(perfil, radio: 28, anillo: true),
+          key: ValueKey('destacada-${d.id}'),
+          texto: d.titulo,
+          onTap: () => context.push(AppRoutes.historiasDe(0), extra: (
+            d.titulo,
+            [GrupoHistorias(autor: perfil, todasVistas: true, historias: d.historias)],
+          )),
+          alMantener: esMio
+              ? () => mostrarOpciones(context, [
+                    OpcionHoja(l.eliminarDestacada, () async {
+                      final ok = await confirmar(context,
+                          titulo: l.eliminarDestacada,
+                          texto: l.eliminarDestacadaTexto,
+                          aceptar: l.eliminarDestacada);
+                      if (ok) {
+                        await ref.read(repositorioProvider).borrarDestacada(d.id);
+                        ref.invalidate(destacadasProvider(perfil.id));
+                      }
+                    }, peligro: true),
+                  ])
+              : null,
+          dentro: circulo(d.portada == null ? const SizedBox() : ImagenRed(d.portada!)),
         ),
     ];
 

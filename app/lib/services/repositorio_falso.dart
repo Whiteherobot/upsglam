@@ -11,6 +11,7 @@ import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
 import '../models/estadisticas_usuario.dart';
 import '../models/filtro.dart';
+import '../models/destacada.dart';
 import '../models/historia.dart';
 import '../models/metricas_gpu.dart';
 import '../models/perfil.dart';
@@ -114,6 +115,12 @@ class RepositorioFalso implements Repositorio {
     ),
   };
   final Map<String, List<Perfil>> _vistasHistorias = {};
+  // Destacadas por usuario (michi trae una de ejemplo).
+  late final Map<String, List<Destacada>> _destacadas = {
+    _michi.id: [
+      Destacada(id: 'd1', titulo: 'Campus', historias: [_historias['h1']!.$2, _historias['h2']!.$2]),
+    ],
+  };
   late final List<Comentario> _comentarios = [
     _com('c1', 'p1', _jordy, 'Brutal cómo quedó el duotono', 50),
     _com('c2', 'p1', _yo, '¿Cuánto tardó en la GPU?', 40),
@@ -436,6 +443,44 @@ class RepositorioFalso implements Repositorio {
         historias: List.unmodifiable(stories),
       );
     }).toList();
+  }
+
+  @override
+  Future<List<Destacada>> destacadasDe(String usuarioId) async {
+    await _esperar();
+    return List.of(_destacadas[usuarioId] ?? const []);
+  }
+
+  @override
+  Future<List<Historia>> archivoHistorias() async {
+    await _esperar();
+    return [
+      for (final (autor, h) in _historias.values)
+        if (autor.id == yoId) h,
+    ]..sort((a, b) => b.creada.compareTo(a.creada));
+  }
+
+  @override
+  Future<Destacada> crearDestacada(String titulo, List<String> historiaIds) async {
+    await _esperar();
+    final propias = [
+      for (final id in historiaIds)
+        if (_historias[id]?.$1.id == yoId) _historias[id]!.$2,
+    ];
+    if (titulo.trim().isEmpty || propias.isEmpty) {
+      throw const ErrorApi(TipoError.noPermitido, codigoHttp: 422);
+    }
+    final d = Destacada(id: 'd-nueva-${++_contador}', titulo: titulo.trim(), historias: propias);
+    _destacadas.putIfAbsent(yoId, () => []).add(d);
+    cambios.add('destacadas');
+    return d;
+  }
+
+  @override
+  Future<void> borrarDestacada(String id) async {
+    await _esperar();
+    _destacadas[yoId]?.removeWhere((d) => d.id == id);
+    cambios.add('destacadas');
   }
 
   @override

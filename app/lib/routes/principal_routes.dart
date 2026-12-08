@@ -15,6 +15,7 @@ import '../screens/inicio/shell_screen.dart';
 import '../screens/nueva/compartir_screen.dart';
 import '../screens/nueva/filtros_screen.dart';
 import '../screens/nueva/nueva_publicacion_screen.dart';
+import '../screens/perfil/nueva_destacada_screen.dart';
 import '../screens/perfil/carrera_sede_screen.dart';
 import '../screens/perfil/editar_perfil_screen.dart';
 import '../screens/perfil/perfil_screen.dart';
@@ -64,6 +65,7 @@ final principalRoutes = <RouteBase>[
     ),
   ),
   GoRoute(path: AppRoutes.filtros, builder: (_, _) => const FiltrosScreen()),
+  GoRoute(path: AppRoutes.nuevaDestacada, builder: (_, _) => const NuevaDestacadaScreen()),
   GoRoute(path: AppRoutes.compartir, builder: (_, _) => const CompartirScreen()),
   GoRoute(
     path: AppRoutes.comentarios,
@@ -101,11 +103,19 @@ final principalRoutes = <RouteBase>[
   GoRoute(path: AppRoutes.actividad, builder: (_, _) => const ActividadScreen()),
   GoRoute(
     path: AppRoutes.historias,
-    builder: (_, estado) => VisorHistoriasScreen(
-      grupos: estado.extra is List<GrupoHistorias>
-          ? estado.extra! as List<GrupoHistorias>
-          : const [],
-      autorIndex: int.parse(estado.pathParameters['autorIndex']!),
-    ),
+    builder: (_, estado) {
+      final extra = estado.extra;
+      // Destacada: (título, grupos).
+      final (titulo, grupos) = switch (extra) {
+        (String t, List<GrupoHistorias> g) => (t, g),
+        List<GrupoHistorias> g => (null, g),
+        _ => (null, const <GrupoHistorias>[]),
+      };
+      return VisorHistoriasScreen(
+        grupos: grupos,
+        autorIndex: int.parse(estado.pathParameters['autorIndex']!),
+        destacada: titulo,
+      );
+    },
   ),
 ];

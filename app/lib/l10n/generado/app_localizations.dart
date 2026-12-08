@@ -1898,6 +1898,66 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay ajustes con ese nombre.'**
   String get sinAjustes;
+
+  /// No description provided for @nuevaDestacada.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva destacada'**
+  String get nuevaDestacada;
+
+  /// No description provided for @crear.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear'**
+  String get crear;
+
+  /// No description provided for @nombreDestacada.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de la destacada'**
+  String get nombreDestacada;
+
+  /// No description provided for @nombreDestacadaEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'Campus, Viajes, GPU…'**
+  String get nombreDestacadaEjemplo;
+
+  /// No description provided for @sinHistoriasArchivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes historias'**
+  String get sinHistoriasArchivo;
+
+  /// No description provided for @sinHistoriasArchivoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Sube una historia y luego destácala para que quede fija en tu perfil.'**
+  String get sinHistoriasArchivoTexto;
+
+  /// No description provided for @subirHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir una historia'**
+  String get subirHistoria;
+
+  /// No description provided for @eliminarDestacada.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar destacada'**
+  String get eliminarDestacada;
+
+  /// No description provided for @eliminarDestacadaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Se quita de tu perfil. Tus historias no se borran.'**
+  String get eliminarDestacadaTexto;
+
+  /// No description provided for @eligeHistorias.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{Elige las historias que quieres destacar} =1{1 historia elegida} other{{n} historias elegidas}}'**
+  String eligeHistorias(int n);
 }
 
 class _AppLocalizationsDelegate

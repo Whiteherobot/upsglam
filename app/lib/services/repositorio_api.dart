@@ -11,6 +11,7 @@ import '../models/error_api.dart';
 import '../models/estado_servidor.dart';
 import '../models/estadisticas_usuario.dart';
 import '../models/filtro.dart';
+import '../models/destacada.dart';
 import '../models/historia.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
@@ -183,6 +184,32 @@ class RepositorioApi implements Repositorio {
   @override
   Future<void> borrarHistoria(String historiaId) =>
       _llamar(() => _dio.delete<void>('/historias/$historiaId'));
+
+  // GET /destacadas?usuario=
+  @override
+  Future<List<Destacada>> destacadasDe(String usuarioId) async =>
+      _lista(await _get('/destacadas', query: {'usuario': usuarioId}))
+          .map(Destacada.fromJson)
+          .toList();
+
+  // GET /destacadas/archivo
+  @override
+  Future<List<Historia>> archivoHistorias() async =>
+      _lista(await _get('/destacadas/archivo')).map(Historia.fromJson).toList();
+
+  // POST /destacadas {titulo, historia_ids}
+  @override
+  Future<Destacada> crearDestacada(String titulo, List<String> historiaIds) => _llamar(() async {
+        final r = await _dio.post<Map<String, dynamic>>(
+          '/destacadas',
+          data: {'titulo': titulo, 'historia_ids': historiaIds},
+        );
+        return Destacada.fromJson(r.data!);
+      });
+
+  // DELETE /destacadas/{id}
+  @override
+  Future<void> borrarDestacada(String id) => _llamar(() => _dio.delete<void>('/destacadas/$id'));
 
   // GET /historias/{id}/vistas
   @override

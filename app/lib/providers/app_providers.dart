@@ -238,6 +238,8 @@ class _SinTiempoReal implements TiempoReal {
   Stream<void> seguidores() => const Stream.empty();
   @override
   Stream<void> perfiles() => const Stream.empty();
+  @override
+  Stream<void> destacadas() => const Stream.empty();
 }
 
 /// Id del usuario con sesión (para saber si una publicación o perfil es mío).

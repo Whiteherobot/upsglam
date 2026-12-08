@@ -497,5 +497,16 @@
   "notificacionesTexto": "Likes, comentarios y seguidores nuevos",
   "inicioSesion": "Inicio de sesión",
   "sinAjustes": "No hay ajustes con ese nombre.",
-  "@textoCompartirPerfil": {"placeholders": {"usuario": {"type": "String"}}}
+  "@textoCompartirPerfil": {"placeholders": {"usuario": {"type": "String"}}},
+  "nuevaDestacada": "Nueva destacada",
+  "crear": "Crear",
+  "nombreDestacada": "Nombre de la destacada",
+  "nombreDestacadaEjemplo": "Campus, Viajes, GPU…",
+  "sinHistoriasArchivo": "Aún no tienes historias",
+  "sinHistoriasArchivoTexto": "Sube una historia y luego destácala para que quede fija en tu perfil.",
+  "subirHistoria": "Subir una historia",
+  "eliminarDestacada": "Eliminar destacada",
+  "eliminarDestacadaTexto": "Se quita de tu perfil. Tus historias no se borran.",
+  "eligeHistorias": "{n, plural, =0{Elige las historias que quieres destacar} =1{1 historia elegida} other{{n} historias elegidas}}",
+  "@eligeHistorias": {"placeholders": {"n": {"type": "int"}}}
 }

@@ -1029,4 +1029,45 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sinAjustes => 'No hay ajustes con ese nombre.';
+
+  @override
+  String get nuevaDestacada => 'Nueva destacada';
+
+  @override
+  String get crear => 'Crear';
+
+  @override
+  String get nombreDestacada => 'Nombre de la destacada';
+
+  @override
+  String get nombreDestacadaEjemplo => 'Campus, Viajes, GPU…';
+
+  @override
+  String get sinHistoriasArchivo => 'Aún no tienes historias';
+
+  @override
+  String get sinHistoriasArchivoTexto =>
+      'Sube una historia y luego destácala para que quede fija en tu perfil.';
+
+  @override
+  String get subirHistoria => 'Subir una historia';
+
+  @override
+  String get eliminarDestacada => 'Eliminar destacada';
+
+  @override
+  String get eliminarDestacadaTexto =>
+      'Se quita de tu perfil. Tus historias no se borran.';
+
+  @override
+  String eligeHistorias(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n historias elegidas',
+      one: '1 historia elegida',
+      zero: 'Elige las historias que quieres destacar',
+    );
+    return '$_temp0';
+  }
 }

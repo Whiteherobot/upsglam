@@ -6,6 +6,7 @@ import '../models/comentario.dart';
 import '../models/estado_servidor.dart';
 import '../models/estadisticas_usuario.dart';
 import '../models/filtro.dart';
+import '../models/destacada.dart';
 import '../models/historia.dart';
 import '../models/perfil.dart';
 import '../models/procesamiento.dart';
@@ -49,6 +50,14 @@ abstract class Repositorio {
   Future<void> marcarVista(String historiaId);
   Future<void> borrarHistoria(String historiaId);
   Future<List<Perfil>> vistasDe(String historiaId);
+
+  // Destacadas
+  Future<List<Destacada>> destacadasDe(String usuarioId);
+
+  /// Todas mis historias, también las vencidas: de aquí se eligen las destacadas.
+  Future<List<Historia>> archivoHistorias();
+  Future<Destacada> crearDestacada(String titulo, List<String> historiaIds);
+  Future<void> borrarDestacada(String id);
   Future<Publicacion> publicacion(String id);
   Future<List<Publicacion>> publicacionesDe(String usuarioId);
   Future<void> editarDescripcion(String publicacionId, String descripcion);
