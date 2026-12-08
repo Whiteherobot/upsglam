@@ -28,7 +28,9 @@ class ComoFuncionaScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     backgroundColor: color.primaryContainer,
-                    foregroundColor: AppColores.azul,
+                    foregroundColor: Theme.of(context).brightness == Brightness.dark
+                        ? color.onSurface
+                        : AppColores.azul,
                     child: Icon(pasos[i].$1),
                   ),
                   const SizedBox(width: 16),

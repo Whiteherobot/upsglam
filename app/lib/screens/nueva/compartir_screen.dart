@@ -156,7 +156,7 @@ class _CompartirScreenState extends ConsumerState<CompartirScreen> {
                   ListTile(
                     title: Text(l.filtroAplicado),
                     trailing: Text('${AppFiltros.nombre(proc.filtro)} · $nivel',
-                        style: const TextStyle(color: AppColores.textoSecundario)),
+                        style: TextStyle(color: context.textoSecundario)),
                   ),
                   const Divider(height: 1),
                   if (!_esHistoria)

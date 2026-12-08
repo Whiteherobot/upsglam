@@ -13,7 +13,7 @@ Future<void> editarDescripcion(BuildContext context, WidgetRef ref, Publicacion 
   final guardar = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (hoja) => Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(hoja).bottom),
       child: Column(

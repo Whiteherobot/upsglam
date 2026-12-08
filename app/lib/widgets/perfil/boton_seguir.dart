@@ -76,7 +76,7 @@ class _BotonSeguirState extends ConsumerState<BotonSeguir> {
     final boton = siguiendo
         ? OutlinedButton(
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColores.azul,
+              foregroundColor: Theme.of(context).colorScheme.primary,
               minimumSize: const Size(96, 36),
             ),
             onPressed: _guardando ? null : _alternar,
@@ -85,6 +85,7 @@ class _BotonSeguirState extends ConsumerState<BotonSeguir> {
         : FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppColores.azul,
+              foregroundColor: Colors.white,
               minimumSize: const Size(96, 36),
             ),
             onPressed: _guardando ? null : _alternar,

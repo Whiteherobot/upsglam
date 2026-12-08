@@ -60,7 +60,7 @@ class _InicioSesionScreenState extends ConsumerState<InicioSesionScreen> {
                           const SizedBox(height: 8),
                           Text(l.iniciarSesionTitulo,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: AppColores.textoSecundario)),
+                              style: TextStyle(color: context.textoSecundario)),
                           const SizedBox(height: 32),
                           TextFormField(
                             controller: _correo,
@@ -110,7 +110,7 @@ class _InicioSesionScreenState extends ConsumerState<InicioSesionScreen> {
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(l.sinCuenta, style: const TextStyle(color: AppColores.textoSecundario)),
+                  Text(l.sinCuenta, style: TextStyle(color: context.textoSecundario)),
                   TextButton(
                     onPressed: () => context.push(AppRoutes.registro),
                     child: Text(l.registrate, style: const TextStyle(fontWeight: FontWeight.w700)),

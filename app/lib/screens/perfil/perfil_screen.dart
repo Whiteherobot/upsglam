@@ -84,7 +84,7 @@ class PerfilScreen extends ConsumerWidget {
                   delegate: _BarraPestanas(TabBar(
                     indicatorColor: Theme.of(context).colorScheme.onSurface,
                     labelColor: Theme.of(context).colorScheme.onSurface,
-                    unselectedLabelColor: AppColores.textoSecundario,
+                    unselectedLabelColor: context.textoSecundario,
                     indicatorSize: TabBarIndicatorSize.tab,
                     tabs: [
                       Tab(icon: Icon(Icons.grid_on, semanticLabel: l.publicacionesCuenta(2))),
@@ -205,7 +205,7 @@ class _Cabecera extends ConsumerWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColores.fondoSuave,
+                  backgroundColor: context.fondoSuave,
                   foregroundColor: Theme.of(context).colorScheme.onSurface,
                   minimumSize: const Size.fromHeight(36),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -245,7 +245,7 @@ class _BarraPestanas extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      ColoredBox(color: Colors.white, child: barra);
+      ColoredBox(color: context.fondo, child: barra);
 
   @override
   bool shouldRebuild(_BarraPestanas old) => old.barra != barra;
@@ -317,8 +317,14 @@ class _GrillaHistorial extends ConsumerWidget {
                       EstadoProcesamiento.enCola ||
                       EstadoProcesamiento.procesando =>
                         (l.estadoEnCurso, AppColores.aviso),
-                      _ when p.publicado => (l.estadoPublicada, AppColores.azul),
-                      _ => (l.estadoSinPublicar, AppColores.textoSecundario),
+                      _ when p.publicado =>
+                        (
+                          l.estadoPublicada,
+                          Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.onSurface
+                              : AppColores.azul
+                        ),
+                      _ => (l.estadoSinPublicar, context.textoSecundario),
                     };
                     return GestureDetector(
                       onTap: () => context.push(AppRoutes.procesamientoDe(p.id)),

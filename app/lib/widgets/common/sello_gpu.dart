@@ -94,7 +94,7 @@ class SelloGpu extends ConsumerWidget {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColores.borde,
+                    color: context.borde,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),

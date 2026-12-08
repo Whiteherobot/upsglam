@@ -147,7 +147,7 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
                       InsigniaUps(perfil: p.autor, compacta: true),
                       Text(AppFiltros.nombre(p.filtro),
                           style:
-                              const TextStyle(fontSize: 11, color: AppColores.textoSecundario)),
+                              TextStyle(fontSize: 11, color: context.textoSecundario)),
                     ],
                   ),
                 ),
@@ -252,10 +252,10 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
                 GestureDetector(
                   onTap: () => context.push(AppRoutes.comentariosDe(p.id)),
                   child: Text(l.verComentarios(p.comentarios),
-                      style: const TextStyle(color: AppColores.textoSecundario)),
+                      style: TextStyle(color: context.textoSecundario)),
                 ),
               Text(haceCuanto(l, p.creada),
-                  style: const TextStyle(fontSize: 11, color: AppColores.textoSecundario)),
+                  style: TextStyle(fontSize: 11, color: context.textoSecundario)),
             ],
           ),
         ),

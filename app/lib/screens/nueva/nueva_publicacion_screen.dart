@@ -51,17 +51,17 @@ class NuevaPublicacionScreen extends ConsumerWidget {
               child: foto != null
                   ? Image.memory(foto, fit: BoxFit.cover, gaplessPlayback: true)
                   : ColoredBox(
-                      color: AppColores.fondoSuave,
+                      color: context.fondoSuave,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         spacing: 10,
                         children: [
-                          const Icon(Icons.photo_library_outlined,
-                              size: 56, color: AppColores.textoSecundario),
+                          Icon(Icons.photo_library_outlined,
+                              size: 56, color: context.textoSecundario),
                           Text(l.eligeFoto,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 16, fontWeight: FontWeight.w600,
-                                  color: AppColores.textoSecundario)),
+                                  color: context.textoSecundario)),
                         ],
                       ),
                     ),
@@ -82,7 +82,7 @@ class NuevaPublicacionScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),
-                        foregroundColor: AppColores.azul,
+                        foregroundColor: Theme.of(context).colorScheme.primary,
                         shape:
                             RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -99,7 +99,7 @@ class NuevaPublicacionScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
               child: Text(l.limitesFoto(AppConfig.maxMb, AppConfig.maxLado),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: AppColores.textoSecundario)),
+                  style: TextStyle(fontSize: 12, color: context.textoSecundario)),
             ),
           ],
         ),

@@ -57,7 +57,7 @@ class EstadoVista extends StatelessWidget {
                   ? Icons.grid_view_rounded
                   : (esSinRed ? Icons.wifi_off_rounded : Icons.error_outline_rounded),
               size: 64,
-              color: _tipo == _Tipo.vacio ? AppColores.borde : AppColores.textoSecundario,
+              color: _tipo == _Tipo.vacio ? context.borde : context.textoSecundario,
             ),
             const SizedBox(height: 14),
             Text(t,
@@ -67,13 +67,13 @@ class EstadoVista extends StatelessWidget {
               const SizedBox(height: 8),
               Text(x,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: AppColores.textoSecundario, height: 1.5)),
+                  style: TextStyle(fontSize: 14, color: context.textoSecundario, height: 1.5)),
             ],
             if (detalle != null) ...[
               const SizedBox(height: 10),
               Text(detalle,
-                  style: const TextStyle(
-                      fontFamily: 'monospace', fontSize: 12, color: AppColores.textoSecundario)),
+                  style: TextStyle(
+                      fontFamily: 'monospace', fontSize: 12, color: context.textoSecundario)),
             ],
             if (alReintentar != null) ...[
               const SizedBox(height: 16),

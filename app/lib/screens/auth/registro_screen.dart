@@ -74,11 +74,15 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(l.crearCuentaTitulo,
-                    style: const TextStyle(
-                        fontSize: 30, fontWeight: FontWeight.w700, color: AppColores.azul)),
+                    style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Theme.of(context).colorScheme.onSurface
+                            : AppColores.azul)),
                 const SizedBox(height: 4),
                 Text(l.crearCuentaSubtitulo,
-                    style: const TextStyle(color: AppColores.textoSecundario)),
+                    style: TextStyle(color: context.textoSecundario)),
                 const SizedBox(height: 20),
                 campo(_nombre, l.nombreCompleto, (v) => validarObligatorio(l, v)),
                 campo(_usuario, l.nombreUsuario, (v) => validarUsuario(l, v)),
@@ -110,12 +114,12 @@ class _RegistroScreenState extends ConsumerState<RegistroScreen> {
                 const SizedBox(height: 8),
                 Text(l.registroNota,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: AppColores.textoSecundario)),
+                    style: TextStyle(fontSize: 12, color: context.textoSecundario)),
                 Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(l.conCuenta, style: const TextStyle(color: AppColores.textoSecundario)),
+                    Text(l.conCuenta, style: TextStyle(color: context.textoSecundario)),
                     TextButton(onPressed: () => context.pop(), child: Text(l.iniciaSesion)),
                   ],
                 ),

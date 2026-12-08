@@ -39,7 +39,7 @@ class TablaMetricas extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                      child: Text(k, style: const TextStyle(color: AppColores.textoSecundario))),
+                      child: Text(k, style: TextStyle(color: context.textoSecundario))),
                   Text(v,
                       style: const TextStyle(
                           fontFamily: 'monospace', fontWeight: FontWeight.w600, fontSize: 13)),

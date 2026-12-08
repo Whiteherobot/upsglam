@@ -38,7 +38,7 @@ Future<void> mostrarOpciones(BuildContext context, List<OpcionHoja> opciones) =>
             ListTile(
               title: Text(AppLocalizations.of(hoja).cancelar,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColores.textoSecundario)),
+                  style: TextStyle(color: hoja.textoSecundario)),
               onTap: () => Navigator.pop(hoja),
             ),
           ],
@@ -65,18 +65,19 @@ Future<bool> confirmar(BuildContext context,
             children: [
               Text(titulo, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               Text(texto,
-                  style: const TextStyle(color: AppColores.textoSecundario, height: 1.5)),
+                  style: TextStyle(color: hoja.textoSecundario, height: 1.5)),
               const SizedBox(height: 4),
               FilledButton(
                 style: FilledButton.styleFrom(
-                    backgroundColor: peligro ? AppColores.error : AppColores.azul),
+                    backgroundColor: peligro ? AppColores.error : AppColores.azul,
+                    foregroundColor: Colors.white),
                 onPressed: () => Navigator.pop(hoja, true),
                 child: Text(aceptar),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(hoja, false),
                 child: Text(AppLocalizations.of(hoja).cancelar,
-                    style: const TextStyle(color: AppColores.textoSecundario)),
+                    style: TextStyle(color: hoja.textoSecundario)),
               ),
             ],
           ),

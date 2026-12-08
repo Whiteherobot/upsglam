@@ -137,7 +137,7 @@ class _Fila extends StatelessWidget {
         if (a.tipo != TipoActividad.seguidor)
           TextSpan(
               text: '  ${haceCorto(l, a.fecha)}',
-              style: const TextStyle(color: AppColores.textoSecundario)),
+              style: TextStyle(color: context.textoSecundario)),
       ])),
       trailing: a.tipo == TipoActividad.seguidor && autor != null
           ? BotonSeguir(perfil: autor)

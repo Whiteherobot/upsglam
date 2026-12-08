@@ -41,7 +41,7 @@ class AvatarUsuario extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.all(2),
-          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: context.fondo, shape: BoxShape.circle),
           child: c,
         ),
       );

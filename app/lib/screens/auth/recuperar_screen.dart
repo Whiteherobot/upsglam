@@ -46,10 +46,14 @@ class _RecuperarScreenState extends ConsumerState<RecuperarScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(l.recuperarTitulo,
-                    style: const TextStyle(
-                        fontSize: 26, fontWeight: FontWeight.w700, color: AppColores.azul)),
+                    style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Theme.of(context).colorScheme.onSurface
+                            : AppColores.azul)),
                 const SizedBox(height: 6),
-                Text(l.recuperarTexto, style: const TextStyle(color: AppColores.textoSecundario)),
+                Text(l.recuperarTexto, style: TextStyle(color: context.textoSecundario)),
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _correo,

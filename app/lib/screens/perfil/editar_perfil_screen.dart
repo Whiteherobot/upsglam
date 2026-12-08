@@ -148,7 +148,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
             ),
             const SizedBox(height: 8),
             Text(l.correoNoEditable,
-                style: const TextStyle(fontSize: 12, color: AppColores.textoSecundario)),
+                style: TextStyle(fontSize: 12, color: context.textoSecundario)),
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: () => context.push(AppRoutes.carreraSedeEditar),

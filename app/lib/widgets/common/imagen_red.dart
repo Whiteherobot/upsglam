@@ -17,30 +17,33 @@ class ImagenRed extends ConsumerWidget {
   /// Solo para las vistas previas aproximadas mientras no lleguen las de la GPU.
   final ColorFilter? filtroColor;
 
-  static const _vacio = ColoredBox(color: AppColores.fondoSuave, child: SizedBox.expand());
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uri = Uri.tryParse(url);
     final Widget imagen;
     if (uri != null && uri.scheme == 'file') {
-      imagen = Image.file(File.fromUri(uri), fit: fit, errorBuilder: (_, _, _) => _error());
+      imagen =
+          Image.file(File.fromUri(uri), fit: fit, errorBuilder: (_, _, _) => _error(context));
     } else if (url.isEmpty) {
-      imagen = _vacio;
+      imagen = _vacio(context);
     } else {
       imagen = CachedNetworkImage(
         imageUrl: ref.watch(resolverUrlProvider)(url),
         fit: fit,
-        placeholder: (_, _) => _vacio,
-        errorWidget: (_, _, _) => _error(),
+        placeholder: (_, _) => _vacio(context),
+        errorWidget: (_, _, _) => _error(context),
       );
     }
     final f = filtroColor;
     return f == null ? imagen : ColorFiltered(colorFilter: f, child: imagen);
   }
 
-  Widget _error() => const ColoredBox(
-        color: AppColores.fondoSuave,
-        child: Center(child: Icon(Icons.broken_image_outlined, color: AppColores.textoSecundario)),
+  Widget _vacio(BuildContext context) =>
+      ColoredBox(color: context.fondoSuave, child: const SizedBox.expand());
+
+  Widget _error(BuildContext context) => ColoredBox(
+        color: context.fondoSuave,
+        child: Center(
+            child: Icon(Icons.broken_image_outlined, color: context.textoSecundario)),
       );
 }

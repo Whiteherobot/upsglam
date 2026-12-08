@@ -17,3 +17,24 @@ class AppColores {
   static const exito = Color(0xFF166534);
   static const aviso = Color(0xFF854D0E);
 }
+
+extension ColoresTema on BuildContext {
+  Color get textoSecundario => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFF9CA3AF)
+      : AppColores.textoSecundario;
+  Color get borde => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFF45515D)
+      : AppColores.borde;
+  Color get fondoSuave => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFF243241)
+      : AppColores.fondoSuave;
+  Color get oroTexto => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFFFDB913)
+      : AppColores.oroTexto;
+  Color get superficie => Theme.of(this).brightness == Brightness.dark
+      ? Theme.of(this).colorScheme.surface
+      : Colors.white;
+  Color get fondo => Theme.of(this).brightness == Brightness.dark
+      ? Theme.of(this).scaffoldBackgroundColor
+      : Colors.white;
+}

@@ -80,7 +80,7 @@ class _DetalleState extends ConsumerState<DetalleProcesamientoScreen> {
         ])
           ListTile(
             dense: true,
-            title: Text(k, style: const TextStyle(color: AppColores.textoSecundario, fontSize: 14)),
+            title: Text(k, style: TextStyle(color: context.textoSecundario, fontSize: 14)),
             trailing: Text(v, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
           ),
         if (p.error != null)
@@ -93,9 +93,9 @@ class _DetalleState extends ConsumerState<DetalleProcesamientoScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Text(l.modoDesarrollador,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.7,
-                    color: AppColores.oroTexto)),
+                    color: context.oroTexto)),
           ),
           TablaMetricas(p),
         ],

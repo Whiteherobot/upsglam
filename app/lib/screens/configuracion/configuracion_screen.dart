@@ -113,11 +113,11 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
     child: Text(
       t,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.7,
-        color: AppColores.textoSecundario,
+        color: context.textoSecundario,
       ),
     ),
   );
@@ -142,7 +142,7 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
     final guardarCopia = ref.watch(guardarCopiaProvider);
     final filtroPredeterminado = ref.watch(filtroPredeterminadoProvider);
     final tema = ref.watch(temaProvider);
-    const flecha = Icon(Icons.chevron_right, color: AppColores.textoSecundario);
+    final flecha = Icon(Icons.chevron_right, color: context.textoSecundario);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(title: Text(l.configuracion)),
@@ -293,8 +293,8 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
             ListTile(
               title: Text(
                 l.cerrarSesion,
-                style: const TextStyle(
-                  color: AppColores.azul,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -435,7 +435,7 @@ class _HojaContrasenaState extends ConsumerState<_HojaContrasena> {
                 TextButton(
                   onPressed: _guardando ? null : () => Navigator.pop(context, false),
                   child: Text(l.cancelar,
-                      style: const TextStyle(color: AppColores.textoSecundario)),
+                      style: TextStyle(color: context.textoSecundario)),
                 ),
               ],
             ),

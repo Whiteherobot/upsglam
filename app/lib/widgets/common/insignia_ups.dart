@@ -23,7 +23,7 @@ class InsigniaUps extends StatelessWidget {
       return Text(texto,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10, color: AppColores.textoSecundario));
+          style: TextStyle(fontSize: 10, color: context.textoSecundario));
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -34,8 +34,8 @@ class InsigniaUps extends StatelessWidget {
       child: Text(texto,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w600, color: AppColores.oroTexto)),
+          style: TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w600, color: context.oroTexto)),
     );
   }
 }

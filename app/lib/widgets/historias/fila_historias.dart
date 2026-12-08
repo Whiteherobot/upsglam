@@ -107,9 +107,9 @@ class _AvatarHistoria extends StatelessWidget {
     final contenido = grupo.todasVistas
         ? Container(
             padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.fromBorderSide(BorderSide(color: AppColores.borde, width: 2)),
+              border: Border.fromBorderSide(BorderSide(color: context.borde, width: 2)),
             ),
             child: avatar,
           )
@@ -121,7 +121,7 @@ class _AvatarHistoria extends StatelessWidget {
             ),
             child: Container(
               padding: const EdgeInsets.all(2),
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: context.fondo, shape: BoxShape.circle),
               child: avatar,
             ),
           );
@@ -137,10 +137,10 @@ class _AvatarHistoria extends StatelessWidget {
             child: Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColores.azul,
                 shape: BoxShape.circle,
-                border: Border.fromBorderSide(BorderSide(color: Colors.white, width: 2)),
+                border: Border.fromBorderSide(BorderSide(color: context.fondo, width: 2)),
               ),
               child: const Icon(Icons.add, size: 15, color: Colors.white),
             ),

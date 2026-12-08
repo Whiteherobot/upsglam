@@ -134,7 +134,7 @@ class _ComentariosScreenState extends ConsumerState<ComentariosScreen> {
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(22)),
                         enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
-                            borderSide: const BorderSide(color: AppColores.borde)),
+                            borderSide: BorderSide(color: context.borde)),
                       ),
                     ),
                   ),
@@ -184,7 +184,7 @@ class _Fila extends ConsumerWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   TextSpan(text: texto),
                 ])),
-                Text(pie, style: const TextStyle(fontSize: 12, color: AppColores.textoSecundario)),
+                Text(pie, style: TextStyle(fontSize: 12, color: context.textoSecundario)),
               ],
             ),
           ),
