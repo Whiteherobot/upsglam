@@ -17,7 +17,7 @@ public class HistoriaRepositorio {
 
     // Trae la historia con su foto, si ya la vi, cuántas vistas tiene y el autor.
     // La línea en blanco tras las columnas del perfil separa la última del "from".
-    private static final String SELECT = """
+    static final String SELECT = """
             select h.id, h.usuario_id as historia_usuario_id, h.procesamiento_id,
                    p.ruta_resultado, p.filtro, m.kernel_ms, h.creada, h.expira,
                    (h.usuario_id = :yo or exists (
