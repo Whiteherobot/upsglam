@@ -712,6 +712,42 @@ abstract class AppLocalizations {
   /// **'Cámara'**
   String get camara;
 
+  /// No description provided for @recientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Recientes'**
+  String get recientes;
+
+  /// No description provided for @permitirFotos.
+  ///
+  /// In es, this message translates to:
+  /// **'Permitir acceso a tus fotos'**
+  String get permitirFotos;
+
+  /// No description provided for @permisoFotosTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'UPSGlam necesita ver tus fotos para que elijas cuál publicar.'**
+  String get permisoFotosTexto;
+
+  /// No description provided for @abrirAjustes.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir ajustes'**
+  String get abrirAjustes;
+
+  /// No description provided for @galeriaVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay fotos en tu galería'**
+  String get galeriaVacia;
+
+  /// No description provided for @otraCarpeta.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en otra carpeta'**
+  String get otraCarpeta;
+
   /// No description provided for @limitesFoto.
   ///
   /// In es, this message translates to:

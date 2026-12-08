@@ -11,6 +11,7 @@ import '../services/repositorio_api.dart';
 import '../services/repositorio_falso.dart';
 import '../services/tiempo_real.dart';
 import '../utils/constants/app_filtros.dart';
+import '../services/galeria.dart';
 
 /// Se sobreescribe en main() con la instancia ya cargada (lectura síncrona después).
 final preferenciasProvider = Provider<SharedPreferences>(
@@ -190,6 +191,11 @@ final repositorioProvider = Provider<Repositorio>(
 final estadisticasProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(repositorioProvider).estadisticas(),
 );
+
+/// Galería del dispositivo para "Nueva publicación" (solo Android/iOS; en web y pruebas no hay).
+final galeriaProvider = Provider<Galeria>((ref) => galeriaDelSistemaDisponible
+    ? GaleriaDispositivo(ladoMax: AppConfig.maxLado < 2048 ? AppConfig.maxLado : 2048)
+    : const GaleriaNoDisponible());
 
 /// Con datos falsos los avisos salen del mismo repositorio; si no, de Supabase Realtime.
 final tiempoRealProvider = Provider<TiempoReal>((ref) {

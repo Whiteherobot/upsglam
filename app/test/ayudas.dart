@@ -15,7 +15,7 @@ Uint8List fotoDePrueba({int lado = 64}) =>
 
 /// Abre la app con datos falsos sin latencia. `vaciarFeed` evita las fotos de internet.
 Future<(RepositorioFalso, ProviderContainer)> abrirApp(WidgetTester tester,
-    {bool vaciarFeed = true}) async {
+    {bool vaciarFeed = true, List<Override> extra = const []}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final repo = RepositorioFalso(latencia: Duration.zero);
@@ -27,6 +27,7 @@ Future<(RepositorioFalso, ProviderContainer)> abrirApp(WidgetTester tester,
   final contenedor = ProviderContainer(overrides: [
     preferenciasProvider.overrideWithValue(prefs),
     repositorioProvider.overrideWithValue(repo),
+    ...extra,
   ]);
   addTearDown(contenedor.dispose);
   await tester.pumpWidget(

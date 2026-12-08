@@ -131,6 +131,12 @@
   "eligeFoto": "Elige una foto para empezar",
   "galeria": "Galería",
   "camara": "Cámara",
+  "recientes": "Recientes",
+  "permitirFotos": "Permitir acceso a tus fotos",
+  "permisoFotosTexto": "UPSGlam necesita ver tus fotos para que elijas cuál publicar.",
+  "abrirAjustes": "Abrir ajustes",
+  "galeriaVacia": "No hay fotos en tu galería",
+  "otraCarpeta": "Buscar en otra carpeta",
   "limitesFoto": "JPG o PNG · hasta {mb} MB · hasta {lado} px por lado. Si es más grande, la reducimos antes de enviarla.",
   "@limitesFoto": {
     "placeholders": {

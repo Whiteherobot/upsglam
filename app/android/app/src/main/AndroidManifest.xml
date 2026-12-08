@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- La APK release no trae INTERNET por defecto (solo debug y profile). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Galería dentro de "Nueva publicación" (photo_manager): Android 13+ y anteriores. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <!-- "Descargar" y "Guardar copia": solo Android 9 o menos pide permiso para escribir en la galería. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <application

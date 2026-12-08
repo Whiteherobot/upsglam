@@ -355,6 +355,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get camara => 'Cámara';
 
   @override
+  String get recientes => 'Recientes';
+
+  @override
+  String get permitirFotos => 'Permitir acceso a tus fotos';
+
+  @override
+  String get permisoFotosTexto =>
+      'UPSGlam necesita ver tus fotos para que elijas cuál publicar.';
+
+  @override
+  String get abrirAjustes => 'Abrir ajustes';
+
+  @override
+  String get galeriaVacia => 'No hay fotos en tu galería';
+
+  @override
+  String get otraCarpeta => 'Buscar en otra carpeta';
+
+  @override
   String limitesFoto(int mb, int lado) {
     return 'JPG o PNG · hasta $mb MB · hasta $lado px por lado. Si es más grande, la reducimos antes de enviarla.';
   }
