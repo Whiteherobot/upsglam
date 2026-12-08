@@ -68,6 +68,8 @@ class FiltrosScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: DisposicionFoto(
+            // Nivel, ruleta y barra inferior siempre visibles.
+            reservaControles: 270,
             // Foto
             foto: AspectRatio(
               aspectRatio: 1,

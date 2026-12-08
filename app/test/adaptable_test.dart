@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:upsglam/controllers/editor_controller.dart';
 import 'package:upsglam/widgets/common/imagen_red.dart';
 import 'ayudas.dart';
 
@@ -39,6 +40,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Elige una foto para empezar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Filtros en tablet vertical no se desborda (foto se achica)', (tester) async {
+    // Tablet de 800x1280 px a ~1,33: 600x960 dp, menos barras del sistema.
+    tester.view.physicalSize = const Size(600, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final (_, c) = await abrirApp(tester);
+    await entrar(tester);
+    await tester.tap(find.byTooltip('Nueva publicación').first);
+    await tester.pumpAndSettle();
+    c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Siguiente'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('boton-siguiente')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

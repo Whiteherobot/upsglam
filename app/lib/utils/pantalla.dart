@@ -22,10 +22,15 @@ class Centrado extends StatelessWidget {
 /// En horizontal (tablet acostada) la foto va a la izquierda con el alto disponible y los
 /// controles a la derecha, como Instagram; en vertical queda igual que siempre.
 class DisposicionFoto extends StatelessWidget {
-  const DisposicionFoto({super.key, required this.foto, required this.controles});
+  const DisposicionFoto(
+      {super.key, required this.foto, required this.controles, this.reservaControles = 0});
 
   final Widget foto;
   final List<Widget> controles;
+
+  /// En vertical, alto mínimo que se deja a los controles: si no entra, la foto se achica
+  /// (tablet vertical: la foto a todo el ancho medía casi todo el alto y desbordaba).
+  final double reservaControles;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
@@ -44,6 +49,10 @@ class DisposicionFoto extends StatelessWidget {
             ],
           );
         }
-        return Column(children: [foto, ...controles]);
+        final lado = (c.maxHeight - reservaControles).clamp(120.0, c.maxWidth);
+        return Column(children: [
+          if (lado < c.maxWidth) Center(child: SizedBox.square(dimension: lado, child: foto)) else foto,
+          ...controles,
+        ]);
       });
 }
