@@ -49,9 +49,26 @@ class _TarjetaPublicacionState extends ConsumerState<TarjetaPublicacion>
     super.dispose();
   }
 
-  Publicacion get p => widget.publicacion;
+  /// Like optimista: el corazón y el contador cambian al instante en cualquier pantalla;
+  /// cuando llega la publicación del servidor se descarta, y si falla se revierte.
+  Publicacion? _optimista;
 
-  void _like() => widget.alAlternarLike(p).catchError((_) {});
+  @override
+  void didUpdateWidget(covariant TarjetaPublicacion anterior) {
+    super.didUpdateWidget(anterior);
+    if (!identical(anterior.publicacion, widget.publicacion)) _optimista = null;
+  }
+
+  Publicacion get p => _optimista ?? widget.publicacion;
+
+  void _like() {
+    final actual = p;
+    setState(() => _optimista = actual.copyWith(
+        meGusta: !actual.meGusta, likes: actual.likes + (actual.meGusta ? -1 : 1)));
+    widget.alAlternarLike(actual).catchError((_) {
+      if (mounted) setState(() => _optimista = null);
+    });
+  }
 
   void _dobleToque() {
     _corazon.forward(from: 0);

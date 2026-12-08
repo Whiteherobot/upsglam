@@ -22,7 +22,7 @@ void alCambiar(
   Ref ref,
   List<Stream<void>> fuentes,
   void Function() accion, {
-  Duration espera = const Duration(milliseconds: 400),
+  Duration espera = const Duration(milliseconds: 250),
 }) {
   Timer? timer;
   final suscripciones = fuentes.map((fuente) {

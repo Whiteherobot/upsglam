@@ -47,7 +47,7 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
     _futurasVistas = ValueNotifier(Future.value(const <Perfil>[]));
     _suscripcionVistas = ref.read(tiempoRealProvider).historiasVistas().listen((_) {
       _timerVistas?.cancel();
-      _timerVistas = Timer(const Duration(milliseconds: 400), _actualizarVistas);
+      _timerVistas = Timer(const Duration(milliseconds: 250), _actualizarVistas);
     });
     _progreso = AnimationController(vsync: this, duration: const Duration(seconds: 5))
       ..addStatusListener((estado) {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../controllers/feed_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../providers/app_providers.dart';
@@ -32,8 +31,8 @@ class PublicacionScreen extends ConsumerWidget {
               alAlternarLike: (p) async {
                 final repo = ref.read(repositorioProvider);
                 p.meGusta ? await repo.quitarLike(p.id) : await repo.darLike(p.id);
+                // El resto de pantallas (feed, perfil) se entera por Realtime.
                 ref.invalidate(publicacionProvider(p.id));
-                ref.invalidate(feedControllerProvider);
               },
               alEliminar: () => context.pop(),
             ),
