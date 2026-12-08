@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../controllers/editor_controller.dart';
+import '../../controllers/feed_controller.dart';
+import '../../controllers/historias_controller.dart';
 import '../../controllers/publicaciones_controller.dart';
 import '../../l10n/generado/app_localizations.dart';
 import '../../providers/app_providers.dart';
@@ -11,15 +13,41 @@ import '../../widgets/common/avatar_usuario.dart';
 
 /// Barra inferior como la de Instagram: solo íconos (Inicio, Buscar, Nueva, Perfil).
 /// "Nueva" no es una pestaña: abre el flujo de publicar encima.
-class ShellScreen extends ConsumerWidget {
+class ShellScreen extends ConsumerStatefulWidget {
   const ShellScreen({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends ConsumerState<ShellScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.resumed) {
+      ref.invalidate(historiasProvider);
+      ref.read(feedControllerProvider.notifier).recargar();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final miId = ref.watch(miIdProvider);
     final yo = miId == null ? null : ref.watch(perfilProvider(miId)).valueOrNull;
+    final shell = widget.shell;
     final enBuscar = shell.currentIndex == 1;
     final enPerfil = shell.currentIndex == 2;
 

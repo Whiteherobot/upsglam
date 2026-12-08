@@ -82,6 +82,7 @@ void main() {
 
     // Llega un comentario desde "otro teléfono": Realtime avisa y la lista se actualiza sola.
     await repo.comentar(pub.id, '¿Cuánto tardó la GPU?');
+    await tester.pump(const Duration(milliseconds: 500)); // los avisos se agrupan 400 ms
     await tester.pumpAndSettle();
     expect(find.textContaining('¿Cuánto tardó la GPU?', findRichText: true), findsOneWidget);
   });

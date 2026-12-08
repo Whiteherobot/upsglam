@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/publicacion.dart';
 import '../providers/app_providers.dart';
+import '../services/tiempo_real.dart';
 
 /// Publicaciones por página que entrega `GET /feed` (PublicacionRepositorio.TAMANO_PAGINA).
 const tamanoPaginaFeed = 20;
@@ -26,9 +27,17 @@ class FeedController extends AsyncNotifier<List<Publicacion>> {
   Future<List<Publicacion>> build() {
     _alcance = ref.watch(alcanceFeedProvider);
     _hayMas = true;
-    // Likes en vivo: otro teléfono da like y aquí se actualiza el contador.
-    final sub = ref.watch(tiempoRealProvider).likes().listen((_) => recargar());
-    ref.onDispose(sub.cancel);
+    final tiempoReal = ref.watch(tiempoRealProvider);
+    alCambiar(
+      ref,
+      [
+        tiempoReal.likes(),
+        tiempoReal.todosLosComentarios(),
+        tiempoReal.publicaciones(),
+        tiempoReal.perfiles(),
+      ],
+      recargar,
+    );
     return ref.watch(repositorioProvider).feed(alcance: _alcance).then((l) {
       _hayMas = l.length >= tamanoPaginaFeed;
       return l;
@@ -58,7 +67,19 @@ class FeedController extends AsyncNotifier<List<Publicacion>> {
     final r = await AsyncValue.guard(
         () => ref.read(repositorioProvider).feed(alcance: _alcance));
     // Si falla un refresco en segundo plano, se queda lo que ya se veía.
-    if (r.hasValue) _hayMas = r.value!.length >= tamanoPaginaFeed;
+    if (r.hasValue) {
+      _hayMas = r.value!.length >= tamanoPaginaFeed;
+      final actual = state.valueOrNull;
+      if (actual != null && actual.length > tamanoPaginaFeed) {
+        final primeraPagina = r.value!;
+        final idsPrimeraPagina = primeraPagina.map((p) => p.id).toSet();
+        final siguientes = actual
+            .skip(tamanoPaginaFeed)
+            .where((p) => !idsPrimeraPagina.contains(p.id));
+        state = AsyncData([...primeraPagina, ...siguientes]);
+        return;
+      }
+    }
     if (r.hasValue || !state.hasValue) state = r;
   }
 

@@ -11,26 +11,54 @@ import '../models/perfil.dart';
 import '../models/procesamiento.dart';
 import '../models/publicacion.dart';
 import '../providers/app_providers.dart';
+import '../services/tiempo_real.dart';
 import 'feed_controller.dart';
 
-final publicacionProvider =
-    FutureProvider.autoDispose.family<Publicacion, String>((ref, id) =>
-        ref.watch(repositorioProvider).publicacion(id));
+final publicacionProvider = FutureProvider.autoDispose.family<Publicacion, String>((ref, id) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [
+    tiempoReal.likes(),
+    tiempoReal.comentarios(id),
+    tiempoReal.publicaciones(),
+  ], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).publicacion(id);
+});
 
-final perfilProvider = FutureProvider.autoDispose.family<Perfil, String>((ref, id) =>
-    ref.watch(repositorioProvider).perfil(id));
+final perfilProvider = FutureProvider.autoDispose.family<Perfil, String>((ref, id) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [
+    tiempoReal.seguidores(),
+    tiempoReal.publicaciones(),
+    tiempoReal.perfiles(),
+  ], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).perfil(id);
+});
 
-final seguidoresProvider = FutureProvider.autoDispose.family<List<Perfil>, String>(
-    (ref, id) => ref.watch(repositorioProvider).seguidores(id));
+final seguidoresProvider = FutureProvider.autoDispose.family<List<Perfil>, String>((ref, id) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [tiempoReal.seguidores(), tiempoReal.perfiles()], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).seguidores(id);
+});
 
-final seguidosProvider = FutureProvider.autoDispose.family<List<Perfil>, String>(
-    (ref, id) => ref.watch(repositorioProvider).seguidos(id));
+final seguidosProvider = FutureProvider.autoDispose.family<List<Perfil>, String>((ref, id) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [tiempoReal.seguidores(), tiempoReal.perfiles()], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).seguidos(id);
+});
 
 final carrerasProvider = FutureProvider.autoDispose<List<Carrera>>(
     (ref) => ref.watch(repositorioProvider).carreras());
 
-final publicacionesDeProvider = FutureProvider.autoDispose.family<List<Publicacion>, String>(
-    (ref, id) => ref.watch(repositorioProvider).publicacionesDe(id));
+final publicacionesDeProvider =
+    FutureProvider.autoDispose.family<List<Publicacion>, String>((ref, id) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [
+    tiempoReal.publicaciones(),
+    tiempoReal.likes(),
+    tiempoReal.todosLosComentarios(),
+  ], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).publicacionesDe(id);
+});
 
 final historialProvider = FutureProvider.autoDispose<List<Procesamiento>>(
     (ref) => ref.watch(repositorioProvider).historial());
@@ -38,11 +66,24 @@ final historialProvider = FutureProvider.autoDispose<List<Procesamiento>>(
 final procesamientoProvider = FutureProvider.autoDispose.family<Procesamiento, String>(
     (ref, id) => ref.watch(repositorioProvider).procesamiento(id));
 
-final actividadProvider = FutureProvider.autoDispose<List<Actividad>>(
-    (ref) => ref.watch(repositorioProvider).actividad());
+final actividadProvider = FutureProvider.autoDispose<List<Actividad>>((ref) {
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [
+    tiempoReal.likes(),
+    tiempoReal.todosLosComentarios(),
+    tiempoReal.seguidores(),
+  ], ref.invalidateSelf);
+  return ref.watch(repositorioProvider).actividad();
+});
 
 final avisosNuevosProvider = FutureProvider.autoDispose<int>((ref) {
   final repo = ref.watch(repositorioProvider);
+  final tiempoReal = ref.watch(tiempoRealProvider);
+  alCambiar(ref, [
+    tiempoReal.likes(),
+    tiempoReal.todosLosComentarios(),
+    tiempoReal.seguidores(),
+  ], ref.invalidateSelf);
   final preferencias = ref.watch(preferenciasProvider);
   final observador = _ObservadorActividad(() => ref.invalidateSelf());
   WidgetsBinding.instance.addObserver(observador);
@@ -96,8 +137,12 @@ final bloqueadosProvider = FutureProvider.autoDispose<List<Perfil>>(
 class ComentariosController extends AutoDisposeFamilyAsyncNotifier<List<Comentario>, String> {
   @override
   Future<List<Comentario>> build(String publicacionId) {
-    final sub = ref.watch(tiempoRealProvider).comentarios(publicacionId).listen((_) => recargar());
-    ref.onDispose(sub.cancel);
+    final tiempoReal = ref.watch(tiempoRealProvider);
+    alCambiar(
+      ref,
+      [tiempoReal.comentarios(publicacionId), tiempoReal.perfiles()],
+      recargar,
+    );
     return ref.watch(repositorioProvider).comentarios(publicacionId);
   }
 

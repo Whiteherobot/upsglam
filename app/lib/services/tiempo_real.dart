@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'repositorio_falso.dart';
@@ -8,7 +9,37 @@ import 'repositorio_falso.dart';
 /// los datos a WebFlux (las escrituras y las lecturas pasan por el backend, como dice el REPARTO).
 abstract class TiempoReal {
   Stream<void> comentarios(String publicacionId);
+  Stream<void> todosLosComentarios();
   Stream<void> likes();
+  Stream<void> publicaciones();
+  Stream<void> historias();
+  Stream<void> historiasVistas();
+  Stream<void> seguidores();
+  Stream<void> perfiles();
+}
+
+void alCambiar(
+  Ref ref,
+  List<Stream<void>> fuentes,
+  void Function() accion, {
+  Duration espera = const Duration(milliseconds: 400),
+}) {
+  Timer? timer;
+  final suscripciones = fuentes.map((fuente) {
+    return fuente.listen((_) {
+      timer?.cancel();
+      timer = Timer(espera, () {
+        timer = null;
+        accion();
+      });
+    });
+  }).toList();
+  ref.onDispose(() {
+    timer?.cancel();
+    for (final suscripcion in suscripciones) {
+      unawaited(suscripcion.cancel());
+    }
+  });
 }
 
 /// JORDY: necesita Realtime activado en las tablas `comentarios` y `likes`
@@ -16,13 +47,14 @@ abstract class TiempoReal {
 class TiempoRealSupabase implements TiempoReal {
   TiempoRealSupabase(this._cliente);
   final sb.SupabaseClient _cliente;
+  static int _contadorCanales = 0;
 
   Stream<void> _escuchar(String canal, String tabla, {sb.PostgresChangeFilter? filtro}) {
     late sb.RealtimeChannel ch;
     final ctrl = StreamController<void>.broadcast();
     ctrl.onListen = () {
       ch = _cliente
-          .channel(canal)
+          .channel('$canal-${++_contadorCanales}')
           .onPostgresChanges(
             event: sb.PostgresChangeEvent.all,
             schema: 'public',
@@ -46,6 +78,24 @@ class TiempoRealSupabase implements TiempoReal {
 
   @override
   Stream<void> likes() => _escuchar('likes', 'likes');
+
+  @override
+  Stream<void> todosLosComentarios() => _escuchar('comentarios', 'comentarios');
+
+  @override
+  Stream<void> publicaciones() => _escuchar('publicaciones', 'publicaciones');
+
+  @override
+  Stream<void> historias() => _escuchar('historias', 'historias');
+
+  @override
+  Stream<void> historiasVistas() => _escuchar('historias-vistas', 'historias_vistas');
+
+  @override
+  Stream<void> seguidores() => _escuchar('seguidores', 'seguidores');
+
+  @override
+  Stream<void> perfiles() => _escuchar('perfiles', 'perfiles');
 }
 
 class TiempoRealFalso implements TiempoReal {
@@ -58,4 +108,25 @@ class TiempoRealFalso implements TiempoReal {
 
   @override
   Stream<void> likes() => _repo.cambios.stream.where((e) => e == 'likes');
+
+  @override
+  Stream<void> todosLosComentarios() =>
+      _repo.cambios.stream.where((e) => e.startsWith('comentarios:'));
+
+  @override
+  Stream<void> publicaciones() =>
+      _repo.cambios.stream.where((e) => e == 'publicaciones');
+
+  @override
+  Stream<void> historias() => _repo.cambios.stream.where((e) => e == 'historias');
+
+  @override
+  Stream<void> historiasVistas() =>
+      _repo.cambios.stream.where((e) => e == 'historias_vistas');
+
+  @override
+  Stream<void> seguidores() => _repo.cambios.stream.where((e) => e == 'seguidores');
+
+  @override
+  Stream<void> perfiles() => _repo.cambios.stream.where((e) => e == 'perfiles');
 }

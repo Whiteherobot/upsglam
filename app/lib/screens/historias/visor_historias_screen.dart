@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,9 +28,14 @@ class VisorHistoriasScreen extends ConsumerStatefulWidget {
 class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _progreso;
+  late final ValueNotifier<Future<List<Perfil>>> _futurasVistas;
+  late final StreamSubscription<void> _suscripcionVistas;
+  Timer? _timerVistas;
   late int _autorIndex;
   int _historiaIndex = 0;
   bool _pausada = false;
+  bool _hojaVistasAbierta = false;
+  String? _historiaVistasId;
 
   GrupoHistorias get _grupo => widget.grupos[_autorIndex];
   Historia get _historia => _grupo.historias[_historiaIndex];
@@ -37,6 +44,11 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
   void initState() {
     super.initState();
     _autorIndex = widget.autorIndex < 0 ? 0 : widget.autorIndex;
+    _futurasVistas = ValueNotifier(Future.value(const <Perfil>[]));
+    _suscripcionVistas = ref.read(tiempoRealProvider).historiasVistas().listen((_) {
+      _timerVistas?.cancel();
+      _timerVistas = Timer(const Duration(milliseconds: 400), _actualizarVistas);
+    });
     _progreso = AnimationController(vsync: this, duration: const Duration(seconds: 5))
       ..addStatusListener((estado) {
         if (estado == AnimationStatus.completed) _siguiente();
@@ -46,8 +58,23 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
 
   @override
   void dispose() {
+    _timerVistas?.cancel();
+    unawaited(_suscripcionVistas.cancel());
+    _futurasVistas.dispose();
     _progreso.dispose();
     super.dispose();
+  }
+
+  void _actualizarVistas() {
+    _timerVistas = null;
+    final historiaId = _historiaVistasId;
+    if (!mounted ||
+        !_hojaVistasAbierta ||
+        historiaId == null ||
+        _grupo.autor.id != ref.read(miIdProvider)) {
+      return;
+    }
+    _futurasVistas.value = ref.read(repositorioProvider).vistasDe(historiaId);
   }
 
   void _iniciar() {
@@ -141,53 +168,60 @@ class _VisorHistoriasScreenState extends ConsumerState<VisorHistoriasScreen>
 
   Future<void> _mostrarVistas() async {
     final l = AppLocalizations.of(context);
-    final futuras = ref.read(repositorioProvider).vistasDe(_historia.id);
+    _historiaVistasId = _historia.id;
+    _hojaVistasAbierta = true;
+    _futurasVistas.value = ref.read(repositorioProvider).vistasDe(_historia.id);
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: FutureBuilder<List<Perfil>>(
-          future: futuras,
-          builder: (context, estado) {
-            if (estado.hasError) {
-              return Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(textosError(l, estado.error!).$1),
-              );
-            }
-            if (!estado.hasData) {
-              return const SizedBox(
-                height: 140,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final perfiles = estado.requireData;
-            if (perfiles.isEmpty) {
-              return SizedBox(
-                height: 140,
-                child: Center(child: Text(l.historiaSinVistas)),
-              );
-            }
-            return ListView(
-              shrinkWrap: true,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  child: Text(l.historiaVistoPor(perfiles.length),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-                ),
-                for (final perfil in perfiles)
-                  ListTile(
-                    leading: AvatarUsuario(perfil),
-                    title: Text(perfil.nombre),
-                    subtitle: Text('@${perfil.usuario}'),
+        child: ValueListenableBuilder<Future<List<Perfil>>>(
+          valueListenable: _futurasVistas,
+          builder: (context, futuras, _) => FutureBuilder<List<Perfil>>(
+            future: futuras,
+            builder: (context, estado) {
+              if (estado.hasError) {
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(textosError(l, estado.error!).$1),
+                );
+              }
+              if (!estado.hasData) {
+                return const SizedBox(
+                  height: 140,
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final perfiles = estado.requireData;
+              if (perfiles.isEmpty) {
+                return SizedBox(
+                  height: 140,
+                  child: Center(child: Text(l.historiaSinVistas)),
+                );
+              }
+              return ListView(
+                shrinkWrap: true,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                    child: Text(l.historiaVistoPor(perfiles.length),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                   ),
-              ],
-            );
-          },
+                  for (final perfil in perfiles)
+                    ListTile(
+                      leading: AvatarUsuario(perfil),
+                      title: Text(perfil.nombre),
+                      subtitle: Text('@${perfil.usuario}'),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
+    _hojaVistasAbierta = false;
+    _historiaVistasId = null;
   }
 
   Future<void> _borrar() async {

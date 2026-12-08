@@ -31,7 +31,7 @@ class RepositorioFalso implements Repositorio {
   final Duration latencia;
   TipoError? fallarCon;
 
-  /// Avisa cambios como lo haría Supabase Realtime: `comentarios:<id>` y `likes`.
+  /// Avisa cambios como lo haría Supabase Realtime.
   final cambios = StreamController<String>.broadcast();
 
   static const yoId = 'yo';
@@ -380,6 +380,7 @@ class RepositorioFalso implements Repositorio {
     );
     _feed.insert(0, pub);
     _historial[i] = proc.conPublicacion(pub.id);
+    cambios.add('publicaciones');
     return pub;
   }
 
@@ -460,6 +461,7 @@ class RepositorioFalso implements Repositorio {
       vista: true,
     );
     _historias[id] = (_yo, historia);
+    cambios.add('historias');
     return historia;
   }
 
@@ -472,6 +474,7 @@ class RepositorioFalso implements Repositorio {
     }
     final (autor, historia) = existente;
     _historias[historiaId] = (autor, historia.copyWith(vista: true));
+    cambios.add('historias_vistas');
   }
 
   @override
@@ -486,6 +489,7 @@ class RepositorioFalso implements Repositorio {
     }
     _historias.remove(historiaId);
     _vistasHistorias.remove(historiaId);
+    cambios.add('historias');
   }
 
   @override
@@ -520,6 +524,7 @@ class RepositorioFalso implements Repositorio {
   ) async {
     await _esperar();
     _reemplazar(_buscar(publicacionId).copyWith(descripcion: descripcion));
+    cambios.add('publicaciones');
   }
 
   @override
@@ -528,6 +533,7 @@ class RepositorioFalso implements Repositorio {
     _feed.removeWhere((p) => p.id == publicacionId);
     final i = _historial.indexWhere((p) => p.publicacionId == publicacionId);
     if (i >= 0) _historial[i] = _historial[i].conPublicacion(null);
+    cambios.add('publicaciones');
   }
 
   @override
@@ -607,12 +613,14 @@ class RepositorioFalso implements Repositorio {
     }
     final ids = _seguidosPorUsuario.putIfAbsent(yoId, () => []);
     if (!ids.contains(id)) ids.insert(0, id);
+    cambios.add('seguidores');
   }
 
   @override
   Future<void> dejarDeSeguir(String id) async {
     await _esperar();
     _seguidosPorUsuario[yoId]?.remove(id);
+    cambios.add('seguidores');
   }
 
   @override
@@ -689,6 +697,7 @@ class RepositorioFalso implements Repositorio {
         );
       }
     }
+    cambios.add('perfiles');
     return _perfilConDatos(_yo);
   }
 

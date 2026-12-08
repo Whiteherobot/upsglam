@@ -203,7 +203,19 @@ class _SinTiempoReal implements TiempoReal {
   @override
   Stream<void> comentarios(String publicacionId) => const Stream.empty();
   @override
+  Stream<void> todosLosComentarios() => const Stream.empty();
+  @override
   Stream<void> likes() => const Stream.empty();
+  @override
+  Stream<void> publicaciones() => const Stream.empty();
+  @override
+  Stream<void> historias() => const Stream.empty();
+  @override
+  Stream<void> historiasVistas() => const Stream.empty();
+  @override
+  Stream<void> seguidores() => const Stream.empty();
+  @override
+  Stream<void> perfiles() => const Stream.empty();
 }
 
 /// Id del usuario con sesión (para saber si una publicación o perfil es mío).
