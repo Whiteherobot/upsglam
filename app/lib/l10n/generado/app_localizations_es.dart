@@ -748,6 +748,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Te enviamos un enlace a tu correo para cambiarla.';
 
   @override
+  String get nuevaContrasena => 'Nueva contraseña';
+
+  @override
+  String get contrasenaActualizada => 'Listo, tu contraseña cambió.';
+
+  @override
   String get preferencias => 'PREFERENCIAS';
 
   @override

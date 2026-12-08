@@ -60,10 +60,13 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
 
   Future<void> _cambiarContrasena() async {
     final l = AppLocalizations.of(context);
-    final correo = ref.read(authProvider).actual?.correo;
-    if (correo == null) return;
-    await ref.read(authProvider).recuperarContrasena(correo);
-    if (mounted) avisar(context, l.enlaceContrasenaEnviado);
+    final cambiada = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (_) => const _HojaContrasena(),
+    );
+    if (cambiada == true && mounted) avisar(context, l.contrasenaActualizada);
   }
 
   Future<void> _eliminarCuenta() async {
@@ -343,6 +346,100 @@ class _ConfiguracionScreenState extends ConsumerState<ConfiguracionScreen> {
               style: const TextStyle(fontWeight: FontWeight.w500, height: 1.5),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Cambiar la contraseña sin salir de la app (Supabase Auth `updateUser`).
+class _HojaContrasena extends ConsumerStatefulWidget {
+  const _HojaContrasena();
+
+  @override
+  ConsumerState<_HojaContrasena> createState() => _HojaContrasenaState();
+}
+
+class _HojaContrasenaState extends ConsumerState<_HojaContrasena> {
+  final _form = GlobalKey<FormState>();
+  final _nueva = TextEditingController();
+  final _repetida = TextEditingController();
+  bool _guardando = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nueva.dispose();
+    _repetida.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _guardando = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authProvider).cambiarContrasena(_nueva.text);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
+          child: Form(
+            key: _form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                Text(l.cambiarContrasena,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                TextFormField(
+                  controller: _nueva,
+                  obscureText: true,
+                  autofocus: true,
+                  decoration: InputDecoration(labelText: l.nuevaContrasena),
+                  validator: (v) => (v ?? '').length < 8 ? l.contrasenaCorta : null,
+                ),
+                TextFormField(
+                  controller: _repetida,
+                  obscureText: true,
+                  decoration: InputDecoration(labelText: l.repetirContrasena),
+                  validator: (v) => v != _nueva.text ? l.contrasenasDistintas : null,
+                  onFieldSubmitted: (_) => _guardar(),
+                ),
+                if (_error != null)
+                  Text(_error!, style: const TextStyle(color: AppColores.error)),
+                const SizedBox(height: 4),
+                FilledButton(
+                  onPressed: _guardando ? null : _guardar,
+                  child: _guardando
+                      ? const SizedBox(
+                          height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(l.guardar),
+                ),
+                TextButton(
+                  onPressed: _guardando ? null : () => Navigator.pop(context, false),
+                  child: Text(l.cancelar,
+                      style: const TextStyle(color: AppColores.textoSecundario)),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

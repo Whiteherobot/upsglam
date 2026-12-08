@@ -313,6 +313,8 @@
   "cuenta": "CUENTA",
   "cambiarContrasena": "Cambiar contraseña",
   "enlaceContrasenaEnviado": "Te enviamos un enlace a tu correo para cambiarla.",
+  "nuevaContrasena": "Nueva contraseña",
+  "contrasenaActualizada": "Listo, tu contraseña cambió.",
   "preferencias": "PREFERENCIAS",
   "guardarCopiaPublicar": "Guardar copia al publicar",
   "privacidad": "PRIVACIDAD Y SEGURIDAD",

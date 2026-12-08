@@ -1408,6 +1408,18 @@ abstract class AppLocalizations {
   /// **'Te enviamos un enlace a tu correo para cambiarla.'**
   String get enlaceContrasenaEnviado;
 
+  /// No description provided for @nuevaContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva contraseña'**
+  String get nuevaContrasena;
+
+  /// No description provided for @contrasenaActualizada.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo, tu contraseña cambió.'**
+  String get contrasenaActualizada;
+
   /// No description provided for @preferencias.
   ///
   /// In es, this message translates to:

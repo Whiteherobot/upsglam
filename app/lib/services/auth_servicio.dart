@@ -31,6 +31,8 @@ abstract class AuthServicio {
     required String contrasena,
   });
   Future<void> recuperarContrasena(String correo);
+  /// Cambia la contraseña de la sesión actual sin salir de la app.
+  Future<void> cambiarContrasena(String nueva);
   Future<void> cerrarSesion();
 }
 
@@ -85,6 +87,10 @@ class AuthSupabase implements AuthServicio {
       _envolver(() => _cliente.auth.resetPasswordForEmail(correo));
 
   @override
+  Future<void> cambiarContrasena(String nueva) =>
+      _envolver(() => _cliente.auth.updateUser(sb.UserAttributes(password: nueva)));
+
+  @override
   Future<void> cerrarSesion() => _envolver(() => _cliente.auth.signOut());
 }
 
@@ -123,6 +129,12 @@ class AuthFalso implements AuthServicio {
   @override
   Future<void> recuperarContrasena(String correo) =>
       Future<void>.delayed(const Duration(milliseconds: 400));
+
+  @override
+  Future<void> cambiarContrasena(String nueva) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (nueva.length < 8) throw const ErrorAuth('La contraseña no cumple los requisitos.');
+  }
 
   @override
   Future<void> cerrarSesion() async => _poner(null);
