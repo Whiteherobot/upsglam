@@ -193,7 +193,7 @@ void main() {
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 300));
       }
-      expect(find.text('Siguiente'), findsOneWidget, reason: 'abrió el editor');
+      expect(find.byKey(const Key('boton-siguiente')), findsOneWidget, reason: 'abrió el editor');
       final ed = contenedor.read(editorProvider);
       expect(ed.foto, isNotNull);
       expect(ed.filtro, 'neon');

@@ -94,7 +94,13 @@ class _NuevaPublicacionScreenState extends ConsumerState<NuevaPublicacionScreen>
     ref.read(editorProvider.notifier).elegirFoto(bytes, x.name);
     if (mounted) setState(() => _elegida = null);
     // Sin galería propia (web/escritorio) se sigue directo a filtros, como antes.
-    if (_permiso != PermisoGaleria.concedido && mounted) context.push(AppRoutes.filtros);
+    if (_permiso != PermisoGaleria.concedido && mounted) _irAFiltros();
+  }
+
+  /// Al pasar a filtros ya se aplica el filtro predeterminado: la ruleta abre con resultado.
+  void _irAFiltros() {
+    ref.read(editorProvider.notifier).aplicar();
+    context.push(AppRoutes.filtros);
   }
 
   @override
@@ -108,7 +114,7 @@ class _NuevaPublicacionScreenState extends ConsumerState<NuevaPublicacionScreen>
         title: Text(l.navNueva, style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           TextButton(
-            onPressed: foto == null || _abriendo ? null : () => context.push(AppRoutes.filtros),
+            onPressed: foto == null || _abriendo ? null : _irAFiltros,
             child: Text(l.siguiente, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],

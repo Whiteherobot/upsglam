@@ -157,7 +157,7 @@
   "cambiarFoto": "Cambiar foto",
   "verOriginal": "Ver original",
   "estadoOriginal": "Desliza o toca un filtro",
-  "estadoSinAplicar": "Toca Aplicar para procesarla en la GPU",
+  "estadoSinAplicar": "Elige un filtro en la ruleta",
   "estadoAplicando": "Aplicando filtro en la GPU…",
   "estadoListo": "Listo",
   "estadoListoMs": "Listo · kernel {ms}",

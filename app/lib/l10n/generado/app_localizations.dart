@@ -811,7 +811,7 @@ abstract class AppLocalizations {
   /// No description provided for @estadoSinAplicar.
   ///
   /// In es, this message translates to:
-  /// **'Toca Aplicar para procesarla en la GPU'**
+  /// **'Elige un filtro en la ruleta'**
   String get estadoSinAplicar;
 
   /// No description provided for @estadoAplicando.

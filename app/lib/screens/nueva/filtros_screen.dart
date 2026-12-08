@@ -16,8 +16,8 @@ import '../../widgets/common/imagen_red.dart';
 import '../../widgets/common/textos_error.dart';
 import '../../utils/pantalla.dart';
 
-/// Pantalla 4: carrusel de filtros como Instagram, nivel bajo/medio/alto y "Aplicar".
-/// Elegir no envía nada; "Aplicar" se bloquea mientras la GPU trabaja (sin doble envío).
+/// Pantalla 4: carrusel de filtros como Instagram y nivel bajo/medio/alto. Como la ruleta de la
+/// cámara en vivo, elegir un filtro o nivel lo aplica en la GPU solo; gana el último elegido.
 class FiltrosScreen extends ConsumerWidget {
   const FiltrosScreen({super.key});
 
@@ -55,7 +55,7 @@ class FiltrosScreen extends ConsumerWidget {
         leading: IconButton(
           tooltip: l.cancelar,
           icon: const Icon(Icons.arrow_back),
-          onPressed: e.aplicando ? null : () => context.pop(),
+          onPressed: () => context.pop(),
         ),
         actions: [
           TextButton(
@@ -123,7 +123,7 @@ class FiltrosScreen extends ConsumerWidget {
                     _Pastilla(
                         texto: t,
                         activa: e.nivel == n,
-                        alTocar: e.aplicando ? null : () => ctrl.elegirNivel(n)),
+                        alTocar: () => ctrl.elegirNivel(n)),
                 ],
               ),
             const Spacer(),
@@ -141,7 +141,7 @@ class FiltrosScreen extends ConsumerWidget {
                     foto: foto,
                     previa: previas[claves[i]],
                     elegida: e.filtro == claves[i],
-                    alTocar: e.aplicando ? null : () => ctrl.elegirFiltro(claves[i]),
+                    alTocar: () => ctrl.elegirFiltro(claves[i]),
                   ),
                 ),
               ),
@@ -153,20 +153,20 @@ class FiltrosScreen extends ConsumerWidget {
                 children: [
                   TextButton(
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    onPressed: e.aplicando ? null : () => context.pop(),
+                    onPressed: () => context.pop(),
                     child: Text(l.cambiarFoto),
                   ),
                   Expanded(
                     child: FilledButton(
-                      key: const Key('boton-aplicar'),
+                      key: const Key('boton-siguiente'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColores.oro,
                         foregroundColor: AppColores.azul,
                         disabledBackgroundColor: Colors.white12,
                         disabledForegroundColor: Colors.white54,
                       ),
-                      onPressed: e.puedeAplicar ? ctrl.aplicar : null,
-                      child: Text(e.aplicando ? l.aplicando : l.aplicar),
+                      onPressed: e.puedeSeguir ? () => context.push(AppRoutes.compartir) : null,
+                      child: Text(e.aplicando ? l.aplicando : l.siguiente),
                     ),
                   ),
                 ],

@@ -49,9 +49,14 @@ void main() {
 
     await tester.tap(find.byType(GestureDetector).at(3));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Siguiente'));
-    await tester.pumpAndSettle();
-    expect(find.text('Nueva publicación'), findsNothing); // ya en filtros
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Siguiente'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('boton-siguiente')), findsOneWidget); // ya en filtros
   });
 
   testWidgets('sin permiso explica y ofrece el selector del sistema', (tester) async {

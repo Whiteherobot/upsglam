@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,12 +65,35 @@ class EstadoEditor {
 }
 
 class EditorController extends Notifier<EstadoEditor> {
+  /// Resultados ya procesados de esta foto por "filtro|nivel": volver a un filtro es instantáneo
+  /// y no crea otro procesamiento.
+  final _hechos = <String, Procesamiento>{};
+  Timer? _espera;
+  int _turno = 0;
+  String? _claveEnCurso;
+
   @override
-  EstadoEditor build() => const EstadoEditor();
+  EstadoEditor build() {
+    ref.onDispose(() => _espera?.cancel());
+    return const EstadoEditor();
+  }
 
-  void reiniciar() => state = const EstadoEditor();
+  void _olvidar() {
+    _espera?.cancel();
+    _hechos.clear();
+    _turno++;
+    _claveEnCurso = null;
+  }
 
+  void reiniciar() {
+    _olvidar();
+    state = const EstadoEditor();
+  }
+
+  /// No envía nada todavía: la galería permite ir eligiendo fotos sin gastar GPU.
+  /// La pantalla de filtros aplica el filtro al abrirse.
   void elegirFoto(Uint8List bytes, String nombre) {
+    _olvidar();
     final filtro = ref.read(filtroPredeterminadoProvider);
     state = EstadoEditor(
       foto: bytes,
@@ -79,52 +103,74 @@ class EditorController extends Notifier<EstadoEditor> {
     );
   }
 
-  /// Elegir filtro o nivel no envía nada: hace falta tocar "Aplicar" (corrección de la v3).
+  /// Como la ruleta de la cámara en vivo: elegir filtro o nivel lo aplica solo (tras una pausa
+  /// corta, por si se está pasando rápido). Si llega otro antes de terminar, gana el último.
   void elegirFiltro(String clave) {
-    if (state.aplicando || clave == state.filtro) return;
-    state = state.copyWith(
-      filtro: clave,
-      fase: clave == EstadoEditor.original
-          ? FaseEditor.original
-          : FaseEditor.sinAplicar,
-      limpiarResultado: true,
-      verOriginal: false,
-    );
+    if (clave == state.filtro) return;
+    state = state.copyWith(filtro: clave, limpiarResultado: true, verOriginal: false);
+    _alCambiar();
   }
 
   void elegirNivel(String nivel) {
-    if (state.aplicando || nivel == state.nivel) return;
-    state = state.copyWith(
-      nivel: nivel,
-      fase: state.filtro == EstadoEditor.original
-          ? FaseEditor.original
-          : FaseEditor.sinAplicar,
-      limpiarResultado: true,
-    );
+    if (nivel == state.nivel) return;
+    state = state.copyWith(nivel: nivel, limpiarResultado: true);
+    _alCambiar();
+  }
+
+  String get _clave => '${state.filtro}|${state.nivel}';
+
+  void _alCambiar() {
+    _espera?.cancel();
+    if (state.filtro == EstadoEditor.original) {
+      _turno++;
+      state = state.copyWith(fase: FaseEditor.original);
+      return;
+    }
+    final hecho = _hechos[_clave];
+    if (hecho != null) {
+      _turno++;
+      state = state.copyWith(fase: FaseEditor.listo, resultado: hecho);
+      return;
+    }
+    state = state.copyWith(fase: FaseEditor.sinAplicar);
+    _espera = Timer(const Duration(milliseconds: 300), aplicar);
   }
 
   void verOriginal(bool v) => state = state.copyWith(verOriginal: v);
 
-  /// Envía a la GPU. Si ya hay una en curso no hace nada: sin doble envío.
+  /// Envía a la GPU el filtro y nivel actuales. Mismo filtro ya en curso o ya hecho: no reenvía.
   Future<void> aplicar() async {
+    _espera?.cancel();
     final foto = state.foto;
-    if (foto == null || !state.puedeAplicar) return;
+    if (foto == null || state.filtro == EstadoEditor.original) return;
+    final clave = _clave;
+    final hecho = _hechos[clave];
+    if (hecho != null) {
+      state = state.copyWith(fase: FaseEditor.listo, resultado: hecho);
+      return;
+    }
+    if (state.aplicando && _claveEnCurso == clave) return; // sin doble envío
+    final turno = ++_turno;
+    _claveEnCurso = clave;
+    final filtro = state.filtro, nivel = state.nivel;
     state = state.copyWith(fase: FaseEditor.aplicando);
     try {
-      final r = await ref
-          .read(repositorioProvider)
-          .procesar(
+      final r = await ref.read(repositorioProvider).procesar(
             bytes: foto,
             nombreArchivo: state.nombreArchivo,
-            filtro: state.filtro,
-            nivel: state.nivel,
+            filtro: filtro,
+            nivel: nivel,
           );
       if (r.estado == EstadoProcesamiento.fallida) {
         throw ErrorApi(TipoError.desconocido, mensaje: r.error);
       }
-      state = state.copyWith(fase: FaseEditor.listo, resultado: r);
+      if (!identical(state.foto, foto)) return; // cambiaron la foto mientras tanto
+      _hechos[clave] = r;
+      if (turno == _turno) state = state.copyWith(fase: FaseEditor.listo, resultado: r);
     } on ErrorApi catch (e) {
-      state = state.copyWith(fase: FaseEditor.error, error: e);
+      if (turno == _turno) state = state.copyWith(fase: FaseEditor.error, error: e);
+    } finally {
+      if (turno == _turno) _claveEnCurso = null;
     }
   }
 

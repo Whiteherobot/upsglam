@@ -406,7 +406,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get estadoOriginal => 'Desliza o toca un filtro';
 
   @override
-  String get estadoSinAplicar => 'Toca Aplicar para procesarla en la GPU';
+  String get estadoSinAplicar => 'Elige un filtro en la ruleta';
 
   @override
   String get estadoAplicando => 'Aplicando filtro en la GPU…';

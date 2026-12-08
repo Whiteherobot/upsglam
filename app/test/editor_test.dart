@@ -48,15 +48,17 @@ Future<ProviderContainer> _contenedor(RepositorioFalso repo) async {
 }
 
 /// El carrusel se desliza como el de Instagram: arrastra hasta ver el filtro y lo toca.
-Future<void> _elegirEnCarrusel(WidgetTester tester, String nombre) async {
-  await tester.dragUntilVisible(
-    find.text(nombre),
-    find.byType(ListView).last,
-    const Offset(-150, 0),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(nombre));
-  await tester.pump();
+/// Elige un filtro en la ruleta y espera la pausa + el procesamiento con tiempo real.
+Future<void> _elegirYEsperar(WidgetTester tester, String nombre) async {
+  await tester.dragUntilVisible(find.text(nombre), find.byType(ListView).last, const Offset(-150, 0));
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.runAsync(() async {
+    await tester.tap(find.text(nombre));
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+  });
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 /// El repositorio falso guarda la foto en un archivo: el toque y la escritura corren con
@@ -72,27 +74,37 @@ Future<void> _tocarYEsperar(WidgetTester tester, Finder boton) async {
 }
 
 void main() {
-  test('elegir filtro no envía; Aplicar sí, y una sola vez', () async {
+  test('elegir filtro lo aplica solo tras una pausa, una sola vez, y lo guarda', () async {
     final repo = _RepoLento();
     final c = await _contenedor(repo);
     final ed = c.read(editorProvider.notifier);
     ed.elegirFoto(fotoDePrueba(), 'f.png');
-    ed.elegirFiltro('ups');
-    expect(c.read(editorProvider).fase, FaseEditor.sinAplicar);
-    expect(repo.llamadas, 0);
+    expect(repo.llamadas, 0); // elegir foto no gasta GPU (la galería pasa por varias)
 
-    final a = ed.aplicar();
-    final b = ed.aplicar(); // doble toque: se ignora
-    expect(c.read(editorProvider).aplicando, isTrue);
-    await Future.wait([a, b]);
+    ed.elegirFiltro('neon');
+    ed.elegirFiltro('ups'); // pasando rápido por la ruleta: solo cuenta el último
+    expect(c.read(editorProvider).fase, FaseEditor.sinAplicar);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    final b = ed.aplicar(); // doble envío del mismo filtro: se ignora
+    await b;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(repo.llamadas, 1);
+    expect(c.read(editorProvider).filtro, 'ups');
     expect(c.read(editorProvider).fase, FaseEditor.listo);
     expect(c.read(editorProvider).puedeSeguir, isTrue);
 
-    // Cambiar el nivel invalida el resultado: hay que volver a aplicar.
+    // Cambiar el nivel lo vuelve a aplicar solo.
     ed.elegirNivel('alto');
-    expect(c.read(editorProvider).fase, FaseEditor.sinAplicar);
     expect(c.read(editorProvider).resultado, isNull);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(repo.llamadas, 2);
+    expect(c.read(editorProvider).fase, FaseEditor.listo);
+
+    // Volver a un filtro/nivel ya visto es instantáneo y no llama a la GPU.
+    ed.elegirNivel('medio');
+    expect(c.read(editorProvider).fase, FaseEditor.listo);
+    expect(repo.llamadas, 2);
   });
 
   test(
@@ -140,7 +152,7 @@ void main() {
   );
 
   testWidgets(
-    'pantalla de filtros: Aplicar → Listo → Siguiente → Compartir → feed',
+    'pantalla de filtros: la ruleta aplica sola → Siguiente → Compartir → feed',
     (tester) async {
       telefonoAlto(tester);
       final (_, c) = await abrirApp(tester);
@@ -151,23 +163,15 @@ void main() {
       // Al abrir "Nueva" el editor se reinicia; se elige la foto como lo haría image_picker.
       c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Siguiente'));
-      await tester.pumpAndSettle();
-
-      final aplicar = find.byKey(const Key('boton-aplicar'));
-      expect(
-        tester.widget<FilledButton>(aplicar).onPressed,
-        isNotNull,
-      ); // Filtro predeterminado
-      await _elegirEnCarrusel(tester, 'Neón');
-      expect(
-        find.text('Toca Aplicar para procesarla en la GPU'),
-        findsOneWidget,
-      );
-      await _tocarYEsperar(tester, aplicar);
+      // "Siguiente" en Nueva ya aplica el filtro predeterminado.
+      await _tocarYEsperar(tester, find.text('Siguiente'));
+      expect(find.text('Listo'), findsOneWidget);
+      // Elegir otro filtro en la ruleta lo aplica solo, sin botón "Aplicar".
+      expect(find.byKey(const Key('boton-aplicar')), findsNothing);
+      await _elegirYEsperar(tester, 'Neón');
       expect(find.text('Listo'), findsOneWidget);
 
-      await tester.tap(find.text('Siguiente'));
+      await tester.tap(find.byKey(const Key('boton-siguiente')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Campus con sello UPS');
       // Guardar copia usa la galería real: se apaga en la prueba.
@@ -193,11 +197,9 @@ void main() {
       await tester.pumpAndSettle();
       c.read(editorProvider.notifier).elegirFoto(fotoDePrueba(), 'f.png');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Siguiente'));
-      await tester.pumpAndSettle();
-      await _elegirEnCarrusel(tester, 'Neón');
+      await _tocarYEsperar(tester, find.text('Siguiente'));
       repo.fallarCon = TipoError.colaLlena;
-      await _tocarYEsperar(tester, find.byKey(const Key('boton-aplicar')));
+      await _elegirYEsperar(tester, 'Neón');
       expect(find.text('El servidor está ocupado'), findsWidgets);
       expect(find.text('HTTP 503'), findsOneWidget);
       repo.fallarCon = null;
